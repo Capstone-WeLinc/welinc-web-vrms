@@ -23,6 +23,7 @@ import { STALE_SETTINGS_TOAST } from '../lib/sections';
 import {
   formatAmount,
   groupValues,
+  inScope,
   hasInvalidEdit,
   isCustom,
   pendingChanges,
@@ -30,7 +31,13 @@ import {
   thresholdError,
   type ThresholdEdit,
   type ThresholdEdits,
+  type ValuesScope,
 } from '../lib/thresholds';
+
+const WORDS: Record<ValuesScope, { name: string; plural: string }> = {
+  thresholds: { name: 'Thresholds', plural: 'thresholds' },
+  notifications: { name: 'Notifications', plural: 'notification settings' },
+};
 
 const NOTE_MAX = 500;
 
@@ -124,9 +131,11 @@ function ThresholdField({
 
 /**
  * Spec 0012, AC-23 and AC-27: values grouped by catalog group. Edits collect into one Save and
- * Discard bar; a 409 reloads, drops the edits and says so.
+ * Discard bar; a 409 reloads, drops the edits and says so. The Notifications section (spec 0031,
+ * AC-20) is the same editor over the `notifications.*` keys.
  */
-export function ThresholdsSection() {
+export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScope }) {
+  const words = WORDS[scope];
   const { state, data, errorMessage, retry, replace } = useSettings();
   const { modules } = usePermissions();
   const [edits, setEdits] = useState<ThresholdEdits>({});
@@ -137,7 +146,7 @@ export function ThresholdsSection() {
   const noteId = useId();
   const hasTabBar = useHasTabBar();
 
-  const settings = data?.settings ?? [];
+  const settings = (data?.settings ?? []).filter((s) => inScope(s, scope));
   const changes = pendingChanges(settings, edits);
   const invalid = hasInvalidEdit(settings, edits);
   const dirty = changes.length > 0 || invalid;
@@ -147,7 +156,7 @@ export function ThresholdsSection() {
     submittedRef,
     savingRef,
     title: 'Discard your changes?',
-    description: 'The values you changed in Thresholds are not saved yet.',
+    description: `The values you changed in ${words.name} are not saved yet.`,
   });
 
   const discard = () => {
@@ -170,7 +179,7 @@ export function ThresholdsSection() {
         retry();
         showToast(STALE_SETTINGS_TOAST, 'error');
       } else {
-        showToast(getApiErrorMessage(err, 'Could not save the thresholds.'), 'error');
+        showToast(getApiErrorMessage(err, `Could not save the ${words.plural}.`), 'error');
       }
     } finally {
       savingRef.current = false;
@@ -180,7 +189,7 @@ export function ThresholdsSection() {
 
   if (state === 'loading') {
     return (
-      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading thresholds">
+      <div className="flex flex-col gap-3" aria-busy="true" aria-label={`Loading ${words.plural}`}>
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-20 w-full" />
         ))}
@@ -188,7 +197,7 @@ export function ThresholdsSection() {
     );
   }
   if (state === 'error' || !data) {
-    return <ErrorState kind="page" title="Couldn’t load the thresholds." message={errorMessage ?? 'Check your connection, then try again.'} onRetry={retry} retryText="Retry" />;
+    return <ErrorState kind="page" title={`Couldn’t load the ${words.plural}.`} message={errorMessage ?? 'Check your connection, then try again.'} onRetry={retry} retryText="Retry" />;
   }
 
   const groups = groupValues(settings);

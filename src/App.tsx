@@ -32,6 +32,7 @@ import { noAccessNote } from './lib/navigation/noAccess';
 import { RequireSection, SettingsIndex, SettingsPage } from './features/settings/pages/SettingsPage';
 import { ModulesSection } from './features/settings/components/ModulesSection';
 import { ThresholdsSection } from './features/settings/components/ThresholdsSection';
+import { NotificationsSection } from './features/settings/components/NotificationsSection';
 import { LookupsSection } from './features/settings/components/LookupsSection';
 import { VehiclesSection } from './features/settings/components/VehiclesSection';
 import { HistorySection } from './features/settings/components/HistorySection';
@@ -276,6 +277,14 @@ function App() {
               element={
                 <RequireSection permission="settings.manage">
                   <ThresholdsSection />
+                </RequireSection>
+              }
+            />
+            <Route
+              path="notifications"
+              element={
+                <RequireSection permission="settings.manage">
+                  <NotificationsSection />
                 </RequireSection>
               }
             />

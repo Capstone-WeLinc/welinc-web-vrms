@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { PermissionKey } from '../../../lib/permissions/keys';
 import { allowedSections, SETTINGS_KEYS, SETTINGS_SECTIONS } from './sections';
 
-// Spec 0012, AC-21 and spec 0016, AC-21: six sections, each at its own path and shown only with its key
+// Spec 0012, AC-21, spec 0016, AC-21 and spec 0031, AC-20: six sections, each at its own path and shown only with its key
 
 const holding = (...keys: PermissionKey[]) => (key: PermissionKey) => keys.includes(key);
 const paths = (can: (key: PermissionKey) => boolean) => allowedSections(can).map((s) => s.path);
 
 describe('SETTINGS_SECTIONS', () => {
   it('lists the six sections in the spec order, each at its own path (AC-21)', () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.path)).toEqual(['modules', 'thresholds', 'lookups', 'vehicles', 'history']);
+    expect(SETTINGS_SECTIONS.map((s) => s.path)).toEqual(['modules', 'thresholds', 'notifications', 'lookups', 'vehicles', 'history']);
   });
 
   it('gives every section a label and a description, and no path twice', () => {
@@ -26,6 +26,7 @@ describe('SETTINGS_SECTIONS', () => {
     expect(keyOf).toEqual({
       modules: 'settings.manage',
       thresholds: 'settings.manage',
+      notifications: 'settings.manage',
       lookups: 'lookups.manage',
       vehicles: 'vehicle.manage',
       history: 'settings.manage',
@@ -38,6 +39,7 @@ describe('allowedSections', () => {
     expect(paths(holding('settings.manage', 'lookups.manage', 'vehicle.manage'))).toEqual([
       'modules',
       'thresholds',
+      'notifications',
       'lookups',
       'vehicles',
       'history',
@@ -56,6 +58,7 @@ describe('allowedSections', () => {
     expect(paths(holding('lookups.manage', 'settings.manage'))).toEqual([
       'modules',
       'thresholds',
+      'notifications',
       'lookups',
       'history',
     ]);

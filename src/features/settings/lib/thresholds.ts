@@ -80,3 +80,13 @@ export function groupValues(settings: Setting[]): { group: string; settings: Set
   }
   return [...groups].map(([group, list]) => ({ group, settings: list }));
 }
+
+/**
+ * Which values a section edits. Notifications (spec 0031, AC-20) holds every `notifications.*`
+ * key; Thresholds holds every other value.
+ */
+export type ValuesScope = 'thresholds' | 'notifications';
+
+export function inScope(setting: Pick<Setting, 'key'>, scope: ValuesScope): boolean {
+  return setting.key.startsWith('notifications.') === (scope === 'notifications');
+}

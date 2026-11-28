@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { AccountMenu } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { MobileNavSheet } from './MobileNavSheet';
+import { NotificationBell } from './notifications/NotificationBell';
 import { SystemSwitcher } from './SystemSwitcher';
 import { VrmsTile } from './SidebarTitle';
 import type { NavSection } from './navItems';
@@ -10,7 +11,7 @@ import { useShellActions } from './useShellActions';
 /**
  * Spec 0027, AC-9 (board `Shell20`, built like the portal's Suite management top bar): white,
  * sticky, 64px, at every size. The breadcrumb on the left; the switcher and your avatar on the
- * right (the feature 28 bell joins left of the switcher, AC-9b). Below 768px it starts with the
+ * right, with the notifications bell left of the switcher (AC-9b, spec 0031 AC-5). Below 768px it starts with the
  * sheet's menu button, or the W tile going to the dashboard when you get the tab bar.
  */
 export function TopBar({ sections, hasTabBar }: { sections: NavSection[]; hasTabBar: boolean }) {
@@ -30,6 +31,7 @@ export function TopBar({ sections, hasTabBar }: { sections: NavSection[]; hasTab
         <MobileNavSheet sections={sections} />
       )}
       <Breadcrumbs />
+      <NotificationBell />
       {canSwitchSystem && <SystemSwitcher />}
       <AccountMenu />
     </header>

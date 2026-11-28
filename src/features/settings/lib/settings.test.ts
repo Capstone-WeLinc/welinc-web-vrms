@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Setting } from '../../../lib/api/settingsApi';
 import { dependentsTurningOff, missingRequirements, reasonError } from './modules';
-import { groupValues, hasInvalidEdit, isCustom, pendingChanges, shownText, thresholdError } from './thresholds';
+import { groupValues, hasInvalidEdit, inScope, isCustom, pendingChanges, shownText, thresholdError } from './thresholds';
 
 function value(overrides: Partial<Setting> = {}): Setting {
   return {
@@ -114,5 +114,14 @@ describe('shownText and groupValues (spec 0012, AC-23)', () => {
 
   it('gives no groups when there are no values', () => {
     expect(groupValues([mod('module.ai', true)])).toEqual([]);
+  });
+});
+
+describe('inScope (spec 0031, AC-20)', () => {
+  it('puts notifications.* keys in Notifications and every other value in Thresholds', () => {
+    expect(inScope({ key: 'notifications.email.ticket_assigned' }, 'notifications')).toBe(true);
+    expect(inScope({ key: 'notifications.email_delay_minutes' }, 'thresholds')).toBe(false);
+    expect(inScope({ key: 'tickets.due_soon_hours' }, 'thresholds')).toBe(true);
+    expect(inScope({ key: 'tickets.due_soon_hours' }, 'notifications')).toBe(false);
   });
 });

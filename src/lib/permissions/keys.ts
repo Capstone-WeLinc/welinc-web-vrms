@@ -61,8 +61,11 @@ export function buildAbility(keys: readonly string[]): AppAbility {
   );
 }
 
-// Spec 0011, AC-23
+// Spec 0011, AC-23; since spec 0031 (AC-16) only while the notification stream is down
 export const PERMISSIONS_REFETCH_MS = 60_000;
+
+/** Spec 0031, AC-16: repeats of the `permissions` signal within this window become one refetch. */
+export const PERMISSIONS_SIGNAL_MS = 300;
 
 /** Fired by the axios instance on any 403, so the permissions refetch at once (AC-23). */
 export const FORBIDDEN_EVENT = 'welinc:forbidden';
