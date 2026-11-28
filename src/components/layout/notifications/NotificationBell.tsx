@@ -10,6 +10,7 @@ import { announcement, badgeText, bellLabel } from '../../../lib/notifications/n
 import { NotificationPanel } from './NotificationPanel';
 import { NotificationSettings } from './NotificationSettings';
 import { useNotificationPanel } from './useNotificationPanel';
+import { useLiveNotifications } from './useLiveNotifications';
 
 const TRIGGER =
   'relative flex size-10 items-center justify-center rounded-full text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent max-sm:size-11';
@@ -30,6 +31,8 @@ export function NotificationBell() {
   const panel = useNotificationPanel(open);
   const navigate = useNavigate();
   const badge = badgeText(unreadGroups);
+  // AC-6, AC-15, AC-17: the tab title, the toasts and what a desktop pop up opens
+  useLiveNotifications(unreadGroups);
 
   // AC-10: new items are announced politely, whether or not the panel is open
   useEffect(

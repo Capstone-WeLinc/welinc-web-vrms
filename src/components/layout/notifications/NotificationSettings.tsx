@@ -8,6 +8,7 @@ import { useCan } from '../../../lib/permissions/usePermissions';
 import { bellDisabled, bellNote, groupPreferences } from '../../../lib/notifications/preferences';
 import type { NotificationPreference } from '../../../lib/api/notificationsApi';
 import { useNotificationSettings } from './useNotificationSettings';
+import { DesktopPopupsRow } from './DesktopPopupsRow';
 
 function PreferenceRow({
   pref,
@@ -56,6 +57,7 @@ function PreferenceRow({
 /**
  * Spec 0031, AC-18, AC-19 and AC-26: the bell's gear view. Every type the person can receive (the
  * server filters by their roles) with a Bell and an Email switch, each saved the moment it moves; your own assignments and send backs stay in the bell.
+ * AC-17: below them, this browser's desktop pop up switch.
  */
 export function NotificationSettings({ onBack, onNavigate }: { onBack: () => void; onNavigate: (path: string | null) => void }) {
   const { view, status, retry, setBell, setEmail, reset } = useNotificationSettings();
@@ -121,6 +123,7 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                 </ul>
               </div>
             ))}
+            {view.types.length > 0 && <DesktopPopupsRow />}
             <footer className="flex flex-wrap items-center gap-2 border-t border-divider px-4 py-3">
               <Button variant="ghost" size="sm" disabled={!view.types.some((t) => t.customized)} onClick={reset}>
                 <RotateCcw aria-hidden="true" />

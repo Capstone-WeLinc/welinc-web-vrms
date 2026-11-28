@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { breadcrumbTrail, setBreadcrumbTail, trailTitle, useBreadcrumbTail } from './breadcrumbTrail';
 import { useNavSections } from './useNavSections';
+import { setPageTitle } from '../../lib/notifications/tabTitle';
 
 /**
  * The top bar's breadcrumb (spec 0027, AC-9; the portal's Suite management trail): muted links,
@@ -13,8 +14,9 @@ export function Breadcrumbs() {
   const crumbs = breadcrumbTrail(pathname, search, useNavSections(), useBreadcrumbTail());
   const title = trailTitle(crumbs);
   // The tab names where you are, from the same trail ("People · Admin" style, most specific first)
+  // (the bell's unread count goes in front, spec 0031 AC-6)
   useEffect(() => {
-    document.title = title;
+    setPageTitle(title);
   }, [title]);
 
   return (
