@@ -40,7 +40,7 @@ export function applyChange(view: NotificationPreferences, change: PreferenceCha
   };
 }
 
-/** "Reset to defaults": null for every type clears every stored choice (AC-19). */
+/** "Reset to defaults": null for every type in the view clears its stored choice (AC-19). */
 export function resetChanges(types: NotificationPreference[]): PreferenceChange[] {
   return types.map((t) => ({ type: t.type, bell: null, email: null }));
 }

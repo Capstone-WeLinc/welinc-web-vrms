@@ -54,8 +54,8 @@ function PreferenceRow({
 }
 
 /**
- * Spec 0031, AC-18, AC-19 and AC-26: the bell's gear view. Every type with a Bell and an Email
- * switch, each saved the moment it moves; your own assignments and send backs stay in the bell.
+ * Spec 0031, AC-18, AC-19 and AC-26: the bell's gear view. Every type the person can receive (the
+ * server filters by their roles) with a Bell and an Email switch, each saved the moment it moves; your own assignments and send backs stay in the bell.
  */
 export function NotificationSettings({ onBack, onNavigate }: { onBack: () => void; onNavigate: (path: string | null) => void }) {
   const { view, status, retry, setBell, setEmail, reset } = useNotificationSettings();
@@ -93,6 +93,9 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                 <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 Email isn't set up on this server, so notifications reach your bell only.
               </p>
+            )}
+            {view.types.length === 0 && (
+              <p className="px-6 py-10 text-center text-small text-muted-foreground">Nothing in VRMS notifies you yet.</p>
             )}
             {groupPreferences(view.types).map(({ group, types }) => (
               <div key={group} role="group" aria-label={group}>
