@@ -1,4 +1,4 @@
-import { History, ListTree, Power, SlidersHorizontal, Truck, type LucideIcon } from 'lucide-react';
+import { Bell, History, ListTree, Power, SlidersHorizontal, Truck, type LucideIcon } from 'lucide-react';
 import type { PermissionKey } from '../../../lib/permissions/keys';
 
 export interface SettingsSection {
@@ -25,6 +25,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Thresholds',
     description: 'The numbers behind repeat vehicles, typical times and suggestions.',
     icon: SlidersHorizontal,
+    permission: 'settings.manage',
+  },
+  {
+    // VRMS spec 0031, AC-20
+    path: 'notifications',
+    label: 'Notifications',
+    description: 'Which emails people start with, how long email waits, and how long the bell keeps items.',
+    icon: Bell,
     permission: 'settings.manage',
   },
   {

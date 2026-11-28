@@ -105,3 +105,37 @@ export async function markAllNotificationsRead(): Promise<InboxCounts> {
 export function notificationStreamUrl(): string {
   return `${import.meta.env.VITE_API_BASE_URL}${BASE}/stream`;
 }
+
+/** Spec 0031, AC-18: one type's switches in the bell's settings view. */
+export interface NotificationPreference {
+  type: string;
+  label: string;
+  group: 'Your work' | 'Verification' | 'Deadlines' | 'Other systems';
+  bell: boolean;
+  /** `all`: always on. `assigned`: overdue, off only for alerts you get as a verifier. */
+  bellLocked: 'all' | 'assigned' | 'none';
+  email: boolean;
+  emailDefault: boolean;
+  customized: boolean;
+}
+
+export interface NotificationPreferences {
+  /** False when the server has no notification sender (AC-26). */
+  emailAvailable: boolean;
+  types: NotificationPreference[];
+}
+
+/** A left out field stays, null clears the choice, a boolean stores it (AC-19). */
+export interface PreferenceChange {
+  type: string;
+  bell?: boolean | null;
+  email?: boolean | null;
+}
+
+export async function getNotificationPreferences(): Promise<NotificationPreferences> {
+  return (await api.get<NotificationPreferences>(`${BASE}/preferences`, { quiet: true })).data;
+}
+
+export async function updateNotificationPreferences(changes: PreferenceChange[]): Promise<NotificationPreferences> {
+  return (await api.put<NotificationPreferences>(`${BASE}/preferences`, changes, { quiet: true })).data;
+}

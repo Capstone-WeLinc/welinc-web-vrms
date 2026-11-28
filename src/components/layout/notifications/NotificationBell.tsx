@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '../../ui/sheet';
@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { onNotificationEvent, useBadgeCounts } from '../../../lib/notifications/notificationStore';
 import { announcement, badgeText, bellLabel } from '../../../lib/notifications/notificationDisplay';
 import { NotificationPanel } from './NotificationPanel';
+import { NotificationSettings } from './NotificationSettings';
 import { useNotificationPanel } from './useNotificationPanel';
 
 const TRIGGER =
@@ -22,7 +23,9 @@ export function NotificationBell() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const { unread, unreadGroups } = useBadgeCounts(userId);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<'inbox' | 'settings'>('inbox');
   const [spoken, setSpoken] = useState('');
+  const [params, setParams] = useSearchParams();
   const wide = useMediaQuery('(min-width: 640px)');
   const panel = useNotificationPanel(open);
   const navigate = useNavigate();
@@ -37,14 +40,42 @@ export function NotificationBell() {
     [],
   );
 
+  const [openedInbox, setOpenedInbox] = useState(false);
   const onOpenChange = (next: boolean) => {
     setOpen(next);
-    if (next) panel.onOpen();
+    if (next) {
+      panel.onOpen();
+      setOpenedInbox(true);
+    } else {
+      setView('inbox');
+      setOpenedInbox(false);
+    }
   };
   const go = (path: string | null) => {
     setOpen(false);
+    setView('inbox');
+    setOpenedInbox(false);
     if (path) navigate(path);
   };
+
+  // AC-24 (Value sourcing, "settings link"): an email's footer opens `?notifications=settings`,
+  // which opens the bell on its gear view; the parameter is dropped so a reload doesn't reopen it
+  const askedForSettings = params.get('notifications') === 'settings';
+  if (askedForSettings && !(open && view === 'settings')) {
+    setOpen(true);
+    setView('settings');
+  }
+  useEffect(() => {
+    if (!askedForSettings) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('notifications');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [askedForSettings, setParams]);
 
   const trigger = (
     <button type="button" aria-label={bellLabel(unreadGroups)} className={TRIGGER}>
@@ -59,7 +90,19 @@ export function NotificationBell() {
       )}
     </button>
   );
-  const content = <NotificationPanel panel={panel} unread={unread} onNavigate={go} className="h-full" />;
+  const content =
+    view === 'settings' ? (
+      <NotificationSettings
+        onBack={() => {
+          setView('inbox');
+          // Opened straight onto settings (the email link): the inbox hasn't loaded yet
+          if (!openedInbox) panel.onOpen();
+        }}
+        onNavigate={go}
+      />
+    ) : (
+      <NotificationPanel panel={panel} unread={unread} onNavigate={go} onSettings={() => setView('settings')} className="h-full" />
+    );
 
   return (
     <>

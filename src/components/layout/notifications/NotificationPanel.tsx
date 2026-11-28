@@ -1,4 +1,4 @@
-import { BellRing, CheckCheck, TriangleAlert } from 'lucide-react';
+import { BellRing, CheckCheck, Settings, TriangleAlert } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { SegmentedControl, SegmentedControlItem } from '../../ui/segmented-control';
 import { Skeleton } from '../../ui/skeleton';
@@ -70,11 +70,14 @@ export function NotificationPanel({
   panel,
   unread,
   onNavigate,
+  onSettings,
   className,
 }: {
   panel: NotificationPanelState;
   unread: number;
   onNavigate: (path: string | null) => void;
+  /** Opens the gear's settings view (AC-18). */
+  onSettings: () => void;
   className?: string;
 }) {
   const { status, groups, filter } = panel;
@@ -87,6 +90,9 @@ export function NotificationPanel({
           <Button variant="ghost" size="sm" disabled={unread === 0} onClick={panel.markAllRead}>
             <CheckCheck aria-hidden="true" />
             Mark all read
+          </Button>
+          <Button variant="ghost" size="icon" onClick={onSettings} aria-label="Notification settings">
+            <Settings aria-hidden="true" />
           </Button>
         </div>
         <SegmentedControl
