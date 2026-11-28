@@ -13,7 +13,9 @@ import {
   DELIVERY_KINDS,
   DELIVERY_STATUS_LABEL,
   DELIVERY_STATUSES,
+  DELIVERY_TARGET_LABEL,
   DELIVERY_TARGETS,
+  deliveryDestination,
   deliverySubject,
   lastErrorText,
 } from '../lib/deliveries';
@@ -42,7 +44,7 @@ const columns: Column<DeliveryRow>[] = [
     mobile: 'subtitle',
     cell: (r) => (
       <span className="whitespace-nowrap">
-        {DELIVERY_KIND_LABEL[r.kind]} <span className="text-muted-foreground">to {r.target}</span>
+        {DELIVERY_KIND_LABEL[r.kind]} <span className="text-muted-foreground">{deliveryDestination(r.target)}</span>
       </span>
     ),
   },
@@ -107,7 +109,7 @@ export function DeliveriesView({ filters, onFiltersChange, list }: Props) {
               <SelectItem value={ALL}>Both systems</SelectItem>
               {DELIVERY_TARGETS.map((target) => (
                 <SelectItem key={target} value={target}>
-                  {target}
+                  {DELIVERY_TARGET_LABEL[target]}
                 </SelectItem>
               ))}
             </SelectContent>

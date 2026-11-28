@@ -13,7 +13,7 @@ import { useCan } from '../../../lib/permissions/usePermissions';
 import { formatDateTime } from '../../../lib/utils/format';
 import { TicketNoteDialog } from '../../repair/components/TicketNoteDialog';
 import { useDelivery } from '../hooks/useDelivery';
-import { DELIVERY_KIND_LABEL, lastErrorText } from '../lib/deliveries';
+import { DELIVERY_KIND_LABEL, deliveryDestination, lastErrorText } from '../lib/deliveries';
 import { DeliveryStatusBadge } from './DeliveryStatusBadge';
 
 /**
@@ -29,7 +29,7 @@ export function DeliverySheet({ deliveryId, onClose, onChanged }: { deliveryId: 
         <SheetHeader className="border-b border-divider px-5 pt-5 pb-4">
           <SheetTitle className="text-subheading">
             {delivery.state === 'ready'
-              ? `${DELIVERY_KIND_LABEL[delivery.delivery.kind]} to ${delivery.delivery.target}`
+              ? `${DELIVERY_KIND_LABEL[delivery.delivery.kind]} ${deliveryDestination(delivery.delivery.target)}`
               : 'Message'}
           </SheetTitle>
           <SheetDescription className="text-small">Sent through the outbox, retried for up to 24 hours.</SheetDescription>

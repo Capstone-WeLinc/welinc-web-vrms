@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditView, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText } from './deliveries';
+import { auditView, deliveryDestination, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText } from './deliveries';
 
 // Spec 0029, AC-22: the Deliveries tab's URL filters and words.
 
@@ -28,5 +28,22 @@ describe('deliveries (AC-22)', () => {
     expect(lastErrorText({ lastStatusCode: null, lastError: 'TimeoutError' })).toBe('TimeoutError');
     expect(lastErrorText({ lastStatusCode: 503, lastError: null })).toBe('503');
     expect(lastErrorText({ lastStatusCode: null, lastError: null })).toBeNull();
+  });
+});
+
+describe('notification email on the Deliveries tab (spec 0031, AC-25)', () => {
+  it('filters by target Email and reads where each message went', () => {
+    expect(deliveryFiltersFrom(new URLSearchParams('target=EMAIL&kind=NOTIFICATION_EMAIL'))).toEqual({
+      status: undefined,
+      target: 'EMAIL',
+      kind: 'NOTIFICATION_EMAIL',
+    });
+    expect(deliveryDestination('EMAIL')).toBe('by email');
+    expect(deliveryDestination('VMMS')).toBe('to VMMS');
+  });
+
+  it('shows the SMTP code with the error', () => {
+    expect(lastErrorText({ lastStatusCode: 550, lastError: 'EENVELOPE' })).toBe('550 EENVELOPE');
+    expect(lastErrorText({ lastStatusCode: null, lastError: 'ETIMEDOUT' })).toBe('ETIMEDOUT');
   });
 });
