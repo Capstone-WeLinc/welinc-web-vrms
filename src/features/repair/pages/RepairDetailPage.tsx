@@ -449,7 +449,8 @@ export function RepairDetailPage() {
       {shopOpen && (
         <OutsideShopDialog open onOpenChange={setShopOpen} repairNumber={ticket.repairNumber} onSave={(id) => saveShop(ticket, id)} />
       )}
-      {ticket.lastRejection && <SendBackBanner key={ticket.lastRejection.at} rejection={ticket.lastRejection} now={loadedAt} />}
+      {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
+      {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
       <ExpediteBanner
         requests={ticket.expediteRequests ?? []}
         now={loadedAt}
