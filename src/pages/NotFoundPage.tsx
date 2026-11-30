@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { RoadScene } from '../components/brand/scenes/RoadScene';
 import { SceneBand } from '../components/brand/scenes/SceneBand';
 import { BrandMark } from '../components/layout/BrandMark';
 import { buttonVariants } from '../components/ui/button';
+import { setPageTitle } from '../lib/notifications/tabTitle';
 import { cn } from '../lib/utils';
 
 /**
@@ -11,6 +13,12 @@ import { cn } from '../lib/utils';
  * failure that interrupts you, so the words carry no alert.
  */
 export function NotFoundPage() {
+  // Outside the shell there is no breadcrumb to name the tab, so the page names itself (the
+  // portal's "Page not found"; the unread count still goes in front, spec 0031 AC-6)
+  useEffect(() => {
+    setPageTitle('Page not found · VRMS');
+  }, []);
+
   return (
     <SceneBand
       alert={false}
