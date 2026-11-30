@@ -48,6 +48,8 @@ function row(i: number, over: Partial<RepairHistoryRow>): RepairHistoryRow {
     totalCost: 4000,
     verifiedByName: 'Victor Ramos',
     verifiedAt: daysAgo(1),
+    closedByOverride: false,
+    closedByOverrideName: null,
     ...over,
   };
 }

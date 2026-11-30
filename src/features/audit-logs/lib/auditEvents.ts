@@ -27,6 +27,7 @@ import {
   FastForward,
   CircleCheck,
   CircleX,
+  Shuffle,
 } from 'lucide-react';
 import { ALL_TIME, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import { PRIORITY_MAP } from '../../../components/shared/priorityStyles';
@@ -93,6 +94,8 @@ type EventStyle = { icon: LucideIcon; tone: string };
 const EVENT_STYLES: Record<string, EventStyle> = {
   CREATED: { icon: FilePlus2, tone: 'bg-primary/10 text-primary' },
   STATUS_CHANGE: { icon: ArrowLeftRight, tone: 'bg-primary/10 text-primary' },
+  // Spec 0033, AC-4: gold, so an override never reads like a normal move
+  STATUS_OVERRIDE: { icon: Shuffle, tone: 'bg-highlight/25 text-highlight-foreground' },
   COST_UPDATE: { icon: PhilippinePeso, tone: 'bg-success/10 text-success' },
   UNLOCK: { icon: LockOpen, tone: 'bg-highlight/25 text-highlight-foreground' },
   GARAGE_CHANGE: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
@@ -149,6 +152,8 @@ export type EventPhrase = { verb: string; tail?: string; passive: [string, strin
 const EVENT_PHRASES: Record<string, EventPhrase> = {
   CREATED: { verb: 'created', passive: ['', ' was created'] },
   STATUS_CHANGE: { verb: 'changed the status of', passive: ['The status of ', ' was changed'] },
+  // Spec 0033, AC-4: "Status overridden"
+  STATUS_OVERRIDE: { verb: 'overrode the status of', passive: ['The status of ', ' was overridden'] },
   COST_UPDATE: { verb: 'updated the costs of', passive: ['The costs of ', ' were updated'] },
   UNLOCK: { verb: 'unlocked', passive: ['', ' was unlocked'] },
   GARAGE_CHANGE: { verb: 'moved', tail: ' to a different garage', passive: ['', ' was moved to a different garage'] },

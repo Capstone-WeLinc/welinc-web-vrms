@@ -263,6 +263,13 @@ export interface RepairTicket {
   workStartedAt?: string | null;
   /** Spec 0029, AC-18: waiting BMS expedite requests, oldest first; single ticket responses only. */
   expediteRequests?: ExpediteRequest[];
+  /** Spec 0033, AC-10: the truck is linked to VMMS; single ticket responses only. */
+  truckInVmms?: boolean;
+  /** Spec 0033, AC-9: set only while the latest status move is an Admin override. */
+  override?: { byName: string; at: string; reason: string; from: RepairStatus | null } | null;
+  /** Spec 0033, AC-5: closed by an Admin override, so nobody verified it. */
+  closedByOverride?: boolean;
+  closedByOverrideName?: string | null;
   /** Set on the move to Closed or Cancelled. */
   closedAt?: string | null;
   totalCost?: number | null;
@@ -347,6 +354,9 @@ export type RepairHistoryRow = Pick<
   /** Feature 23: who verified and when; null on a cancelled ticket. */
   verifiedByName: string | null;
   verifiedAt: string | null;
+  /** Spec 0033, AC-5: closed by an Admin override, and that Admin's name. */
+  closedByOverride: boolean;
+  closedByOverrideName: string | null;
 };
 
 /** Totals over every row that matches the filters, not just the page. `spend` is null for mechanics. */

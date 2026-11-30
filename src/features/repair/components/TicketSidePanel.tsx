@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Ban, CircleAlert, Copy } from 'lucide-react';
+import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -18,6 +18,7 @@ import { dueValue } from '../../../lib/utils/due';
 import { formatDateTime, formatRelativeTime, formatShortDate } from '../../../lib/utils/format';
 import type { RepairTicket, TicketMove } from '../../../types';
 import { isClosed, type TicketActions } from '../lib/nextAction';
+import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 
 interface StatusCardProps {
@@ -35,13 +36,26 @@ interface StatusCardProps {
   variant?: 'card' | 'line';
   /** Spec 0030, AC-8: the Due row's Change action; omitted when the caller may not change it. */
   onChangeDue?: () => void;
+  /** Spec 0033, AC-1: "Change status…" in the ⋮ menu; omitted without ticket.status.override. */
+  onOverride?: () => void;
 }
 
 /**
  * Spec 0024, AC-17: the card's ⋮ menu. Copy ticket link for everyone; Cancel ticket last, after a
- * divider, only with a cancel move and an editable view.
+ * divider, only with a cancel move and an editable view. Spec 0033, AC-1: Change status… sits
+ * above Cancel ticket, in any status, for whoever holds ticket.status.override.
  */
-function MoreActions({ ticketId, cancel, onCancel }: { ticketId: string; cancel: TicketMove | null; onCancel: () => void }) {
+function MoreActions({
+  ticketId,
+  cancel,
+  onCancel,
+  onOverride,
+}: {
+  ticketId: string;
+  cancel: TicketMove | null;
+  onCancel: () => void;
+  onOverride?: () => void;
+}) {
   const { showToast } = useToast();
   const copyLink = () => {
     const url = `${window.location.origin}/repairs/${ticketId}`;
@@ -59,9 +73,15 @@ function MoreActions({ ticketId, cancel, onCancel }: { ticketId: string; cancel:
         <Copy aria-hidden="true" />
         Copy ticket link
       </DropdownMenuItem>
+      {(onOverride || cancel) && <DropdownMenuSeparator />}
+      {onOverride && (
+        <DropdownMenuItem onSelect={onOverride}>
+          <Shuffle aria-hidden="true" />
+          Change status…
+        </DropdownMenuItem>
+      )}
       {cancel && (
         <>
-          <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={onCancel}>
             <Ban aria-hidden="true" />
             {cancel.label}
@@ -104,7 +124,7 @@ function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketA
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -130,6 +150,12 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
             <MechanicProblemBadge ticket={ticket} />
             {lockBadge}
           </span>
+          {/* Spec 0033, AC-9: only while the latest status move is an override; the next move hides it */}
+          {ticket.override && (
+            <span className="mt-1 block text-caption break-words text-muted-foreground">
+              Status changed by {ticket.override.byName} on <time dateTime={ticket.override.at}>{formatDateTime(ticket.override.at)}</time>: {ticket.override.reason}
+            </span>
+          )}
         </StatusRow>
         {ticket.priority && (
           <StatusRow label="Priority">
@@ -157,7 +183,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
           </StatusRow>
         )}
       </dl>
-      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} />
+      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} />
     </div>
   );
 
@@ -348,6 +374,8 @@ export function DetailsCard({ ticket, now, action }: { ticket: RepairTicket; now
 /** Spec 0019, AC-20: the mechanics Edit button comes in as `action`. */
 export function PeopleCard({ ticket, action }: { ticket: RepairTicket; action?: ReactNode }) {
   const mechanics = ticket.mechanics ?? [];
+  // Spec 0033, AC-5: a closed ticket names its verifier, the Admin who closed it by override, or nobody
+  const closer = closedBy(ticket);
   return (
     <DetailSection title="People" action={action}>
       <dl className="flex flex-col gap-3">
@@ -363,9 +391,9 @@ export function PeopleCard({ ticket, action }: { ticket: RepairTicket; action?: 
           )}
         </DetailItem>
         {ticket.reportedByName && <DetailItem label="Reported by">{ticket.reportedByName}</DetailItem>}
-        {ticket.verifiedByName && (
-          <DetailItem label="Verified by">
-            <span className="block">{ticket.verifiedByName}</span>
+        {closer?.kind === 'verified' && (
+          <DetailItem label={CLOSED_BY_LABEL.verified}>
+            <span className="block">{closer.name}</span>
             {ticket.verifiedAt && (
               <time dateTime={ticket.verifiedAt} className="block text-caption text-muted-foreground">
                 {formatDateTime(ticket.verifiedAt)}
@@ -373,6 +401,8 @@ export function PeopleCard({ ticket, action }: { ticket: RepairTicket; action?: 
             )}
           </DetailItem>
         )}
+        {closer?.kind === 'override' && <DetailItem label={CLOSED_BY_LABEL.override}>{closer.name}</DetailItem>}
+        {closer?.kind === 'none' && <DetailItem label="Verification">{CLOSED_BY_LABEL.none}</DetailItem>}
       </dl>
     </DetailSection>
   );

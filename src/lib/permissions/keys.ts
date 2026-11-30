@@ -19,6 +19,7 @@ export type PermissionKey =
   // Spec 0030, AC-8: the due date hand change and reset
   | 'ticket.due_date.edit'
   | 'ticket.unlock'
+  | 'ticket.status.override'
   | 'ticket.checklist.edit'
   | 'ticket.files.add'
   | 'ticket.documents.add'

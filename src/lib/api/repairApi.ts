@@ -277,3 +277,17 @@ export async function resetDueDate(repairId: string, payload: { reason: string; 
   const response = await api.post<RepairTicket>(`/vrms/repairs/${repairId}/due-date/automatic`, payload);
   return response.data;
 }
+
+/**
+ * POST /status-override: an Admin puts the ticket into another status with a reason, outside the
+ * normal steps (ticket.status.override, spec 0033). `expectedStatus` is the status the dialog
+ * opened on; a different one answers 409 STATUS_CHANGED.
+ */
+export async function overrideRepairStatus(
+  repairId: string,
+  payload: { status: RepairStatus; reason: string; expectedStatus: RepairStatus },
+): Promise<RepairTicket> {
+  const response = await api.post<RepairTicket>(`/vrms/repairs/${repairId}/status-override`, payload);
+  refreshNavCounts(); // the sidebar counts follow the move, as for a normal one
+  return response.data;
+}

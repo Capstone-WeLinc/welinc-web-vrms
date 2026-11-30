@@ -15,6 +15,7 @@ import { getGarages, type GarageOption } from '../../../lib/api/vrmsConfigApi';
 import { formatDuration, formatMonthHeading, formatPeso, formatShortDate, monthKey } from '../../../lib/utils/format';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import type { RepairHistoryRow } from '../../../types';
+import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { HistoryFilters } from '../components/HistoryFilters';
 import { HistorySummary } from '../components/HistorySummary';
 import { useRepairHistory } from '../hooks/useRepairHistory';
@@ -97,27 +98,37 @@ function historyColumns(showCosts: boolean): Column<RepairHistoryRow>[] {
           <time dateTime={row.closedAt} className="whitespace-nowrap">
             {formatShortDate(row.closedAt)}
           </time>
-          {/* Feature 23: who verified it, under the date so the table stays within its card. */}
-          {row.verifiedByName && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                {/* A card's field is half its width, so the name wraps (three lines at most); the table caps it to one line to keep its width. Focusable so a keyboard can read it too. */}
-                <span
-                  tabIndex={0}
-                  className="line-clamp-3 max-w-full rounded-md text-caption wrap-anywhere text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:line-clamp-none md:max-w-24 md:truncate"
-                >
-                  by {row.verifiedByName}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">Verified by {row.verifiedByName}</TooltipContent>
-            </Tooltip>
-          )}
+          {/* Feature 23: who verified it, under the date so the table stays within its card. Spec 0033,
+              AC-5: an override close names the Admin instead, and a close with neither says so. */}
+          <ClosedByNote row={row} />
         </div>
       ) : (
         '—'
       ),
   });
   return columns;
+}
+
+function ClosedByNote({ row }: { row: RepairHistoryRow }) {
+  const closer = closedBy(row);
+  if (!closer) return null;
+  if (closer.kind === 'none') return <span className="text-caption text-muted-foreground">{CLOSED_BY_LABEL.none}</span>;
+  const [short, full] =
+    closer.kind === 'override' ? [`override by ${closer.name}`, `Closed by override by ${closer.name}`] : [`by ${closer.name}`, `Verified by ${closer.name}`];
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* A card's field is half its width, so the name wraps (three lines at most); the table caps it to one line to keep its width. Focusable so a keyboard can read it too. */}
+        <span
+          tabIndex={0}
+          className="line-clamp-3 max-w-full rounded-md text-caption wrap-anywhere text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:line-clamp-none md:max-w-24 md:truncate"
+        >
+          {short}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{full}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export function HistoryPage() {
