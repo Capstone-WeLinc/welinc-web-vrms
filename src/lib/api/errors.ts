@@ -84,6 +84,15 @@ export function getOpenTicketExists(err: unknown): { message: string; ticket: { 
   return { message: body.message ?? 'This truck already has an open repair.', ticket: body.ticket };
 }
 
+/** Spec 0033, AC-12: the 409 of a reopen on a truck that left the active fleet. */
+export function getTruckInactive(err: unknown): string | null {
+  if (!isAxiosError<{ code?: string; message?: string }>(err) || err.response?.status !== 409) return null;
+  const body = err.response.data;
+  return body?.code === 'TRUCK_INACTIVE' ? (body.message ?? TRUCK_INACTIVE_MESSAGE) : null;
+}
+
+export const TRUCK_INACTIVE_MESSAGE = 'This truck is no longer in the active fleet, so this ticket can’t reopen.';
+
 /** The 409 body of a create whose new driver's license already belongs to an active driver (spec 0016, AC-6). */
 export function getDriverExists(err: unknown): { id: string; name: string } | null {
   if (!isAxiosError<{ code?: string; driver?: { id: string; name: string } }>(err) || err.response?.status !== 409) return null;

@@ -270,6 +270,10 @@ export interface RepairTicket {
   /** Spec 0033, AC-5: closed by an Admin override, so nobody verified it. */
   closedByOverride?: boolean;
   closedByOverrideName?: string | null;
+  /** Spec 0033, AC-12: the truck is still in the active fleet; single ticket responses only. */
+  truckInFleet?: boolean;
+  /** Spec 0033, AC-12: the truck's other open ticket, set only on a finished ticket for someone who can override. */
+  vehicleOpenTicket?: { id: string; repairNumber: string } | null;
   /** Set on the move to Closed or Cancelled. */
   closedAt?: string | null;
   totalCost?: number | null;

@@ -326,7 +326,8 @@ export function RepairDetailPage() {
 
   /**
    * Spec 0033, AC-11: the override, from the ticket as the dialog opened. A status or mechanic
-   * change under the dialog (any 409) closes it and reloads; a 400 stays in the dialog.
+   * change under the dialog closes it and reloads; a 400, or a reopen the truck refuses (AC-12), stays in
+   * the dialog.
    */
   const saveOverride = async (opened: RepairTicket, values: StatusOverrideValues) => {
     try {
@@ -348,6 +349,12 @@ export function RepairDetailPage() {
         showToast(getApiErrorMessage(err, `${rep} changed. Here it is now.`), 'warning');
         void reload();
         return;
+      }
+      if (code === 'OPEN_TICKET_EXISTS' || code === 'TRUCK_INACTIVE') {
+        // AC-12: the truck changed after the page loaded. The dialog stays open and shows why; the
+        // page reloads so its own copy of the ticket catches up
+        void reload();
+        throw err;
       }
       if (getApiErrorStatus(err) === 409) return handleStale();
       throw err;

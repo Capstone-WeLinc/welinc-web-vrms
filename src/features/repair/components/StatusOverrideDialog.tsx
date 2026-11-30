@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Info, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChoiceChip, ChoiceChipGroup } from '@/components/ui/choice-chip';
 import { FormField } from '@/components/ui/field';
@@ -9,10 +10,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { FormAlert } from '../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../components/shared/ResponsiveDialog';
 import { statusLabel } from '../../../components/shared/statusLabels';
-import { getApiErrorMessage } from '../../../lib/api/errors';
+import { getApiErrorMessage, getOpenTicketExists, getTruckInactive } from '../../../lib/api/errors';
 import type { RepairTicket } from '../../../types';
 import { guardedClose } from '../hooks/useEditSession';
-import { overrideConsequences, overrideTargets, statusOverrideSchema, type StatusOverrideValues } from '../lib/statusOverride';
+import {
+  isBlockedTarget,
+  overrideConsequences,
+  overrideTargets,
+  reopenBlock,
+  reopenBlockText,
+  statusOverrideSchema,
+  type ReopenBlock,
+  type StatusOverrideValues,
+} from '../lib/statusOverride';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN } from '../lib/ticketEdits';
 
 interface StatusOverrideDialogProps {
@@ -34,9 +44,13 @@ export function StatusOverrideDialog({ open, onOpenChange, ticket, onSave }: Sta
   // AC-10: the overdue line compares the due date with the time the dialog opened
   const [openedAt] = useState(() => Date.now());
   const targets = overrideTargets(ticket);
+  // AC-12: the server's refusal on Confirm wins over the warning the ticket came with
+  const [serverBlock, setServerBlock] = useState<ReopenBlock | null>(null);
+  const block = serverBlock ?? reopenBlock(ticket);
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { isDirty, isSubmitting },
   } = useForm<StatusOverrideValues>({
     resolver: zodResolver(statusOverrideSchema),
@@ -44,7 +58,7 @@ export function StatusOverrideDialog({ open, onOpenChange, ticket, onSave }: Sta
     defaultValues: { status: undefined, reason: '' },
   });
   const to = useWatch({ control, name: 'status' });
-  const lines = to ? overrideConsequences(ticket, to, openedAt, !!ticket.truckInVmms) : [];
+  const lines = to && !isBlockedTarget(block, to) ? overrideConsequences(ticket, to, openedAt, !!ticket.truckInVmms) : [];
 
   const changeOpen = guardedClose(isDirty, isSubmitting, onOpenChange);
   const submit = async (values: StatusOverrideValues) => {
@@ -52,6 +66,13 @@ export function StatusOverrideDialog({ open, onOpenChange, ticket, onSave }: Sta
     try {
       await onSave(values);
     } catch (err) {
+      // AC-12: a reopen refused on Confirm shows as the blocked line; the reason stays
+      const openTicket = getOpenTicketExists(err);
+      if (openTicket || getTruckInactive(err)) {
+        setServerBlock(openTicket ? { kind: 'open', ticket: openTicket.ticket } : { kind: 'inactive' });
+        setValue('status', undefined as never, { shouldValidate: false });
+        return;
+      }
       setFormError(getApiErrorMessage(err, 'That didn’t save. Try again.'));
     }
   };
@@ -83,13 +104,14 @@ export function StatusOverrideDialog({ open, onOpenChange, ticket, onSave }: Sta
           render={({ field, controlProps, labelId }) => (
             <ChoiceChipGroup id={controlProps.id} aria-labelledby={labelId} aria-describedby={controlProps['aria-describedby']} value={field.value ?? ''} onValueChange={field.onChange}>
               {targets.map((target, i) => (
-                <ChoiceChip key={target} value={target} ref={i === 0 ? field.ref : undefined} onBlur={field.onBlur}>
+                <ChoiceChip key={target} value={target} disabled={isBlockedTarget(block, target)} ref={i === 0 ? field.ref : undefined} onBlur={field.onBlur}>
                   {statusLabel(target)}
                 </ChoiceChip>
               ))}
             </ChoiceChipGroup>
           )}
         />
+        {block && <ReopenBlockedLine block={block} />}
         {lines.length > 0 && (
           // AC-10: advice only; the server never refuses an override for these
           <div role="status" className="flex gap-2 rounded-md border border-border bg-muted p-3 text-body">
@@ -111,5 +133,24 @@ export function StatusOverrideDialog({ open, onOpenChange, ticket, onSave }: Sta
         />
       </form>
     </ResponsiveDialog>
+  );
+}
+
+/** AC-12: why the open statuses are greyed out, in the server's words, linking the other ticket. */
+function ReopenBlockedLine({ block }: { block: ReopenBlock }) {
+  const { before, after } = reopenBlockText(block);
+  return (
+    <div role="alert" className="flex gap-2 rounded-md border border-border bg-muted p-3 text-body">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+      <p>
+        {before}
+        {block.kind === 'open' && (
+          <Link to={`/repairs/${block.ticket.id}`} className="font-medium underline underline-offset-2">
+            {block.ticket.repairNumber}
+          </Link>
+        )}
+        {after}
+      </p>
+    </div>
   );
 }

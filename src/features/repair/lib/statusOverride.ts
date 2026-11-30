@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import { isFinishedStatus } from '../../../lib/repairStatus';
 import type { RepairStatus, RepairTicket } from '../../../types';
+import { TRUCK_INACTIVE_MESSAGE } from '../../../lib/api/errors';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN } from './ticketEdits';
 
 // Spec 0033: the Admin status override dialog's pure rules. The server checks the same rules
@@ -25,6 +26,31 @@ export function overrideTargets(ticket: OverrideTicket): OverrideTarget[] {
     if (to === 'ASSIGNED') return mechanics > 0;
     return true;
   });
+}
+
+/** AC-12: why a reopen is refused. The server's order: a truck out of the fleet first. */
+export type ReopenBlock = { kind: 'inactive' } | { kind: 'open'; ticket: { id: string; repairNumber: string } };
+
+/**
+ * AC-12: the dialog's advance warning on a closed or cancelled ticket. Advice only: the server checks
+ * again under the truck's lock and wins. Null when a reopen is allowed or the ticket is still open.
+ */
+export function reopenBlock(ticket: Pick<RepairTicket, 'status' | 'truckInFleet' | 'vehicleOpenTicket'>): ReopenBlock | null {
+  if (!isFinishedStatus(ticket.status)) return null;
+  if (ticket.truckInFleet === false) return { kind: 'inactive' };
+  if (ticket.vehicleOpenTicket) return { kind: 'open', ticket: ticket.vehicleOpenTicket };
+  return null;
+}
+
+/** AC-12: the blocked line, in the server's words. The open case links its ticket number after `before`. */
+export function reopenBlockText(block: ReopenBlock): { before: string; after: string } {
+  if (block.kind === 'inactive') return { before: TRUCK_INACTIVE_MESSAGE, after: '' };
+  return { before: 'This truck already has an open repair, ', after: '. Close or cancel it first.' };
+}
+
+/** AC-12: a blocked reopen greys out every open status the dialog offers; Closed or Cancelled stay. */
+export function isBlockedTarget(block: ReopenBlock | null, to: OverrideTarget): boolean {
+  return block !== null && !isFinishedStatus(to);
 }
 
 /**
