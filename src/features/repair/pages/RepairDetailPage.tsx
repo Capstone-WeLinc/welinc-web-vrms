@@ -35,6 +35,7 @@ import {
   pickOutsideShop,
   removeTicketIssue,
   saveIssueChecklist,
+  overrideRepairStatus,
   setMechanics,
   unlockRepairTicket,
   updateRepairStatus,
@@ -61,6 +62,8 @@ import { DocumentsCard } from '../components/DocumentsCard';
 import { EditDetailsDialog } from '../components/edit/EditDetailsDialog';
 import { DueDateDialog } from '../components/due/DueDateDialog';
 import { localToIso, type DueDateValues } from '../lib/dueDateEdit';
+import { StatusOverrideDialog } from '../components/StatusOverrideDialog';
+import { overrideToast, type StatusOverrideValues } from '../lib/statusOverride';
 import { IssueEditDialog, type IssueSave } from '../components/edit/IssueEditDialog';
 import { OutsideShopDialog } from '../components/edit/OutsideShopDialog';
 import { ChecklistEditDialog, type ChecklistSave } from '../components/edit/ChecklistEditDialog';
@@ -113,6 +116,8 @@ export function RepairDetailPage() {
   const usesAi = useCan('ai.use');
   // Spec 0029 (child 0003), AC-11 and AC-19: who may answer BMS's expedite requests
   const respondsToSystems = useCan('integration.respond');
+  // Spec 0033, AC-1: Change status… in the Status card's ⋮ menu
+  const overridesStatus = useCan('ticket.status.override');
   const hasTabBar = useHasTabBar();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -319,6 +324,43 @@ export function RepairDetailPage() {
     }
   };
 
+  /**
+   * Spec 0033, AC-11: the override, from the ticket as the dialog opened. A status or mechanic
+   * change under the dialog closes it and reloads; a 400, or a reopen the truck refuses (AC-12), stays in
+   * the dialog.
+   */
+  const saveOverride = async (opened: RepairTicket, values: StatusOverrideValues) => {
+    try {
+      const updated = await overrideRepairStatus(opened.id, { ...values, expectedStatus: opened.status });
+      edits.close();
+      replace(updated);
+      showToast(overrideToast(rep, updated.status), 'success');
+    } catch (err) {
+      const code = getConflictCode(err);
+      if (code === 'STATUS_CHANGED' || code === 'SAME_STATUS') {
+        edits.close();
+        showToast(`${rep} changed status since you opened this. Here it is now.`, 'warning');
+        void reload();
+        return;
+      }
+      if (code === 'HAS_MECHANICS' || code === 'NO_MECHANICS') {
+        // Its mechanics changed under the dialog, so the statuses offered changed too
+        edits.close();
+        showToast(getApiErrorMessage(err, `${rep} changed. Here it is now.`), 'warning');
+        void reload();
+        return;
+      }
+      if (code === 'OPEN_TICKET_EXISTS' || code === 'TRUCK_INACTIVE') {
+        // AC-12: the truck changed after the page loaded. The dialog stays open and shows why; the
+        // page reloads so its own copy of the ticket catches up
+        void reload();
+        throw err;
+      }
+      if (getApiErrorStatus(err) === 409) return handleStale();
+      throw err;
+    }
+  };
+
   // Spec 0019, AC-9: the full list, from the ticket as the dialog opened
   const saveMechanics = async (opened: RepairTicket, mechanicIds: string[], reason?: string) => {
     try {
@@ -497,6 +539,7 @@ export function RepairDetailPage() {
               onCancel={() => setDialog('cancel')}
               onPhotosBlocked={goToPhotos}
               onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+              onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
             />
           );
           const notes = <NotesCard ticket={ticket} />;
@@ -704,6 +747,16 @@ export function RepairDetailPage() {
           onOpenChange={(open) => !open && edits.close()}
           ticket={edits.session.ticket}
           onSave={(values) => saveDueDate(edits.session!.ticket, values)}
+        />
+      )}
+
+      {edits.session?.kind === 'override' && (
+        <StatusOverrideDialog
+          key={edits.session.n}
+          open={edits.session.open}
+          onOpenChange={(open) => !open && edits.close()}
+          ticket={edits.session.ticket}
+          onSave={(values) => saveOverride(edits.session!.ticket, values)}
         />
       )}
 

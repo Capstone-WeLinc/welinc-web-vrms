@@ -90,7 +90,8 @@ function Sentence({ event, showTicket }: { event: AuditEvent; showTicket: boolea
 
 /** The before and after of the event's changes under the sentence, when the type has one. */
 function Change({ event }: { event: AuditEvent }) {
-  if (event.type === 'STATUS_CHANGE') {
+  // Spec 0033, AC-4: an override shows the same before and after; its reason is the note
+  if (event.type === 'STATUS_CHANGE' || event.type === 'STATUS_OVERRIDE') {
     const status = changeOf(event, 'repairStatus');
     if (!status?.after) return null;
     return (
