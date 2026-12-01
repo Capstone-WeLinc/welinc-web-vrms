@@ -174,6 +174,18 @@ export interface VehicleSummary {
   lastRepairAt: string | null;
   lastDriver: { id: string; name: string; licenseNumber: string } | null;
   openTicket: { id: string; repairNumber: string; repairStatus: string } | null;
+  /** Spec 0036, AC-14: categories that already meet the recurring issue rule, most repairs first. */
+  recurringIssues?: RecurringIssue[];
+  /** Spec 0036, AC-14: the window the count used, from the repairs.repeatWindowDays setting. */
+  repeatWindowDays?: number;
+}
+
+export interface RecurringIssue {
+  categoryId: string;
+  categoryName: string;
+  count: number;
+  lastRepairNumber: string;
+  lastClosedAt: string;
 }
 
 /** What the system knows about a truck, for the new ticket form (ticket.create, spec 0016, AC-11). */

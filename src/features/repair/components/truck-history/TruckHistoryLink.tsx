@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { HistoryView } from '../../../../lib/api/timelineApi';
 import { TruckHistoryDialog } from './TruckHistoryDialog';
@@ -9,13 +9,15 @@ interface TruckHistoryLinkProps {
   initialView?: HistoryView;
   currentTicketId?: string;
   className?: string;
+  /** The link text; the plate when absent. */
+  children?: ReactNode;
 }
 
 /**
  * Spec 0036, AC-8: a plate that opens the truck history. It stops its click and keys from reaching a
  * clickable row around it (the History table), so opening the history never opens the ticket too.
  */
-export function TruckHistoryLink({ vehicleId, plate, initialView, currentTicketId, className }: TruckHistoryLinkProps) {
+export function TruckHistoryLink({ vehicleId, plate, initialView, currentTicketId, className, children }: TruckHistoryLinkProps) {
   const [open, setOpen] = useState(false);
   // A fresh dialog per opening, so it starts on its first page and its starting view
   const [opening, setOpening] = useState(0);
@@ -36,7 +38,7 @@ export function TruckHistoryLink({ vehicleId, plate, initialView, currentTicketI
           className,
         )}
       >
-        {plate}
+        {children ?? plate}
       </button>
       {opening > 0 && (
         // React events bubble out of the dialog's portal through this tree, so stop them here too
