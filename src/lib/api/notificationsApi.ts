@@ -116,12 +116,18 @@ export interface NotificationPreference {
   bellLocked: 'all' | 'assigned' | 'none';
   email: boolean;
   emailDefault: boolean;
+  /** VRMS spec 0035, AC-17: the phone push switch and its Settings default. Never locked. */
+  push: { value: boolean; default: boolean };
   customized: boolean;
 }
 
 export interface NotificationPreferences {
   /** False when the server has no notification sender (AC-26). */
   emailAvailable: boolean;
+  /** Spec 0035, AC-23: false when the server sends no phone push. */
+  pushAvailable: boolean;
+  /** Spec 0035, AC-23a: the person has a phone that takes pushes, so the Push column shows. */
+  hasPushDevice: boolean;
   types: NotificationPreference[];
 }
 
@@ -130,6 +136,7 @@ export interface PreferenceChange {
   type: string;
   bell?: boolean | null;
   email?: boolean | null;
+  push?: boolean | null;
 }
 
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {

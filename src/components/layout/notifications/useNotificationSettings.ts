@@ -66,9 +66,10 @@ export function useNotificationSettings() {
 
   const setBell = (type: string, on: boolean) => save([{ type, bell: on }], (v) => applyChange(v, { type, bell: on }));
   const setEmail = (type: string, on: boolean) => save([{ type, email: on }], (v) => applyChange(v, { type, email: on }));
+  const setPush = (type: string, on: boolean) => save([{ type, push: on }], (v) => applyChange(v, { type, push: on }));
   const reset = () => {
     if (view) save(resetChanges(view.types), applyReset);
   };
 
-  return { view, status, retry, setBell, setEmail, reset };
+  return { view, status, retry, setBell, setEmail, setPush, reset };
 }

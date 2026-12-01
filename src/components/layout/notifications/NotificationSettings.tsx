@@ -5,7 +5,7 @@ import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Switch } from '../../ui/switch';
 import { useCan } from '../../../lib/permissions/usePermissions';
-import { bellDisabled, bellNote, groupPreferences } from '../../../lib/notifications/preferences';
+import { bellDisabled, bellNote, groupPreferences, showPushColumn } from '../../../lib/notifications/preferences';
 import type { NotificationPreference } from '../../../lib/api/notificationsApi';
 import { useNotificationSettings } from './useNotificationSettings';
 import { DesktopPopupsRow } from './DesktopPopupsRow';
@@ -13,13 +13,17 @@ import { DesktopPopupsRow } from './DesktopPopupsRow';
 function PreferenceRow({
   pref,
   emailAvailable,
+  showPush,
   onBell,
   onEmail,
+  onPush,
 }: {
   pref: NotificationPreference;
   emailAvailable: boolean;
+  showPush: boolean;
   onBell: (on: boolean) => void;
   onEmail: (on: boolean) => void;
+  onPush: (on: boolean) => void;
 }) {
   const noteId = useId();
   const note = bellNote(pref);
@@ -50,6 +54,11 @@ function PreferenceRow({
           aria-label={`Email: ${pref.label}`}
         />
       </div>
+      {showPush && (
+        <div className="flex w-12 justify-center pt-0.5">
+          <Switch checked={pref.push.value} onCheckedChange={onPush} aria-label={`Push: ${pref.label}`} />
+        </div>
+      )}
     </li>
   );
 }
@@ -57,10 +66,11 @@ function PreferenceRow({
 /**
  * Spec 0031, AC-18, AC-19 and AC-26: the bell's gear view. Every type the person can receive (the
  * server filters by their roles) with a Bell and an Email switch, each saved the moment it moves; your own assignments and send backs stay in the bell.
+ * Spec 0035, AC-23a: a Push column for the phone app once the person has a phone that takes pushes.
  * AC-17: below them, this browser's desktop pop up switch.
  */
 export function NotificationSettings({ onBack, onNavigate }: { onBack: () => void; onNavigate: (path: string | null) => void }) {
-  const { view, status, retry, setBell, setEmail, reset } = useNotificationSettings();
+  const { view, status, retry, setBell, setEmail, setPush, reset } = useNotificationSettings();
   const canManage = useCan('settings.manage');
 
   return (
@@ -109,6 +119,11 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                   <span aria-hidden="true" className="w-12 text-center text-caption text-muted-foreground">
                     Email
                   </span>
+                  {showPushColumn(view) && (
+                    <span aria-hidden="true" className="w-12 text-center text-caption text-muted-foreground">
+                      Push
+                    </span>
+                  )}
                 </div>
                 <ul className="flex flex-col">
                   {types.map((pref) => (
@@ -116,8 +131,10 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                       key={pref.type}
                       pref={pref}
                       emailAvailable={view.emailAvailable}
+                      showPush={showPushColumn(view)}
                       onBell={(on) => setBell(pref.type, on)}
                       onEmail={(on) => setEmail(pref.type, on)}
+                      onPush={(on) => setPush(pref.type, on)}
                     />
                   ))}
                 </ul>
