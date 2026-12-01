@@ -17,6 +17,8 @@ interface OutsourceJobPanelProps {
   now: number;
   /** After a Retry stored the job order: the ticket reloads to pick up its id. */
   onJobOrderStored: () => void;
+  /** 0003 AC-32: Close shop job; omitted unless the caller may close it now. */
+  onClose?: () => void;
 }
 
 /** 0002 AC-26: the stored job order's download, or Retry when the send couldn't store it. */
@@ -60,11 +62,41 @@ function JobOrderLink({ ticketId, job, onStored }: { ticketId: string; job: Outs
   );
 }
 
-/** Spec 0038, 0002 AC-22: the open shop job, while the truck is at the shop or awaiting approval. */
-export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored }: OutsourceJobPanelProps) {
-  const late = lateText(job, now);
+/** 0003: the job's receipts, from the ticket's file list (the caller's money right decides what is in it). */
+function JobReceipts({ jobId }: { jobId: string }) {
+  const { attachments } = useTicketFiles();
+  const receipts = (attachments.list?.items ?? []).filter((item) => item.kind === 'RECEIPT' && item.outsourcedJobId === jobId);
+  if (receipts.length === 0) return null;
   return (
-    <DetailSection title={`At ${job.shopName}`}>
+    <DetailItem label={receipts.length === 1 ? 'Receipt' : 'Receipts'}>
+      {receipts.map((receipt) => (
+        <a key={receipt.id} href={receipt.url} target="_blank" rel="noreferrer" className="block truncate underline-offset-2 hover:underline">
+          {receipt.fileName}
+        </a>
+      ))}
+    </DetailItem>
+  );
+}
+
+/** Spec 0038, 0002 AC-22: the open shop job, while the truck is at the shop or awaiting approval. */
+export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClose }: OutsourceJobPanelProps) {
+  const late = lateText(job, now);
+  const submitted = job.state === 'AWAITING_APPROVAL';
+  return (
+    <DetailSection
+      title={submitted ? `Back from ${job.shopName}` : `At ${job.shopName}`}
+      action={
+        onClose ? (
+          <Button size="sm" onClick={onClose}>
+            Close shop job
+          </Button>
+        ) : undefined
+      }
+    >
+      {submitted && <p className="-mt-2 text-body text-muted-foreground">Waiting for approval.</p>}
+      {job.returnedCount > 0 && job.lastReturnReason && job.state === 'AT_SHOP' && (
+        <p className="-mt-2 text-body break-words text-warning">Returned for changes: {job.lastReturnReason}</p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-2">
         <DetailItem label="Job order">
           <span className="block">{job.jobOrderNumber}</span>
@@ -84,6 +116,19 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored }: Outs
         </DetailItem>
         {job.moneyVisible && (
           <DetailItem label="Authorized up to">{job.authorizedAmount != null ? formatPesoExact(job.authorizedAmount) : 'No amount set'}</DetailItem>
+        )}
+        {submitted && job.returnedAt && (
+          <DetailItem label="Returned">
+            <time dateTime={job.returnedAt}>{formatDateTime(job.returnedAt)}</time>
+            {job.closedByName && <span className="block text-caption text-muted-foreground">closed by {job.closedByName}</span>}
+          </DetailItem>
+        )}
+        {submitted && job.moneyVisible && job.finalCost != null && <DetailItem label="Final cost">{formatPesoExact(job.finalCost)}</DetailItem>}
+        {submitted && job.moneyVisible && <JobReceipts jobId={job.id} />}
+        {submitted && job.inspectionNote && (
+          <DetailItem label="Inspection note" className="sm:col-span-2">
+            <span className="block whitespace-pre-line">{job.inspectionNote}</span>
+          </DetailItem>
         )}
         <DetailItem label="Work requested" className="sm:col-span-2">
           <span className="block whitespace-pre-line">{job.workRequested}</span>

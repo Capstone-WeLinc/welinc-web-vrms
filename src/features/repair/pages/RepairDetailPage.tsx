@@ -32,7 +32,8 @@ import { RequestTransferDialog } from '../components/transfer/RequestTransferDia
 import { TransferBanner } from '../components/transfer/TransferBanner';
 import { OutsourceJobPanel } from '../components/outsource/OutsourceJobPanel';
 import { SendToShopDialog } from '../components/outsource/SendToShopDialog';
-import { sendToShop, type SendToShopBody } from '../../../lib/api/outsourceApi';
+import { CloseShopJobDialog } from '../components/outsource/CloseShopJobDialog';
+import { closeShopJob, sendToShop, type CloseShopJobBody, type SendToShopBody } from '../../../lib/api/outsourceApi';
 import { TRANSFER_REJECT_MIN } from '../lib/transfer';
 import { OPEN_STATUSES } from '../../../lib/repairStatus';
 import { DetailSection } from '../../../components/shared/DetailSection';
@@ -145,12 +146,16 @@ export function RepairDetailPage() {
   const [transfer, setTransfer] = useState<'request' | 'approve' | 'reject' | null>(null);
   // Spec 0038, 0002 AC-15: the Send to outside shop dialog
   const [shopSend, setShopSend] = useState(false);
+  // Spec 0038, 0003 AC-32: the Close shop job dialog
+  const [shopClose, setShopClose] = useState(false);
+  // Spec 0038, AC-3: the shop job's money key sets the amount and closes jobs
   const setsShopAmount = useCan('ticket.outsource.costs');
+  const closesShopJobs = setsShopAmount;
   // Spec 0024, AC-18: from 1024px the sidebar sits on the right; below, one column in the phone order
   const wide = useMediaQuery('(min-width: 1024px)');
   const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
-    paused: dialog !== null || expedite !== null || transfer !== null || shopSend,
+    paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
     onGone: (code) => {
       showToast(
@@ -320,6 +325,25 @@ export function RepairDetailPage() {
       if (getApiErrorStatus(err) === 409 || getApiErrorStatus(err) === 422) {
         setShopSend(false);
         showToast(code === 'JOB_OPEN' || getApiErrorStatus(err) === 422 ? getApiErrorMessage(err, STALE_TICKET_MESSAGE) : STALE_TICKET_MESSAGE, 'warning');
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
+
+  /** Spec 0038, 0003 AC-35: close the shop job. A ticket or job that changed closes the dialog and reloads. */
+  const closeTicketShopJob = async (body: CloseShopJobBody) => {
+    try {
+      const { ticket: updated, approvalNeeded } = await closeShopJob(ticket.id, body);
+      setShopClose(false);
+      replace(updated);
+      showToast(approvalNeeded ? `${rep} waits for approval of the shop cost.` : `${rep} is closed. The shop cost joined its total.`, 'success');
+    } catch (err) {
+      const status = getApiErrorStatus(err);
+      if (status === 409 || status === 422) {
+        setShopClose(false);
+        showToast(status === 422 ? getApiErrorMessage(err, STALE_TICKET_MESSAGE) : STALE_TICKET_MESSAGE, 'warning');
         void reload();
         return;
       }
@@ -776,7 +800,28 @@ export function RepairDetailPage() {
                   {!wide && flash([ticket.remarks, ticket.issueDescription], notes)}
                   {/* Spec 0038, 0002 AC-22: the open shop job, above the work */}
                   {ticket.outsourceJob && (
-                    <OutsourceJobPanel ticketId={ticket.id} job={ticket.outsourceJob} now={loadedAt} onJobOrderStored={() => void reload()} />
+                    <OutsourceJobPanel
+                      ticketId={ticket.id}
+                      job={ticket.outsourceJob}
+                      now={loadedAt}
+                      onJobOrderStored={() => void reload()}
+                      onClose={
+                        !readOnly && closesShopJobs && ticket.status === 'OUTSOURCED' && ticket.outsourceJob.state === 'AT_SHOP'
+                          ? () => setShopClose(true)
+                          : undefined
+                      }
+                    />
+                  )}
+                  {/* Inside the files provider: the dialog uploads and lists the job's receipts */}
+                  {shopClose && ticket.outsourceJob && (
+                    <CloseShopJobDialog
+                      open
+                      onOpenChange={setShopClose}
+                      ticketId={ticket.id}
+                      job={ticket.outsourceJob}
+                      lastUpdatedAt={ticket.updatedAt}
+                      onSubmit={closeTicketShopJob}
+                    />
                   )}
                   {flash(ticket.issues, (
                   <IssuesSection

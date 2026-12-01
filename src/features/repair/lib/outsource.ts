@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import type { SendToShopBody } from '../../../lib/api/outsourceApi';
+import type { CloseShopJobBody, SendToShopBody } from '../../../lib/api/outsourceApi';
+import { formatPesoExact } from '../../../lib/utils/format';
+import type { ApprovalRule, OutsourceApprovalPolicy } from '../../../types';
 import { localToIso } from './dueDateEdit';
 
 // Spec 0038, 0002 AC-15: the Send to outside shop dialog's rules. The server checks the same
@@ -97,4 +99,72 @@ export function lateText(job: { state: string; expectedAt: string }, now: number
 export function freeMechanicsText(count: number): string {
   if (count === 0) return 'No in house mechanic is free right now.';
   return count === 1 ? '1 in house mechanic is free right now.' : `${count} in house mechanics are free right now.`;
+}
+
+// ── Close (0003 AC-32 to AC-34) ─────────────────────────────────────────────
+
+export const INSPECTION_NOTE_MAX = 500;
+
+/** Spec 0038, 0004 AC-41: mirrors the backend's approvalRuleFor (outsource-rules.ts), in cents. */
+export function approvalRuleFor(finalCost: number, authorizedAmount: number | null, policy: OutsourceApprovalPolicy): ApprovalRule | null {
+  const cents = Math.round(finalCost * 100);
+  const threshold = cents >= Math.round(policy.threshold * 100);
+  const over = authorizedAmount != null && cents * 100 > Math.round(authorizedAmount * 100) * (100 + policy.overAuthorizedPercent);
+  if (threshold && over) return 'BOTH';
+  if (threshold) return 'THRESHOLD';
+  if (over) return 'OVER_AUTHORIZED';
+  return null;
+}
+
+/** 0003 AC-34: why a close needs approval, in the dialog's words; null when it closes straight away. */
+export function approvalPreviewText(rule: ApprovalRule | null, policy: OutsourceApprovalPolicy, authorizedAmount: number | null): string | null {
+  if (!rule) return null;
+  const threshold = `${formatPesoExact(policy.threshold)} or more`;
+  const over = authorizedAmount != null ? `more than ${policy.overAuthorizedPercent}% over the authorized ${formatPesoExact(authorizedAmount)}` : '';
+  if (rule === 'THRESHOLD') return `Needs approval: ${threshold}.`;
+  if (rule === 'OVER_AUTHORIZED') return `Needs approval: ${over}.`;
+  return `Needs approval: ${threshold}, and ${over}.`;
+}
+
+/** A typed peso amount ("20,000.50") as a number, or NaN. */
+export function parsePeso(text: string): number {
+  const clean = text.trim().replace(/,/g, '');
+  return clean === '' ? Number.NaN : Number(clean);
+}
+
+export function closeShopJobSchema(now: number, sentAt: string) {
+  return z
+    .object({
+      finalCost: z.string().trim(),
+      returnedAt: z.string(),
+      inspectionNote: z.string().trim().max(INSPECTION_NOTE_MAX, `Keep the note to ${INSPECTION_NOTE_MAX} characters.`),
+    })
+    .superRefine((values, ctx) => {
+      const cost = parsePeso(values.finalCost);
+      if (!Number.isFinite(cost) || cost <= 0 || cost > AMOUNT_MAX) {
+        ctx.addIssue({ code: 'custom', path: ['finalCost'], message: 'Enter the final cost from the receipt.' });
+      } else if (Math.round(cost * 100) !== cost * 100) {
+        ctx.addIssue({ code: 'custom', path: ['finalCost'], message: 'Use at most two decimals.' });
+      }
+      const returned = new Date(values.returnedAt).getTime();
+      if (!values.returnedAt || Number.isNaN(returned)) {
+        ctx.addIssue({ code: 'custom', path: ['returnedAt'], message: 'Enter when the truck came back.' });
+      } else if (returned < new Date(sentAt).getTime()) {
+        ctx.addIssue({ code: 'custom', path: ['returnedAt'], message: 'The truck can’t return before it was sent.' });
+      } else if (returned > now + SKEW_MS) {
+        ctx.addIssue({ code: 'custom', path: ['returnedAt'], message: 'The return date can’t be in the future.' });
+      }
+    });
+}
+export type CloseShopJobValues = z.infer<ReturnType<typeof closeShopJobSchema>>;
+
+export function closeShopJobBody(values: CloseShopJobValues, receiptIds: string[], lastUpdatedAt: string): CloseShopJobBody {
+  const note = values.inspectionNote.trim();
+  return {
+    receiptIds,
+    finalCost: parsePeso(values.finalCost),
+    returnedAt: localToIso(values.returnedAt),
+    inspectionNote: note || undefined,
+    lastUpdatedAt,
+  };
 }

@@ -28,6 +28,9 @@ import {
   CircleCheck,
   CircleX,
   Shuffle,
+  Store,
+  FileText,
+  Stamp,
 } from 'lucide-react';
 import { ALL_TIME, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import { PRIORITY_MAP } from '../../../components/shared/priorityStyles';
@@ -134,6 +137,13 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   TRANSFER_APPROVED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
   TRANSFER_DECLINED: { icon: CircleX, tone: 'bg-muted text-muted-strong' },
   TRANSFER_CANCELLED: { icon: Undo2, tone: 'bg-muted text-muted-strong' },
+  // Spec 0038, AC-5: outside shop jobs
+  OUTSOURCE_SENT: { icon: Store, tone: 'bg-primary/10 text-primary' },
+  JOB_ORDER_CREATED: { icon: FileText, tone: 'bg-muted text-muted-strong' },
+  OUTSOURCE_CLOSE_SUBMITTED: { icon: CircleCheck, tone: 'bg-primary/10 text-primary' },
+  OUTSOURCE_APPROVED: { icon: Stamp, tone: 'bg-success/10 text-success' },
+  OUTSOURCE_RETURNED: { icon: Undo2, tone: 'bg-highlight/25 text-highlight-foreground' },
+  OUTSOURCE_BROUGHT_BACK: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
 };
 
 export function eventStyle(type: string): EventStyle {
@@ -198,7 +208,26 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   TRANSFER_APPROVED: { verb: 'approved a handoff on', passive: ['A handoff on ', ' was approved'] },
   TRANSFER_DECLINED: { verb: 'rejected a handoff on', passive: ['A handoff on ', ' was rejected'] },
   TRANSFER_CANCELLED: { verb: 'closed a handoff request on', passive: ['A handoff request on ', ' was closed'] },
+  // Spec 0038, AC-5
+  OUTSOURCE_SENT: { verb: 'sent', tail: ' to an outside shop', passive: ['', ' was sent to an outside shop'] },
+  JOB_ORDER_CREATED: { verb: 'printed the job order for', passive: ['The job order for ', ' was printed'] },
+  OUTSOURCE_CLOSE_SUBMITTED: { verb: 'closed the shop job on', passive: ['The shop job on ', ' was closed'] },
+  OUTSOURCE_APPROVED: { verb: 'approved the shop cost on', passive: ['The shop cost on ', ' was approved'] },
+  OUTSOURCE_RETURNED: { verb: 'returned the shop job on', tail: ' for changes', passive: ['The shop job on ', ' was returned for changes'] },
+  OUTSOURCE_BROUGHT_BACK: { verb: 'brought', tail: ' back in house', passive: ['', ' was brought back in house'] },
 };
+
+/** Spec 0038, AC-5: the outside shop event types; their rows carry the shop and the job order, never money. */
+export const OUTSOURCE_EVENTS = ['OUTSOURCE_SENT', 'JOB_ORDER_CREATED', 'OUTSOURCE_CLOSE_SUBMITTED', 'OUTSOURCE_APPROVED', 'OUTSOURCE_RETURNED', 'OUTSOURCE_BROUGHT_BACK'];
+
+/** "Pampanga Truck Care, job order REP-0142-S1, Specialist work", from what the row carries. */
+export function outsourceLine(event: Pick<AuditEvent, 'changes'>): string | null {
+  const shop = changeOf(event, 'shop')?.after;
+  const jobOrder = changeOf(event, 'jobOrder')?.after;
+  const reason = changeOf(event, 'outsourceReason')?.after;
+  const parts = [shop, jobOrder && `job order ${jobOrder}`, reason].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : null;
+}
 
 /**
  * Spec 0029: what a row about no ticket is about, in place of the repair number: the VMMS
@@ -248,9 +277,14 @@ export function costDetailLines(event: AuditEvent): string[] {
   const parts = changeOf(event, 'partsCost');
   const labor = changeOf(event, 'laborCost');
   const lumpSum = changeOf(event, 'isLumpSum');
+  // Spec 0038: the shop's final cost, and the ticket's outside shop total
+  const shopFinal = changeOf(event, 'shopFinalCost');
+  const outsourced = changeOf(event, 'outsourcedCost');
   return [
     parts && `Parts ${moneyMove(parts)}`,
     labor && `Labor ${moneyMove(labor)}`,
+    shopFinal && `Shop’s final cost ${moneyMove(shopFinal)}`,
+    outsourced && `Outside shops ${moneyMove(outsourced)}`,
     lumpSum && (lumpSum.after === 'true' ? 'Lump sum' : 'Itemized'),
   ].filter((line): line is string => Boolean(line));
 }

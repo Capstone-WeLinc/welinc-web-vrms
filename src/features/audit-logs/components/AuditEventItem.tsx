@@ -19,6 +19,8 @@ import {
   checklistEditLine,
   issueEventLines,
   movedFileName,
+  OUTSOURCE_EVENTS,
+  outsourceLine,
   photoMoveLine,
   stepLine,
   ticketEditLines,
@@ -200,6 +202,29 @@ function changeDetail(event: AuditEvent): ReactNode {
   }
   const checklistLine = checklistEditLine(event);
   if (checklistLine) return <p className="text-body break-words text-muted-foreground">{checklistLine}</p>;
+  // Spec 0038, AC-5: the shop and job order, then the status move when the row made one
+  if (OUTSOURCE_EVENTS.includes(event.type)) {
+    const line = outsourceLine(event);
+    const status = changeOf(event, 'repairStatus');
+    if (!line && !status?.after) return null;
+    return (
+      <div className="flex flex-col gap-1">
+        {line && <p className="text-body break-words text-muted-foreground">{line}</p>}
+        {status?.after && (
+          <p className="flex flex-wrap items-center gap-2">
+            {status.before && (
+              <>
+                <StatusBadge status={status.before} />
+                <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                <span className="sr-only">to</span>
+              </>
+            )}
+            <StatusBadge status={status.after} />
+          </p>
+        )}
+      </div>
+    );
+  }
   if (event.type === 'GARAGE_CHANGE') {
     const garage = changeOf(event, 'garage');
     if (!garage) return null;

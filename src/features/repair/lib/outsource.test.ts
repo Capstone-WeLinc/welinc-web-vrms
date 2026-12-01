@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { freeMechanicsText, lateText, sendToShopBody, sendToShopSchema, type SendToShopValues } from './outsource';
+import {
+  approvalPreviewText,
+  approvalRuleFor,
+  closeShopJobBody,
+  closeShopJobSchema,
+  freeMechanicsText,
+  lateText,
+  sendToShopBody,
+  sendToShopSchema,
+  type SendToShopValues,
+} from './outsource';
 import { toLocalInput } from './expedite';
 
 // Spec 0038, 0002 AC-15 and AC-22: the send dialog's rules and the panel's texts.
@@ -86,5 +96,46 @@ describe('freeMechanicsText', () => {
     expect(freeMechanicsText(0)).toBe('No in house mechanic is free right now.');
     expect(freeMechanicsText(1)).toBe('1 in house mechanic is free right now.');
     expect(freeMechanicsText(4)).toBe('4 in house mechanics are free right now.');
+  });
+});
+
+describe('approvalRuleFor (0004 AC-41, the same rule as the server)', () => {
+  const policy = { threshold: 20000, overAuthorizedPercent: 10 };
+
+  it('follows the threshold and the share over the authorized amount', () => {
+    expect(approvalRuleFor(20000, null, policy)).toBe('THRESHOLD');
+    expect(approvalRuleFor(19999.99, null, policy)).toBeNull();
+    expect(approvalRuleFor(11500, 10000, policy)).toBe('OVER_AUTHORIZED');
+    expect(approvalRuleFor(11000, 10000, policy)).toBeNull();
+    expect(approvalRuleFor(30000, 20000, policy)).toBe('BOTH');
+  });
+
+  it('says why in the preview (0003 AC-34)', () => {
+    expect(approvalPreviewText(null, policy, null)).toBeNull();
+    expect(approvalPreviewText('THRESHOLD', policy, null)).toBe('Needs approval: ₱20,000.00 or more.');
+    expect(approvalPreviewText('OVER_AUTHORIZED', policy, 10000)).toBe('Needs approval: more than 10% over the authorized ₱10,000.00.');
+  });
+});
+
+describe('closeShopJobSchema (0003 AC-32, AC-40)', () => {
+  const sentAt = new Date(now - 2 * DAY).toISOString();
+  const check = (values: Record<string, string>) => {
+    const result = closeShopJobSchema(now, sentAt).safeParse({ finalCost: '8,000', returnedAt: local(-HOUR), inspectionNote: '', ...values });
+    return result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
+  };
+
+  it('accepts a cost and a return between the send and now', () => {
+    expect(check({})).toEqual({});
+  });
+
+  it('needs a cost above 0 and a return not before the send nor in the future', () => {
+    expect(check({ finalCost: '' }).finalCost).toBe('Enter the final cost from the receipt.');
+    expect(check({ returnedAt: local(-3 * DAY) }).returnedAt).toBe('The truck can’t return before it was sent.');
+    expect(check({ returnedAt: local(DAY) }).returnedAt).toMatch(/future/);
+  });
+
+  it('sends the receipts, the cost as a number and a trimmed note', () => {
+    const body = closeShopJobBody({ finalCost: '8,000.50', returnedAt: local(-HOUR), inspectionNote: ' ok ' }, ['r1'], 'v2');
+    expect(body).toMatchObject({ receiptIds: ['r1'], finalCost: 8000.5, inspectionNote: 'ok', lastUpdatedAt: 'v2' });
   });
 });

@@ -33,6 +33,8 @@ export interface Attachment {
   takenBeforeWork?: boolean;
   /** Spec 0024, AC-22: a Before photo uploaded after work started, so not protected. For everyone. */
   addedAfterWorkStarted?: boolean;
+  /** Spec 0038, 0003 AC-33: the outside shop job a receipt or job order belongs to. */
+  outsourcedJobId?: string | null;
 }
 
 export interface AttachmentKindInfo {
@@ -75,6 +77,8 @@ export interface UploadOptions {
   group?: UploadGroup;
   /** Spec 0018, AC-12: when the phone took the photo, as ISO UTC, read before the shrink. */
   takenAt?: string;
+  /** Spec 0038, 0003 AC-33: a receipt for the open outside shop job. */
+  outsourcedJobId?: string;
   /** 0 to 100, from the browser's upload progress. */
   onProgress?: (percent: number) => void;
   signal?: AbortSignal;
@@ -83,12 +87,13 @@ export interface UploadOptions {
 export async function uploadAttachment(
   ticketId: string,
   file: File,
-  { kind, group, takenAt, onProgress, signal }: UploadOptions,
+  { kind, group, takenAt, outsourcedJobId, onProgress, signal }: UploadOptions,
 ): Promise<Attachment & { duplicate?: boolean }> {
   const body = new FormData();
   body.append('kind', kind);
   if (group) body.append('group', group);
   if (takenAt) body.append('takenAt', takenAt);
+  if (outsourcedJobId) body.append('outsourcedJobId', outsourcedJobId);
   body.append('file', file);
   const response = await api.post<Attachment & { duplicate?: boolean }>(`/vrms/repairs/${ticketId}/attachments`, body, {
     // The instance default is JSON, which would make axios turn the FormData into JSON;

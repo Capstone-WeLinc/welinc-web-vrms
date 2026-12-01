@@ -382,6 +382,14 @@ export interface RepairTicket {
   outsourceJobCount?: number;
 }
 
+/** Spec 0038, 0004 AC-41: outsource.approvalThreshold (PHP) and outsource.overAuthorizedPercent. */
+export interface OutsourceApprovalPolicy {
+  threshold: number;
+  overAuthorizedPercent: number;
+}
+
+export type ApprovalRule = 'THRESHOLD' | 'OVER_AUTHORIZED' | 'BOTH';
+
 export type OutsourceJobState = 'AT_SHOP' | 'AWAITING_APPROVAL' | 'CLOSED' | 'PULLED_BACK' | 'CANCELLED';
 
 /** Spec 0038: one trip to an outside shop. Money is null unless `moneyVisible` (AC-3). */
@@ -405,12 +413,14 @@ export interface OutsourceJob {
   moneyVisible: boolean;
   authorizedAmount: number | null;
   finalCost: number | null;
+  /** 0003 AC-34: the approval settings for the close preview; with the money only. */
+  approvalPolicy: OutsourceApprovalPolicy | null;
   returnedAt: string | null;
   inspectionNote: string | null;
   closedByUserId: string | null;
   closedByName: string | null;
   closeSubmittedAt: string | null;
-  approvalRule: 'THRESHOLD' | 'OVER_AUTHORIZED' | 'BOTH' | null;
+  approvalRule: ApprovalRule | null;
   approvedByName: string | null;
   approvedAt: string | null;
   returnedCount: number;

@@ -58,3 +58,23 @@ export async function retryJobOrder(ticketId: string): Promise<{ attachment: { i
   );
   return response.data;
 }
+
+export interface CloseShopJobBody {
+  receiptIds: string[];
+  finalCost: number;
+  returnedAt: string;
+  inspectionNote?: string;
+  lastUpdatedAt: string;
+}
+
+/** 0003 AC-35: close the job; it closes the ticket or waits for approval. */
+export async function closeShopJob(
+  ticketId: string,
+  body: CloseShopJobBody,
+): Promise<{ ticket: RepairTicket; job: OutsourceJob; approvalNeeded: boolean }> {
+  const response = await api.post<{ ticket: RepairTicket; job: OutsourceJob; approvalNeeded: boolean }>(
+    `/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/close`,
+    body,
+  );
+  return response.data;
+}
