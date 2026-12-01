@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Callout } from '../../../../components/shared/Callout';
 import { formatShortDate } from '../../../../lib/utils/format';
 import type { VehicleSummaryState } from '../../hooks/useVehicleSummary';
+import { RecurringIssueHint } from './RecurringIssueHint';
 
 export const OPEN_TICKET_NOTE = (repairNumber: string) =>
   `This truck already has an open repair, ${repairNumber}. Add the new issues there.`;
@@ -60,6 +61,8 @@ export function VehicleCard({ state }: { state: VehicleSummaryState }) {
         {!!summary.vmmsOdometer && <Fact term="VMMS reading">{`${summary.vmmsOdometer.toLocaleString('en-US')} km`}</Fact>}
         <Fact term="Last repair">{summary.lastRepairAt ? formatShortDate(summary.lastRepairAt) : 'None yet'}</Fact>
       </dl>
+      {/* Spec 0036, AC-14 */}
+      <RecurringIssueHint summary={summary} />
     </div>
   );
 }

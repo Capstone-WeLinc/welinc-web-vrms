@@ -20,6 +20,9 @@ import type { RepairTicket, TicketMove } from '../../../types';
 import { isClosed, type TicketActions } from '../lib/nextAction';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
+import { useCan } from '../../../lib/permissions/usePermissions';
+import { isFinishedStatus } from '../../../lib/repairStatus';
+import { TruckHistoryLink } from './truck-history/TruckHistoryLink';
 
 interface StatusCardProps {
   ticket: RepairTicket;
@@ -321,12 +324,20 @@ function DetailsGroup({ title, children }: { title: string; children: ReactNode 
  * part (spec 0019, AC-20), so its Edit button comes in as `action`.
  */
 export function DetailsCard({ ticket, now, action }: { ticket: RepairTicket; now: number; action?: ReactNode }) {
+  // Spec 0036, AC-8 and AC-12: the plate opens the truck history for full readers, and for anyone
+  // else only on an open ticket, where their assignment is implied
+  const readsAll = useCan('ticket.view_all');
+  const plateOpensHistory = ticket.vehicleId && (readsAll || !isFinishedStatus(ticket.status));
   return (
     <DetailSection title="Details" action={action}>
       <DetailsGroup title="Vehicle">
         {/* Shown here too, though the title has them, so Details holds the whole vehicle record */}
         <DetailItem label="Plate">
-          <span className="whitespace-nowrap">{ticket.vehiclePlate}</span>
+          {plateOpensHistory && ticket.vehicleId ? (
+            <TruckHistoryLink vehicleId={ticket.vehicleId} plate={ticket.vehiclePlate} currentTicketId={ticket.id} />
+          ) : (
+            <span className="whitespace-nowrap">{ticket.vehiclePlate}</span>
+          )}
         </DetailItem>
         <DetailItem label="Model">{ticket.vehicleModel || '—'}</DetailItem>
         <DetailItem label="Odometer" className="col-span-2">
