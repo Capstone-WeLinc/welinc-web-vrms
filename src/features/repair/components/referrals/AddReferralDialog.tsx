@@ -9,7 +9,7 @@ import { FormAlert } from '../../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getCategories, type IssueCategory } from '../../../../lib/api/knowledgeApi';
-import type { ReferralDetail, ReferralIssueLine } from '../../../../lib/api/referralsApi';
+import { referralLabel, type ReferralDetail, type ReferralIssueLine } from '../../../../lib/api/referralsApi';
 import { guardedClose } from '../../hooks/useEditSession';
 import { referralAddDefaults, referralAddSchema, toIssueLines, type ReferralAddValues } from '../../lib/referralAdd';
 
@@ -70,7 +70,7 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
       open={open}
       onOpenChange={(next) => void changeOpen(next)}
       title={`Add to ${ticket.repairNumber}`}
-      description={`The findings from ${referral.workOrderNumber} join this ticket’s work list, and VMMS sees the link.`}
+      description={`The findings from ${referralLabel(referral)} join this ticket’s work list, and VMMS sees the link.`}
       footer={
         <>
           <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={isSubmitting} onClick={() => void changeOpen(false)}>

@@ -102,19 +102,22 @@ export function getDriverExists(err: unknown): { id: string; name: string } | nu
 
 export interface OdometerProblem {
   /** ODOMETER_ABOVE_NEXT comes only from a ticket edit (spec 0019, AC-5). */
-  code: 'ODOMETER_BELOW_LAST' | 'ODOMETER_ABOVE_NEXT' | 'ODOMETER_JUMP_UNCONFIRMED';
+  code: 'ODOMETER_BELOW_LAST' | 'ODOMETER_ABOVE_NEXT' | 'ODOMETER_JUMP_UNCONFIRMED' | 'ODOMETER_BELOW_VMMS';
   message: string;
   last: number;
 }
 
-const ODOMETER_CODES: OdometerProblem['code'][] = ['ODOMETER_BELOW_LAST', 'ODOMETER_ABOVE_NEXT', 'ODOMETER_JUMP_UNCONFIRMED'];
+// ODOMETER_BELOW_VMMS: spec 0029 (child 0005), AC-31
+const ODOMETER_CODES: OdometerProblem['code'][] = ['ODOMETER_BELOW_LAST', 'ODOMETER_ABOVE_NEXT', 'ODOMETER_JUMP_UNCONFIRMED', 'ODOMETER_BELOW_VMMS'];
 
 /** The 400 body of a reading below the last one, above a later ticket's, or a jump nobody confirmed (spec 0016, AC-7). */
 export function getOdometerProblem(err: unknown): OdometerProblem | null {
-  if (!isAxiosError<{ code?: string; message?: string; last?: number }>(err) || err.response?.status !== 400) return null;
-  const body = err.response.data;
+  if (!isAxiosError<{ code?: string; message?: string; last?: number }>(err)) return null;
+  const status = err.response?.status;
+  const body = err.response?.data;
   const code = ODOMETER_CODES.find((c) => c === body?.code);
-  if (!code) return null;
+  // The VMMS floor answers 422 (spec 0029 child 0005, AC-31); the others 400
+  if (!code || status !== (code === 'ODOMETER_BELOW_VMMS' ? 422 : 400)) return null;
   return { code, message: body?.message ?? 'Check the odometer reading.', last: body?.last ?? 0 };
 }
 

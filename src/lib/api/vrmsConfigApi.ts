@@ -167,6 +167,10 @@ export interface VehicleSummary {
   status: string;
   type: { id: string; name: string } | null;
   lastOdometer: number;
+  /** Spec 0029 (child 0005), AC-31: VMMS's reading; the form starts there and can't go lower. */
+  vmmsOdometer?: number;
+  /** AC-28: VMMS is deciding whether to retire the truck, so it takes no new ticket. */
+  retirementPending?: boolean;
   lastRepairAt: string | null;
   lastDriver: { id: string; name: string; licenseNumber: string } | null;
   openTicket: { id: string; repairNumber: string; repairStatus: string } | null;

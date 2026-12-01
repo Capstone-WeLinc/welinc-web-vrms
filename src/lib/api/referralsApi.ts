@@ -11,11 +11,21 @@ export interface ReferralFinding {
   note: string | null;
 }
 
+/** Spec 0029 (child 0005), AC-30: where VMMS's referral came from. */
+export type ReferralSource = 'INSPECTION' | 'FUEL_ANOMALY';
+
+/** AC-30: a referral's name: its work order, or "VMMS fuel anomaly" (it has none). */
+export function referralLabel(referral: { workOrderNumber: string | null }): string {
+  return referral.workOrderNumber ?? 'VMMS fuel anomaly';
+}
+
 export interface ReferralRow {
   id: string;
   receivedAt: string;
   vehiclePlate: string;
-  workOrderNumber: string;
+  /** Null on a fuel anomaly referral (spec 0029 child 0005, AC-30): show `referralLabel()`. */
+  workOrderNumber: string | null;
+  source?: ReferralSource;
   findingsCount: number;
   status: ReferralStatus;
   repairTicket: { id: string; repairNumber: string } | null;
@@ -32,7 +42,8 @@ export interface ReferralDetail {
   id: string;
   status: ReferralStatus;
   receivedAt: string;
-  workOrderNumber: string;
+  workOrderNumber: string | null;
+  source?: ReferralSource;
   odometerReading: number;
   findings: ReferralFinding[];
   chiefMechanicRemarks: string | null;

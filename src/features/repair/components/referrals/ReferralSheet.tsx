@@ -8,7 +8,7 @@ import { ErrorState } from '../../../../components/shared/ErrorState';
 import { PlateChip } from '../../../../components/shared/PlateChip';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
-import { addReferralToTicket, rejectReferral } from '../../../../lib/api/referralsApi';
+import { addReferralToTicket, referralLabel, rejectReferral } from '../../../../lib/api/referralsApi';
 import { useToast } from '../../../../context/toast';
 import { TicketNoteDialog } from '../TicketNoteDialog';
 import { AddReferralDialog } from './AddReferralDialog';
@@ -42,7 +42,7 @@ export function ReferralSheet({
           <SheetTitle className="text-subheading">VMMS referral</SheetTitle>
           <SheetDescription className="text-small">
             {referral.state === 'ready' ? (
-              <span translate="no" className="font-mono">{referral.referral.workOrderNumber}</span>
+              <span translate="no" className="font-mono">{referralLabel(referral.referral)}</span>
             ) : (
               'A truck a VMMS inspection sent for repair.'
             )}
@@ -178,7 +178,7 @@ function ReferralActions({
   const reject = async (reason: string) => {
     await rejectReferral(referral.id, reason.trim());
     setDialog(null);
-    showToast('Referral sent back to VMMS', 'success', { body: referral.workOrderNumber });
+    showToast('Referral sent back to VMMS', 'success', { body: referralLabel(referral) });
     onDecided();
   };
 
@@ -226,7 +226,7 @@ function ReferralActions({
       <TicketNoteDialog
         open={dialog === 'reject'}
         onOpenChange={(next) => !next && setDialog(null)}
-        title={`Reject ${referral.workOrderNumber}?`}
+        title={`Reject ${referralLabel(referral)}?`}
         description="VMMS gets the referral back with your reason, and no ticket is opened."
         fieldLabel="Why"
         requiredMessage="Say why you’re sending it back."

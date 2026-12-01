@@ -18,7 +18,7 @@ export interface DeliveryRow {
   lastStatusCode: number | null;
   lastError: string | null;
   ticket: { id: string; repairNumber: string } | null;
-  referral: { id: string; workOrderNumber: string } | null;
+  referral: { id: string; workOrderNumber: string | null } | null;
   /** Still retrying after 3 attempts: a missing grant shows within minutes. */
   warning: boolean;
 }

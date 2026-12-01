@@ -1,9 +1,11 @@
 import { Store } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Callout } from '../../../components/shared/Callout';
-import { FromVmmsChip } from '../../../components/shared/FromVmmsChip';
+import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/FromVmmsChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
 import type { RepairTicket } from '../../../types';
+import { formatPeso } from '../../../lib/utils/format';
 import { issueDisplayText, stripSystem } from '../lib/issueRow';
 
 /**
@@ -24,7 +26,11 @@ export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onP
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground tabular-nums">
         <span className="whitespace-nowrap">{ticket.repairNumber}</span>
         {/* Spec 0029, AC-12 */}
-        {ticket.fromVmmsWorkOrder && <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} />}
+        {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
+          <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
+        )}
+        {/* Spec 0029 (child 0005), AC-29 */}
+        {ticket.isRepeatRepair && <RecurringIssueChip />}
         {/* Spec 0029, AC-36 */}
         {ticket.outsideShopName && (
           <span className="inline-flex items-center gap-1 text-muted-strong">
@@ -45,6 +51,14 @@ export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onP
           </span>
         </Callout>
       )}
+      {/* Spec 0029 (child 0005), AC-28: a beyond repair close and VMMS's answer */}
+      {ticket.retirement && <RetirementCallout ticket={ticket} />}
+      {ticket.previousTicket && (
+        <p className="text-body text-muted-foreground">
+          Opened after VMMS declined retiring the truck. Follows{' '}
+          <TicketLinkText link={ticket.previousTicket} />.
+        </p>
+      )}
       {/* Spec 0029, AC-35: worked out by the server on every read, so it clears on the next sync */}
       {ticket.truckRemoved && (
         <Callout tone="warning" title="Truck removed in VMMS" className="mt-2">
@@ -53,5 +67,47 @@ export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onP
         </Callout>
       )}
     </header>
+  );
+}
+
+function TicketLinkText({ link }: { link: { id: string; repairNumber: string } }) {
+  return (
+    <Link to={`/repairs/${link.id}`} translate="no" className="font-medium whitespace-nowrap text-primary underline-offset-4 hover:underline">
+      {link.repairNumber}
+    </Link>
+  );
+}
+
+/** Spec 0029 (child 0005), AC-28: what VMMS made of the beyond repair close. */
+function RetirementCallout({ ticket }: { ticket: RepairTicket }) {
+  const retirement = ticket.retirement!;
+  const costNote =
+    retirement.estimatedRepairCost !== null ? ` Estimated repair cost ${formatPeso(retirement.estimatedRepairCost)}.` : '';
+  if (retirement.status === 'WAITING') {
+    return (
+      <Callout tone="info" title="Waiting on VMMS to retire the truck" className="mt-2">
+        Closed as beyond repair: “{retirement.reason}”.{costNote} The truck stays Under repair in VMMS, and VRMS takes no new ticket for
+        it until VMMS answers.
+      </Callout>
+    );
+  }
+  if (retirement.status === 'APPROVED') {
+    return (
+      <Callout tone="info" title="VMMS retired the truck" className="mt-2">
+        Closed as beyond repair: “{retirement.reason}”.{costNote}
+      </Callout>
+    );
+  }
+  return (
+    <Callout tone="warning" title="VMMS declined retiring the truck" className="mt-2">
+      <span className="flex flex-col gap-1">
+        <span>“{retirement.decisionReason}”</span>
+        {ticket.followUpTicket && (
+          <span>
+            The repair continues on <TicketLinkText link={ticket.followUpTicket} />.
+          </span>
+        )}
+      </span>
+    </Callout>
   );
 }

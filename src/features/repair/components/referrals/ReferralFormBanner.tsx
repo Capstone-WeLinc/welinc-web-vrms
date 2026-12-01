@@ -36,7 +36,13 @@ export function ReferralFormBanner({ referral, blocker }: { referral: Exclude<Re
     <section aria-label="VMMS referral" className="mb-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="text-subheading text-foreground">
-          From VMMS <span translate="no" className="font-mono whitespace-nowrap">{r.workOrderNumber}</span>
+          {r.workOrderNumber ? (
+            <>
+              From VMMS <span translate="no" className="font-mono whitespace-nowrap">{r.workOrderNumber}</span>
+            </>
+          ) : (
+            'From VMMS fuel anomaly'
+          )}
         </h2>
         <PlateChip plate={r.vehicle.plateNumber} />
       </div>

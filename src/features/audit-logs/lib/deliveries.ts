@@ -63,7 +63,7 @@ export function deliveryParams(filters: DeliveryFilters): Record<string, string>
 
 /** What the message is about: its ticket, the referral it answers, or nothing. */
 export function deliverySubject(row: Pick<DeliveryRow, 'ticket' | 'referral'>): string | null {
-  return row.ticket?.repairNumber ?? row.referral?.workOrderNumber ?? null;
+  return row.ticket?.repairNumber ?? (row.referral ? (row.referral.workOrderNumber ?? 'VMMS fuel anomaly') : null);
 }
 
 /** The last error as people read it: "409 INVALID_REPAIR_EVENT", "TimeoutError", or null. */

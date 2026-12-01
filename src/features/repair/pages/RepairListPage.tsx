@@ -62,9 +62,9 @@ function TruckCell({ ticket }: { ticket: RepairTicket }) {
       </span>
       <span translate="no" className="text-caption font-normal whitespace-nowrap text-muted-foreground tabular-nums">{ticket.repairNumber}</span>
       {/* Spec 0029, AC-12 */}
-      {ticket.fromVmmsWorkOrder && (
+      {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
         <span>
-          <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} />
+          <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
         </span>
       )}
       {/* Spec 0034, AC-4: a mechanic asked to hand this ticket off */}

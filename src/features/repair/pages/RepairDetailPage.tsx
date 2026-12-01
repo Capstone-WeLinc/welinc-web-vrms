@@ -67,6 +67,7 @@ import { SendBackBanner } from '../components/SendBackBanner';
 import { IssuesSection } from '../components/IssuesSection';
 import { PhotosCard } from '../components/PhotosCard';
 import { TicketNoteDialog } from '../components/TicketNoteDialog';
+import type { CloseExtras } from '../lib/resolutionForm';
 import { DetailsCard, NotesCard, PeopleCard, StatusCard } from '../components/TicketSidePanel';
 import { TicketHeader } from '../components/TicketHeader';
 import { DocumentsCard } from '../components/DocumentsCard';
@@ -310,13 +311,18 @@ export function RepairDetailPage() {
 
   const changeStatus = async (
     to: RepairStatus,
-    extras: { remarks?: string; cancellationReason?: string; resolutions?: IssueResolution[] },
+    extras: { remarks?: string; cancellationReason?: string; resolutions?: IssueResolution[] } & Partial<CloseExtras>,
   ) => {
     try {
       const updated = await updateRepairStatus(ticket.id, to, { ...extras, lastUpdatedAt: ticket.updatedAt });
       setDialog(null);
       replace(updated);
-      showToast(`${rep} moved to ${statusLabel(updated.status)}.`, 'success');
+      showToast(
+        updated.retirement?.status === 'WAITING'
+          ? `${rep} is closed. VMMS is asked to retire the truck.`
+          : `${rep} moved to ${statusLabel(updated.status)}.`,
+        'success',
+      );
     } catch (err) {
       // Other 400s show their message inside the dialog, with the typed note kept
       if (!handleRefused(err)) throw err;
@@ -771,7 +777,14 @@ export function RepairDetailPage() {
           // Keyed by version, so the per issue blocks start from the ticket as it is now
           key={ticket.updatedAt}
           resolutionIssues={move.needs === 'resolutions' ? (ticket.issues ?? []) : undefined}
-          onSubmit={(note, resolutions) => changeStatus(move.to, { remarks: note.trim() || undefined, resolutions })}
+          // Spec 0029 (child 0005), AC-28 and AC-31: the close asks for the closing odometer, and
+          // whoever verifies (Chief Mechanic or Admin) may close a truck VMMS knows as beyond repair
+          close={
+            move.to === 'CLOSED'
+              ? { opening: ticket.odometerReading ?? 0, canRetire: holdsVerify && ticket.truckInVmms === true }
+              : undefined
+          }
+          onSubmit={(note, resolutions, close) => changeStatus(move.to, { remarks: note.trim() || undefined, resolutions, ...close })}
         >
           {noMechanic && <Callout tone="warning">No mechanic is assigned yet.</Callout>}
           {noCosts && (
