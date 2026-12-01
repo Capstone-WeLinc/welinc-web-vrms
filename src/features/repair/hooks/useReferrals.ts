@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getReferrals, type ReferralList, type ReferralStatus } from '../../../lib/api/referralsApi';
 
@@ -36,7 +36,7 @@ export function useReferrals(status: ReferralStatus, enabled: boolean) {
   const current = loaded?.key === key ? loaded : null;
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getReferrals({ status, limit: 100 }, { quiet: true }).then((list) =>
         setLoaded((prev) => {
@@ -45,7 +45,7 @@ export function useReferrals(status: ReferralStatus, enabled: boolean) {
           return { key, status: 'ready', list };
         }),
       ),
-    enabled && state === 'ready',
+    { enabled: enabled && state === 'ready', mode: 'list', anyTicket: true, queue: 'referrals' },
   );
 
   return {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getTransferRequests, type TransferQueue } from '../../../lib/api/transferApi';
 
 /**
@@ -24,12 +24,12 @@ export function useTransferRequests(enabled: boolean) {
     };
   }, [enabled]);
 
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getTransferRequests({ quiet: true }).then((next) =>
         setQueue((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
       ),
-    enabled,
+    { enabled: enabled, mode: 'list', anyTicket: true },
   );
 
   return {

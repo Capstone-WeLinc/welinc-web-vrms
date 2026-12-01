@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getRepairs, type RepairListParams } from '../../../lib/api/repairApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import type { RepairTicket } from '../../../types';
@@ -40,7 +40,7 @@ export function useRepairList(params: RepairListParams) {
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
   // A refetch for params the user has since changed is dropped, never shown over the new page
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getRepairs(JSON.parse(paramsJson) as RepairListParams, { quiet: true }).then(({ data, total }) =>
         setLoaded((prev) => {
@@ -50,7 +50,7 @@ export function useRepairList(params: RepairListParams) {
           return { key, status: 'ready', rows: data, total, fetchedAt: Date.now() };
         }),
       ),
-    state === 'ready',
+    { enabled: state === 'ready', mode: 'list', anyTicket: true },
   );
 
   return {

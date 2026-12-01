@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getExpediteRequests, type ExpediteRequestList } from '../../../lib/api/expediteApi';
 
 /**
@@ -24,12 +24,12 @@ export function useExpediteRequests(enabled: boolean) {
     };
   }, [enabled]);
 
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getExpediteRequests({ quiet: true }).then((next) =>
         setList((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
       ),
-    enabled,
+    { enabled: enabled, mode: 'list', anyTicket: true, queue: 'expedite' },
   );
 
   return {

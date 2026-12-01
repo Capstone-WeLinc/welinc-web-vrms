@@ -1,12 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { getNavCounts } from './api/navApi';
 import type { NavCounts } from '../components/layout/navItems';
+import { COUNTS_INTERVAL_MS, createRefreshScheduler, type RefreshScheduler } from './live/refreshScheduler';
+import { onNotificationEvent } from './notifications/notificationStore';
 
 // VRMS spec 0027, AC-7: the sidebar counts load with the shell, refresh every 60 seconds while the
 // tab is visible, on focus when the last read is older than 15 seconds, and right after the
 // viewer's own ticket moves and suggestion reviews (`refreshNavCounts`). A failed read keeps the
 // last numbers and shows nothing; after a failure on the first read no bubbles show. The counts
 // belong to one person: another person signed in on this tab starts from none.
+// Spec 0037, AC-9: any ticket or queue signal refreshes them too (at once, then at most every 2 s).
 // Its own timer, like the permissions poll: this is not page data, so `useVisiblePoll` (3 s) doesn't fit.
 
 export const NAV_COUNTS_REFRESH_MS = 60_000;
@@ -20,6 +23,8 @@ let readAt = 0;
 let reading = false;
 let again = false;
 let timer: number | undefined;
+let scheduler: RefreshScheduler | null = null;
+let offSignals: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -74,10 +79,33 @@ function start() {
   window.addEventListener('focus', onFocus);
   document.addEventListener('visibilitychange', onFocus);
   timer = window.setInterval(onTick, NAV_COUNTS_REFRESH_MS);
+  const live = createRefreshScheduler({
+    run: () => {
+      refreshNavCounts();
+      return Promise.resolve();
+    },
+    mode: 'list',
+    intervalMs: COUNTS_INTERVAL_MS,
+    isHidden: () => document.hidden,
+  });
+  scheduler = live;
+  document.addEventListener('visibilitychange', onVisible);
+  offSignals = onNotificationEvent((event) => {
+    if (owner !== null && (event.type === 'ticket' || event.type === 'queue')) live.signal();
+  });
   if (owner !== null) refreshNavCounts();
 }
 
+function onVisible() {
+  scheduler?.becameVisible();
+}
+
 function stop() {
+  scheduler?.stop();
+  scheduler = null;
+  offSignals?.();
+  offSignals = null;
+  document.removeEventListener('visibilitychange', onVisible);
   window.removeEventListener('focus', onFocus);
   document.removeEventListener('visibilitychange', onFocus);
   window.clearInterval(timer);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getDeliveries, type DeliveryFilters, type DeliveryList } from '../../../lib/api/deliveriesApi';
 
@@ -36,7 +36,7 @@ export function useDeliveries(filters: DeliveryFilters, enabled: boolean) {
   const current = loaded?.key === key ? loaded : null;
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getDeliveries({ ...filters, limit: LIMIT }, { quiet: true }).then((list) =>
         setLoaded((prev) => {
@@ -45,7 +45,7 @@ export function useDeliveries(filters: DeliveryFilters, enabled: boolean) {
           return { key, status: 'ready', list };
         }),
       ),
-    enabled && state === 'ready',
+    { enabled: enabled && state === 'ready', mode: 'list', anyTicket: true, queue: 'deliveries' },
   );
 
   return {

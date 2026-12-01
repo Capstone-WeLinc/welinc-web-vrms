@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getMechanicRoster, type MechanicRosterRow } from '../../../lib/api/vrmsConfigApi';
 
@@ -50,7 +50,7 @@ export function useMechanicRoster(enabled = true) {
         throw err;
       },
     );
-  useVisiblePoll(refetch, enabled && state === 'ready');
+  useLiveRefresh(refetch, { enabled: enabled && state === 'ready', mode: 'list', anyTicket: true });
 
   return {
     state,
