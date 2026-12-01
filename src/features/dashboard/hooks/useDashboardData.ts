@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import type { RepairHistoryRow, RepairTicket } from '../../../types';
 import { getRepairHistory, getRepairs } from '../../../lib/api/repairApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
@@ -68,7 +68,7 @@ export function useDashboardData({ includeHistory }: { includeHistory: boolean }
         throw err;
       },
     );
-  useVisiblePoll(refetch, snapshot !== null && !loadError);
+  useLiveRefresh(refetch, { enabled: snapshot !== null && !loadError, mode: 'list', anyTicket: true });
 
   const retry = () => setLoadError(null);
   /** Spec 0022, AC-14: refetch now, quietly, after a change elsewhere on the page. */

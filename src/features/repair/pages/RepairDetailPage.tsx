@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { BreadcrumbTail } from '../../../components/layout/Breadcrumbs';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { BackLink } from '../../../components/shared/BackLink';
+import { LiveFlash } from '../../../components/shared/LiveFlash';
 import { RecordNotFound } from '../../../components/shared/RecordNotFound';
 import { GateScene } from '../../../components/brand/scenes/GateScene';
 import { ScenePanel } from '../../../components/brand/scenes/ScenePanel';
@@ -645,6 +646,12 @@ export function RepairDetailPage() {
       <TicketFilesProvider ticketId={ticket.id} onFilesChanged={reload}>
         {({ queue }) => {
           const shown = photosInFlight(queue.items) ? ticketActions(ticket, holdsVerify, true) : actions;
+          // Spec 0037, AC-11: a card whose values changed in the background gets the landing flash
+          const flash = (watch: unknown, node: ReactNode) => (
+            <LiveFlash watch={watch} ticketId={ticket.id} className="block rounded-2xl">
+              {node}
+            </LiveFlash>
+          );
           const status = (variant: 'card' | 'line') => (
             <StatusCard
               ticket={ticket}
@@ -711,18 +718,19 @@ export function RepairDetailPage() {
               <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
                 {wide && (
                   <aside aria-label="Ticket summary" className="sticky top-20 col-start-3 row-start-1 flex min-w-0 flex-col gap-4">
-                    {status('card')}
-                    {notes}
-                    {people}
-                    {details}
+                    {flash([ticket.status, ticket.priority, ticket.dueAt], status('card'))}
+                    {flash([ticket.remarks, ticket.issueDescription], notes)}
+                    {flash(ticket.mechanics, people)}
+                    {flash([ticket.vehiclePlate, ticket.driverName, ticket.odometerReading, ticket.accountType, ticket.corporation, ticket.garageLocation], details)}
                     {upcoming}
                     {documents}
                   </aside>
                 )}
 
                 <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-                  {!wide && status('line')}
-                  {!wide && notes}
+                  {!wide && flash([ticket.status, ticket.priority, ticket.dueAt], status('line'))}
+                  {!wide && flash([ticket.remarks, ticket.issueDescription], notes)}
+                  {flash(ticket.issues, (
                   <IssuesSection
                     ticket={ticket}
                     canWork={!readOnly && canWorkTicket(ticket)}
@@ -741,11 +749,16 @@ export function RepairDetailPage() {
                         : null
                     }
                   />
+                  ))}
                   <PhotosCard ticket={ticket} blockedBy={shown.blockedBy} />
                   {usesAi && <AiDiagnosisSection ticket={ticket} />}
-                  {seesCosts && <CostsSection ticket={ticket} readOnly={readOnly} onSaved={replace} onReload={reload} />}
-                  {!wide && people}
-                  {!wide && details}
+                  {seesCosts &&
+                    flash(
+                      [ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum],
+                      <CostsSection ticket={ticket} readOnly={readOnly} onSaved={replace} onReload={reload} />,
+                    )}
+                  {!wide && flash(ticket.mechanics, people)}
+                  {!wide && flash([ticket.vehiclePlate, ticket.driverName, ticket.odometerReading, ticket.accountType, ticket.corporation, ticket.garageLocation], details)}
                   {!wide && upcoming}
                   {!wide && documents}
                   {seesActivity && <ActivitySection ticketId={ticket.id} />}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useVisiblePoll } from '../../../hooks/useVisiblePoll';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getRepair } from '../../../lib/api/repairApi';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { isNewer } from '../../../lib/visiblePoll';
@@ -69,7 +69,7 @@ export function useRepairTicket(id: string, { paused = false, onGone }: Options 
       .catch(() => null);
 
   // AC-21 and AC-23: a failed background refetch keeps the ticket on screen; losing access says so
-  useVisiblePoll(
+  useLiveRefresh(
     () =>
       getRepair(id, { quiet: true })
         .then(offer)
@@ -78,7 +78,7 @@ export function useRepairTicket(id: string, { paused = false, onGone }: Options 
           if (code === 403 || code === 404) onGone?.(code);
           throw err;
         }),
-    current?.status === 'ready' && !paused,
+    { enabled: current?.status === 'ready' && !paused, mode: 'detail', ticketId: id },
   );
 
   return {

@@ -78,6 +78,7 @@
   --duration-bar: 200ms;
   --duration-sheet: 220ms;
   --duration-land: 1200ms;
+  --duration-land-hold: 2000ms;
   /* Exits with no token of their own take two thirds of the enter time (design.md, Motion) */
   --duration-menu-out: 90ms;
   --duration-toast-out: 130ms;
@@ -1194,5 +1195,32 @@
     .premium-card {
       padding: 20px;
     }
+  }
+}
+
+@property --flash {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+/*
+  Spec 0037, AC-11 and AC-13: the landing flash (a tint laid over the element's own background, so
+  a card keeps its colour while it fades) for what changed in the background. A highlight
+  background at 20%, held for --duration-land-hold, then fading over --duration-land. With reduced
+  motion it shows with no fade and goes when the hold ends (useFlashPhase).
+*/
+.live-flash {
+  --flash: color-mix(in srgb, var(--highlight) 20%, transparent);
+  background-image: linear-gradient(var(--flash), var(--flash));
+  border-radius: 0.25rem;
+}
+.live-flash[data-flash='fade'] {
+  --flash: transparent;
+  transition: --flash var(--duration-land) var(--ease-exit);
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-flash[data-flash='fade'] {
+    transition: none;
   }
 }

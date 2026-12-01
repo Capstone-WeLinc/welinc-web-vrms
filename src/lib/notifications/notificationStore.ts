@@ -26,7 +26,11 @@ export type NotificationEvent =
   | { type: 'unread'; id: string }
   | { type: 'resync' }
   /** AC-16: refetch permissions; `roles` means they changed in the token, so refresh it first. */
-  | { type: 'permissions'; roles?: boolean };
+  | { type: 'permissions'; roles?: boolean }
+  /** Spec 0037, AC-4: tickets changed (ids only) or too many to list. */
+  | { type: 'ticket'; ids?: string[]; all?: boolean }
+  /** Spec 0037, AC-4: a queue (referrals, expedite, deliveries) changed. */
+  | { type: 'queue'; q: string };
 
 /** Waits after a failed stream, by failures in a row, before the fallback poll starts. */
 export const RETRY_MS = [1_000, 2_000];
@@ -163,6 +167,12 @@ function handle(message: EventSourceMessage) {
       return;
     case 'permissions':
       share({ type: 'permissions', roles: data.roles === true });
+      return;
+    case 'ticket':
+      share(data.all === true ? { type: 'ticket', all: true } : { type: 'ticket', ids: data.ids as string[] });
+      return;
+    case 'queue':
+      share({ type: 'queue', q: String(data.q) });
   }
 }
 

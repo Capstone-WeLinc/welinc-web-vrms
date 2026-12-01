@@ -54,6 +54,8 @@ export type DataTableProps<T> = {
   onRowClick?: (row: T) => void;
   rowActions?: (row: T) => RowAction[];
   /** Accessible name of a row's actions trigger, such as "Actions for Juan". Default "Row actions". */
+  /** Spec 0037, AC-11: ids of rows a background refetch changed or added; they get the landing flash. */
+  flashIds?: ReadonlySet<string>;
   rowActionsLabel?: (row: T) => string;
   pagination?: PaginationState;
   /** Accessible name of the table, such as "Repair tickets". */

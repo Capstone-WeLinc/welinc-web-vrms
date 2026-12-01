@@ -4,6 +4,7 @@ import { ADMIN_CODE_MESSAGE, getApiErrorMessage, getDisabledModule, isAdminCodeR
 import { DENIED_MESSAGE, FORBIDDEN_EVENT } from '../permissions/keys';
 import { installDataModes } from '../../features/dev-ui/worst-case/install';
 import { reportRequestFailed, reportRequestOk } from '../connection/connection';
+import { noteOwnWrite, ticketIdOfWrite } from '../live/ownWrites';
 
 const UNAVAILABLE = 'Sign in service unavailable. Try again in a moment.';
 // Read here, not from session.ts, which imports this module
@@ -32,6 +33,10 @@ api.interceptors.response.use(
   (response) => {
     // Suite spec 0016 AC-12: any answer ends the offline banner
     reportRequestOk();
+    // Spec 0037, AC-12: a successful write of this person's own never flashes as someone else's
+    if (response.config.method && response.config.method.toLowerCase() !== 'get') {
+      noteOwnWrite(ticketIdOfWrite(response.config.url, response.data));
+    }
     return response;
   },
   (error) => {

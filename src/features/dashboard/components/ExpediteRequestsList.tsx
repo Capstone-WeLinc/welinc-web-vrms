@@ -1,3 +1,4 @@
+import { useRowFlash } from '../../../hooks/useRowFlash';
 import { Link } from 'react-router-dom';
 import { formatDateTime, formatRelativeTime } from '../../../lib/utils/format';
 import type { ExpediteRequest } from '../../../types';
@@ -5,6 +6,7 @@ import { neededByDay } from '../../repair/lib/expedite';
 
 /** Spec 0029 (child 0003), AC-18: BMS's waiting expedite requests, each linked to its ticket. */
 export function ExpediteRequestsList({ items, total, now }: { items: ExpediteRequest[]; total: number; now: number }) {
+  const flash = useRowFlash(items, (request) => request.id);
   return (
     <section id="expedite-requests" aria-labelledby="expedite-heading" className="flex scroll-mt-20 flex-col gap-3">
       <div>
@@ -17,7 +19,11 @@ export function ExpediteRequestsList({ items, total, now }: { items: ExpediteReq
         {items.map((request) => {
           const neededBy = neededByDay(request.neededBy);
           return (
-            <li key={request.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <li
+            key={request.id}
+            {...flash(request.id)}
+            className={`flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${flash(request.id).className ?? ''}`}
+          >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="text-body">
                   <Link to={`/repairs/${request.repairTicketId}`} className="font-mono font-medium text-foreground underline-offset-2 hover:underline">
