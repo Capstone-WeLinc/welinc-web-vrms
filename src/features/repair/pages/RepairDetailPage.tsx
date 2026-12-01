@@ -123,7 +123,6 @@ export function RepairDetailPage() {
   // Page level keys; what this caller may do on this ticket comes from ticket.can (spec 0011, AC-22)
   const seesCosts = useCan('ticket.costs.view');
   const holdsVerify = useCan('ticket.verify');
-  const seesActivity = useCan('audit.view');
   // Spec 0012: ai.use shows the AI panel (its key leaves while AI is off, AC-13). Whether the
   // "What fixed it" step runs comes from the move's `needs` (spec 0014, AC-13)
   const usesAi = useCan('ai.use');
@@ -761,7 +760,7 @@ export function RepairDetailPage() {
                   {!wide && flash([ticket.vehiclePlate, ticket.driverName, ticket.odometerReading, ticket.accountType, ticket.corporation, ticket.garageLocation], details)}
                   {!wide && upcoming}
                   {!wide && documents}
-                  {seesActivity && <ActivitySection ticketId={ticket.id} />}
+                  <ActivitySection ticketId={ticket.id} />
                 </div>
               </div>
 

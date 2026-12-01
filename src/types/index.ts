@@ -416,6 +416,8 @@ export type RepairHistoryRow = Pick<
   /** Spec 0033, AC-5: closed by an Admin override, and that Admin's name. */
   closedByOverride: boolean;
   closedByOverrideName: string | null;
+  /** Spec 0036, AC-8: the plate opens the truck history. */
+  vehicleId: string;
 };
 
 /** Totals over every row that matches the filters, not just the page. `spend` is null for mechanics. */

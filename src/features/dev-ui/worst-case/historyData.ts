@@ -50,6 +50,7 @@ function row(i: number, over: Partial<RepairHistoryRow>): RepairHistoryRow {
     verifiedAt: daysAgo(1),
     closedByOverride: false,
     closedByOverrideName: null,
+    vehicleId: '00000000-0000-4000-8000-00000000f00d',
     ...over,
   };
 }

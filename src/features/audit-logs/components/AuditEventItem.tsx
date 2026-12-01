@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
@@ -88,8 +88,11 @@ function Sentence({ event, showTicket }: { event: AuditEvent; showTicket: boolea
   );
 }
 
-/** The before and after of the event's changes under the sentence, when the type has one. */
-function Change({ event }: { event: AuditEvent }) {
+/**
+ * The before and after of the event's changes under the sentence, when the type has one. A plain
+ * function, so a collapsible entry can tell whether it has anything to expand (spec 0036, AC-3).
+ */
+function changeDetail(event: AuditEvent): ReactNode {
   // Spec 0033, AC-4: an override shows the same before and after; its reason is the note
   if (event.type === 'STATUS_CHANGE' || event.type === 'STATUS_OVERRIDE') {
     const status = changeOf(event, 'repairStatus');
@@ -209,17 +212,36 @@ function Change({ event }: { event: AuditEvent }) {
 }
 
 /** The changes, then the reason or comment that came with them (cancel, unlock, remarks). */
-function Detail({ event }: { event: AuditEvent }) {
+function Detail({ event, change }: { event: AuditEvent; change: ReactNode }) {
   return (
     <>
-      <Change event={event} />
+      {change}
       {event.note && <p className="text-body text-muted-foreground">“{event.note}”</p>}
     </>
   );
 }
 
-export function AuditEventItem({ event, showTicket = true }: { event: AuditEvent; showTicket?: boolean }) {
+interface AuditEventItemProps {
+  event: AuditEvent;
+  showTicket?: boolean;
+  /**
+   * Spec 0036, AC-3: one line per entry, with a Details control only when there is more (changes, a
+   * note or `extra`). Off by default, so the Audit logs page keeps its full rendering.
+   */
+  collapsible?: boolean;
+  /** A chip beside the sentence, such as "Recurring issue" on a close (spec 0036, AC-6). */
+  aside?: ReactNode;
+  /** More detail under the changes, such as the file an attachment event names (spec 0036, AC-3). */
+  extra?: ReactNode;
+}
+
+export function AuditEventItem({ event, showTicket = true, collapsible = false, aside, extra }: AuditEventItemProps) {
   const { icon: Icon, tone } = eventStyle(event.type);
+  const [expanded, setExpanded] = useState(false);
+  const detailId = useId();
+  const change = changeDetail(event);
+  const hasMore = change != null || Boolean(event.note) || Boolean(extra);
+  const showDetail = !collapsible || expanded;
 
   return (
     <li className="group/event relative flex gap-3 pb-6 last:pb-0">
@@ -232,6 +254,7 @@ export function AuditEventItem({ event, showTicket = true }: { event: AuditEvent
         <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <p className="min-w-0 text-body leading-6 text-foreground">
             <Sentence event={event} showTicket={showTicket} />
+            {aside && <span className="ml-2 inline-flex align-middle">{aside}</span>}
           </p>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -246,7 +269,24 @@ export function AuditEventItem({ event, showTicket = true }: { event: AuditEvent
             <TooltipContent>{formatDateTime(event.at)}</TooltipContent>
           </Tooltip>
         </div>
-        <Detail event={event} />
+        {collapsible && hasMore && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={detailId}
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex min-h-11 items-center gap-1 self-start rounded-md text-body font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+          >
+            {expanded ? 'Hide details' : 'Show details'}
+            <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-(--duration-press) ease-enter motion-reduce:transition-none', expanded && 'rotate-180')} />
+          </button>
+        )}
+        {showDetail && hasMore && (
+          <div id={detailId} className="flex flex-col gap-2">
+            <Detail event={event} change={change} />
+            {extra}
+          </div>
+        )}
       </div>
     </li>
   );
