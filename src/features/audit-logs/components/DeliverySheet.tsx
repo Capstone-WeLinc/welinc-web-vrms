@@ -96,7 +96,7 @@ function DeliveryBody({ delivery }: { delivery: DeliveryDetail }) {
               {delivery.ticket.repairNumber}
             </Link>
           ) : delivery.referral ? (
-            <span className="font-mono">{delivery.referral.workOrderNumber}</span>
+            <span className="font-mono">{delivery.referral.workOrderNumber ?? 'VMMS fuel anomaly'}</span>
           ) : (
             <span className="text-muted-foreground">—</span>
           )}

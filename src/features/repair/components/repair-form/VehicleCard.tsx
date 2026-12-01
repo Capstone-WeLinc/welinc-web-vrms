@@ -45,6 +45,10 @@ export function VehicleCard({ state }: { state: VehicleSummaryState }) {
           </Link>
         </Callout>
       )}
+      {/* Spec 0029 (child 0005), AC-28 */}
+      {summary.retirementPending && (
+        <Callout tone="warning">VMMS is deciding whether to retire this truck. It takes no new ticket until VMMS answers.</Callout>
+      )}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border bg-secondary/40 p-3 text-body sm:grid-cols-3">
         <Fact term="Model">{summary.model}</Fact>
         <Fact term="Type">{summary.type?.name ?? 'Not set'}</Fact>
@@ -52,6 +56,8 @@ export function VehicleCard({ state }: { state: VehicleSummaryState }) {
           <StatusBadge status={summary.status} />
         </Fact>
         <Fact term="Last reading">{summary.lastOdometer > 0 ? `${summary.lastOdometer.toLocaleString('en-US')} km` : 'None yet'}</Fact>
+        {/* Spec 0029 (child 0005), AC-31 */}
+        {!!summary.vmmsOdometer && <Fact term="VMMS reading">{`${summary.vmmsOdometer.toLocaleString('en-US')} km`}</Fact>}
         <Fact term="Last repair">{summary.lastRepairAt ? formatShortDate(summary.lastRepairAt) : 'None yet'}</Fact>
       </dl>
     </div>

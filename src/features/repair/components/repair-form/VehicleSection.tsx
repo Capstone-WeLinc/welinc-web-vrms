@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { type UseFormClearErrors, type UseFormSetValue } from 'react-hook-form';
+import { useEffect, useMemo, useRef } from 'react';
+import { useWatch, type UseFormClearErrors, type UseFormSetValue } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/field';
@@ -16,6 +16,7 @@ import { UpcomingTripsList } from '../trips/UpcomingTripsList';
 import { DriverField } from './DriverField';
 import { VehicleCard } from './VehicleCard';
 import { FieldSkeleton, ListError } from './RepairFormParts';
+import { RegisterRequests } from './RegisterRequests';
 
 interface VehicleSectionProps {
   control: RepairFormControl;
@@ -31,7 +32,7 @@ interface VehicleSectionProps {
 }
 
 // Spec 0029, AC-5: the trucks come from VMMS, so a missing one is VMMS's to add
-const NOT_IN_VMMS = 'Not in VMMS yet. Ask VMMS Operations to add it.';
+const NOT_IN_VMMS = 'Not in VMMS yet. Ask VMMS to add it below.';
 
 export function VehicleSection({
   control,
@@ -63,6 +64,16 @@ export function VehicleSection({
       })),
     [vehicles.data],
   );
+
+  // Spec 0029 (child 0005), AC-31: an empty reading starts at VMMS's, once per picked truck
+  const odometer = useWatch({ control, name: 'odometerReading' });
+  const prefilledFor = useRef<string | null>(null);
+  const picked = summary.summary;
+  useEffect(() => {
+    if (!picked || prefilledFor.current === picked.id) return;
+    prefilledFor.current = picked.id;
+    if (!odometer && picked.vmmsOdometer) setValue('odometerReading', String(picked.vmmsOdometer), { shouldValidate: true });
+  }, [picked, odometer, setValue]);
 
   const noVehicles = vehicles.data?.length === 0;
   const noGarages = garages.data?.length === 0;
@@ -98,6 +109,12 @@ export function VehicleSection({
           {vehicles.failed && (
             <ListError message="Couldn’t load vehicles." retrying={vehicles.retrying} onRetry={vehicles.retry} />
           )}
+          {/* Spec 0029 (child 0005), AC-32 */}
+          <RegisterRequests
+            garages={garages.data ?? []}
+            plates={(vehicles.data ?? []).map((v) => v.plateNumber)}
+            onUse={(plate) => setValue('vehiclePlate', plate, { shouldDirty: true, shouldValidate: true })}
+          />
         </div>
 
         <VehicleCard state={summary} />
@@ -156,7 +173,7 @@ export function VehicleSection({
           control={control}
           name="odometerReading"
           label="Odometer reading"
-          description={summary.summary && summary.summary.lastOdometer > 0 ? `Last reading ${summary.summary.lastOdometer.toLocaleString('en-US')} km` : undefined}
+          description={odometerHint(summary.summary)}
           required
           render={({ field, controlProps }) => (
             <div className="relative">
@@ -180,4 +197,11 @@ export function VehicleSection({
       </FieldRow>
     </FormSection>
   );
+}
+
+/** The odometer's hint: VMMS's reading (the floor, spec 0029 child 0005, AC-31), else the last one. */
+function odometerHint(summary: VehicleSummaryState['summary']): string | undefined {
+  if (!summary) return undefined;
+  if (summary.vmmsOdometer) return `VMMS reads ${summary.vmmsOdometer.toLocaleString('en-US')} km; it can’t go lower.`;
+  return summary.lastOdometer > 0 ? `Last reading ${summary.lastOdometer.toLocaleString('en-US')} km` : undefined;
 }

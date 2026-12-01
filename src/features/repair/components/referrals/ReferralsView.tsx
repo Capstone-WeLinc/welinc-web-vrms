@@ -4,7 +4,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { DataTable } from '../../../../components/shared/data-table/DataTable';
 import type { Column } from '../../../../components/shared/data-table/types';
 import { PlateChip } from '../../../../components/shared/PlateChip';
-import type { ReferralRow, ReferralStatus } from '../../../../lib/api/referralsApi';
+import { referralLabel, type ReferralRow, type ReferralStatus } from '../../../../lib/api/referralsApi';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { REFERRAL_STATUS_LABEL, REFERRAL_STATUSES } from '../../lib/referrals';
 import { ReferralSheet } from './ReferralSheet';
@@ -22,7 +22,7 @@ const baseColumns: Column<ReferralRow>[] = [
     mobile: 'subtitle',
     cell: (r) => (
       <span translate="no" className="font-mono whitespace-nowrap">
-        {r.workOrderNumber}
+        {referralLabel(r)}
       </span>
     ),
   },

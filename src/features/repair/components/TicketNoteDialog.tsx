@@ -10,13 +10,18 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import type { IssueResolution, RepairIssue } from '../../../types';
 import {
   NOTE_MAX,
+  closeDefaults,
+  closeRow,
   noteFormSchema,
   noteLongEnough,
   requiredNotesValid,
   resolutionDefaults,
+  toCloseExtras,
   toResolutions,
+  type CloseExtras,
   type NoteFormValues,
 } from '../lib/resolutionForm';
+import { CloseFields } from './CloseFields';
 import { ResolutionFields } from './ResolutionFields';
 
 interface TicketNoteDialogProps {
@@ -40,10 +45,15 @@ interface TicketNoteDialogProps {
   /** Send for verification: one "What fixed it" block per issue (spec 0007, AC-30). */
   resolutionIssues?: RepairIssue[];
   /**
+   * Spec 0029 (child 0005): the move to Closed asks for the closing odometer (AC-31) and, for
+   * whoever may ask VMMS, offers "Beyond repair" (AC-28).
+   */
+  close?: { opening: number; canRetire: boolean };
+  /**
    * Sends the note. Resolve once the write is handled (the page closes the dialog itself);
    * throw to show the error inside the dialog with the typed note kept.
    */
-  onSubmit: (note: string, resolutions?: IssueResolution[]) => Promise<void>;
+  onSubmit: (note: string, resolutions?: IssueResolution[], close?: CloseExtras) => Promise<void>;
   /** Focus goes here on close when it is mounted (a row menu trigger), instead of back to the opener. */
   finalFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -62,6 +72,7 @@ export function TicketNoteDialog({
   destructive = false,
   children,
   resolutionIssues,
+  close,
   onSubmit,
   finalFocusRef,
 }: TicketNoteDialogProps) {
@@ -73,9 +84,14 @@ export function TicketNoteDialog({
     reset,
     formState: { isSubmitting },
   } = useForm<NoteFormValues>({
-    resolver: zodResolver(noteFormSchema(requiredMessage, minLength)),
-    defaultValues: { note: '', resolutions: resolutionDefaults(resolutionIssues) },
+    resolver: zodResolver(noteFormSchema(requiredMessage, minLength, close?.opening)),
+    defaultValues: {
+      note: '',
+      resolutions: resolutionDefaults(resolutionIssues),
+      ...(close && { close: closeDefaults(close.opening) }),
+    },
   });
+  const closeValues = useWatch({ control, name: 'close' });
   const rows = useWatch({ control, name: 'resolutions' });
   const note = useWatch({ control, name: 'note' });
   // The hint counts what is sent: trimmed, like the schema and the server
@@ -83,13 +99,20 @@ export function TicketNoteDialog({
   // AC-30: the submit waits until every required "What fixed it" is valid, and a note with a
   // minimum until it is long enough (spec 0014, AC-16).
   const blocked =
-    (!!resolutionIssues && !requiredNotesValid(rows)) || (!!requiredMessage && minLength !== undefined && !noteLongEnough(note, minLength));
+    (!!resolutionIssues && !requiredNotesValid(rows)) ||
+    (!!requiredMessage && minLength !== undefined && !noteLongEnough(note, minLength)) ||
+    // Spec 0029 (child 0005): a reading and, beyond repair, a reason first
+    (!!close && !closeRow(close.opening).safeParse(closeValues).success);
 
-  const submit = async ({ note, resolutions }: NoteFormValues) => {
+  const submit = async ({ note, resolutions, close: closeRow }: NoteFormValues) => {
     setFormError(null);
     try {
       // Sent trimmed: the count and the limit are after trimming, and some routes keep the text as sent
-      await onSubmit(note.trim(), resolutionIssues ? toResolutions(resolutions) : undefined);
+      await onSubmit(
+        note.trim(),
+        resolutionIssues ? toResolutions(resolutions) : undefined,
+        close && closeRow ? toCloseExtras(closeRow) : undefined,
+      );
       reset();
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'That didn’t save. Try again.'));
@@ -132,6 +155,7 @@ export function TicketNoteDialog({
       <form id={formId} noValidate onSubmit={handleSubmit(submit)} className="flex flex-col gap-4">
         {children}
         {resolutionIssues && <ResolutionFields control={control} issues={resolutionIssues} />}
+        {close && <CloseFields control={control} opening={close.opening} canRetire={close.canRetire} />}
         <FormField
           control={control}
           name="note"

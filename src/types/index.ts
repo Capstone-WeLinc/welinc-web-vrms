@@ -250,6 +250,20 @@ export interface TransferRequest {
   canWithdraw: boolean;
 }
 
+/** Spec 0029 (child 0005), AC-28. */
+export interface TicketLink {
+  id: string;
+  repairNumber: string;
+}
+
+/** Spec 0029 (child 0005), AC-28: VMMS decides whether to retire a truck closed beyond repair. */
+export interface TicketRetirement {
+  status: 'WAITING' | 'APPROVED' | 'DECLINED';
+  reason: string;
+  decisionReason: string | null;
+  decidedAt: string | null;
+}
+
 export interface RepairTicket {
   id: string;
   repairNumber: string;
@@ -265,6 +279,20 @@ export interface RepairTicket {
   fromVmmsWorkOrder?: string | null;
   /** Spec 0029, AC-35: open, and VMMS removed its truck. The Admin cancels it, or VMMS adds the truck back. */
   truckRemoved?: boolean;
+  /** Spec 0029 (child 0005), AC-30: what the VMMS referral came from; null when not from VMMS. */
+  fromVmmsSource?: 'INSPECTION' | 'FUEL_ANOMALY' | null;
+  /** AC-31: the reading asked for at the close, sent to VMMS on Completed. */
+  closingOdometer?: number | null;
+  /** AC-28: how the close ended. */
+  closeOutcome?: 'REPAIRED' | 'BEYOND_REPAIR';
+  /** AC-29: the close made an issue category reach the repeat count. */
+  isRepeatRepair?: boolean;
+  /** AC-28: the retirement request a beyond repair close sent, and VMMS's answer. */
+  retirement?: TicketRetirement | null;
+  /** AC-28: the ticket this one follows, after VMMS declined retiring the truck. */
+  previousTicket?: TicketLink | null;
+  /** AC-28: the ticket opened after VMMS declined retiring the truck. */
+  followUpTicket?: TicketLink | null;
   /** Spec 0029, AC-36: the outside shop the truck went to, from VMMS's list, else null. */
   outsideShopName?: string | null;
   /** Spec 0029, AC-36: Outsourced or Pending approval with no shop picked (from before the picker). */

@@ -99,6 +99,11 @@ export async function updateRepairStatus(
     lastUpdatedAt: string;
     /** Spec 0007, AC-31: required on In progress to For verification. */
     resolutions?: IssueResolution[];
+    /** Spec 0029 (child 0005), AC-31: the reading at the close, at least the opening one. */
+    closingOdometer?: number;
+    /** AC-28: beyond repair asks VMMS to retire the truck, with the reason. */
+    closeOutcome?: 'REPAIRED' | 'BEYOND_REPAIR';
+    beyondRepairReason?: string;
   },
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/status`, {
