@@ -778,10 +778,10 @@ export function RepairDetailPage() {
           key={ticket.updatedAt}
           resolutionIssues={move.needs === 'resolutions' ? (ticket.issues ?? []) : undefined}
           // Spec 0029 (child 0005), AC-28 and AC-31: the close asks for the closing odometer, and
-          // the Admin may close a truck VMMS knows as beyond repair
+          // whoever verifies (Chief Mechanic or Admin) may close a truck VMMS knows as beyond repair
           close={
             move.to === 'CLOSED'
-              ? { opening: ticket.odometerReading ?? 0, canRetire: respondsToSystems && ticket.truckInVmms === true }
+              ? { opening: ticket.odometerReading ?? 0, canRetire: holdsVerify && ticket.truckInVmms === true }
               : undefined
           }
           onSubmit={(note, resolutions, close) => changeStatus(move.to, { remarks: note.trim() || undefined, resolutions, ...close })}

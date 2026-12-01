@@ -9,7 +9,7 @@ interface CloseFieldsProps {
   control: Control<NoteFormValues>;
   /** The opening reading: the closing one is at least this. */
   opening: number;
-  /** AC-28: the caller may ask VMMS to retire the truck (integration.respond, a truck VMMS knows). */
+  /** AC-28: the caller may ask VMMS to retire the truck (ticket.verify, a truck VMMS knows). */
   canRetire: boolean;
 }
 
