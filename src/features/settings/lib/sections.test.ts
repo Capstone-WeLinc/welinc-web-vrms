@@ -9,7 +9,8 @@ const paths = (can: (key: PermissionKey) => boolean) => allowedSections(can).map
 
 describe('SETTINGS_SECTIONS', () => {
   it('lists the six sections in the spec order, each at its own path (AC-21)', () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.path)).toEqual(['modules', 'thresholds', 'notifications', 'lookups', 'vehicles', 'history']);
+    // Spec 0038, 0001 AC-9: Outside shops before Change history
+    expect(SETTINGS_SECTIONS.map((s) => s.path)).toEqual(['modules', 'thresholds', 'notifications', 'lookups', 'vehicles', 'outside-shops', 'history']);
   });
 
   it('gives every section a label and a description, and no path twice', () => {
@@ -29,6 +30,7 @@ describe('SETTINGS_SECTIONS', () => {
       notifications: 'settings.manage',
       lookups: 'lookups.manage',
       vehicles: 'vehicle.manage',
+      'outside-shops': 'ticket.outsource',
       history: 'settings.manage',
     });
   });
@@ -36,18 +38,19 @@ describe('SETTINGS_SECTIONS', () => {
 
 describe('allowedSections', () => {
   it('shows an Admin every section', () => {
-    expect(paths(holding('settings.manage', 'lookups.manage', 'vehicle.manage'))).toEqual([
+    expect(paths(holding('settings.manage', 'lookups.manage', 'vehicle.manage', 'ticket.outsource'))).toEqual([
       'modules',
       'thresholds',
       'notifications',
       'lookups',
       'vehicles',
+      'outside-shops',
       'history',
     ]);
   });
 
-  it('shows a Chief Mechanic only Lookup lists (AC-18, AC-21)', () => {
-    expect(paths(holding('lookups.manage', 'knowledge.edit'))).toEqual(['lookups']);
+  it('shows a Chief Mechanic Lookup lists and Outside shops (AC-18, AC-21; spec 0038)', () => {
+    expect(paths(holding('lookups.manage', 'knowledge.edit', 'ticket.outsource'))).toEqual(['lookups', 'outside-shops']);
   });
 
   it('shows a Mechanic nothing', () => {
@@ -70,7 +73,7 @@ describe('allowedSections', () => {
 });
 
 describe('SETTINGS_KEYS', () => {
-  it('is the three keys that show the Settings nav item, each once (AC-21)', () => {
-    expect([...SETTINGS_KEYS].sort()).toEqual(['lookups.manage', 'settings.manage', 'vehicle.manage']);
+  it('is the four keys that show the Settings nav item, each once (AC-21; spec 0038)', () => {
+    expect([...SETTINGS_KEYS].sort()).toEqual(['lookups.manage', 'settings.manage', 'ticket.outsource', 'vehicle.manage']);
   });
 });

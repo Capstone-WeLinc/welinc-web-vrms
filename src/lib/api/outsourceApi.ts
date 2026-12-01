@@ -105,3 +105,55 @@ export async function bringBackInHouse(ticketId: string, reason: string, lastUpd
   });
   return response.data;
 }
+
+// ── Outside shops section (0001 AC-9 to AC-12) ─────────────────────────────
+
+export type ShopPeriod = 'month' | 'quarter' | 'year' | 'all';
+
+export interface ShopNumbers {
+  vmmsProviderId: string;
+  name: string;
+  listed: boolean;
+  contact: { contactPerson: string | null; phone: string | null; address: string | null } | null;
+  jobsSent: number;
+  atShopNow: number;
+  closedJobs: number;
+  avgDaysAtShop: number | null;
+  avgDaysPromised: number | null;
+  onTimeShare: number | null;
+  /** Null without ticket.outsource.costs or ticket.costs.view. */
+  spend: number | null;
+  sentBack: number;
+}
+
+export interface OutsideShopsList {
+  period: ShopPeriod;
+  stale: boolean;
+  vmmsReached: boolean;
+  shops: ShopNumbers[];
+}
+
+export async function getOutsideShopNumbers(period: ShopPeriod): Promise<OutsideShopsList> {
+  const response = await api.get<OutsideShopsList>('/vrms/outside-shops', { params: { period } });
+  return response.data;
+}
+
+export interface ShopJobRow {
+  jobId: string;
+  jobOrderNumber: string;
+  ticketId: string;
+  plate: string;
+  state: OutsourceJob['state'];
+  sentAt: string;
+  expectedAt: string;
+  returnedAt: string | null;
+  finalCost: number | null;
+}
+
+export async function getShopJobs(vmmsProviderId: string, cursor?: string): Promise<{ data: ShopJobRow[]; nextCursor: string | null }> {
+  const response = await api.get<{ data: ShopJobRow[]; nextCursor: string | null }>(
+    `/vrms/outside-shops/${encodeURIComponent(vmmsProviderId)}/jobs`,
+    { params: cursor ? { cursor } : {} },
+  );
+  return response.data;
+}

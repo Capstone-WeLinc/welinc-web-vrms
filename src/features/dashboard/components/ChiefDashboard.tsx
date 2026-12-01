@@ -14,7 +14,8 @@ import { useMechanicRoster } from '../hooks/useMechanicRoster';
 import { useTransferRequests } from '../../repair/hooks/useTransferRequests';
 import { TransferRequestsList } from './TransferRequestsList';
 import { WaitingApprovalList } from './WaitingApprovalList';
-import { waitingForApproval } from '../lib/approvals';
+import { atOutsideShops, waitingForApproval } from '../lib/approvals';
+import { AtOutsideShopsCard } from './AtOutsideShopsCard';
 import { useReleasedTickets } from '../hooks/useReleasedTickets';
 import { mechanicWorkList, signOffNames, timeInStatus, verificationQueue, waitTone } from '../lib/attention';
 import { buildTeam, type TeamSummary } from '../lib/team';
@@ -137,6 +138,10 @@ export function ChiefDashboard() {
   const transfers = useTransferRequests(useCan('ticket.assign'));
   // Spec 0038, 0004 AC-47: a Chief given the approval key sees the same list as an Admin
   const approves = useCan('ticket.outsource.approve');
+  // Spec 0038, 0001 AC-13: the outside shops card needs the shop key and every ticket
+  const holdsShopKey = useCan('ticket.outsource');
+  const holdsViewAll = useCan('ticket.view_all');
+  const seesShops = holdsShopKey && holdsViewAll;
 
   const derived = useMemo(() => {
     const queue = verificationQueue(active);
@@ -191,6 +196,10 @@ export function ChiefDashboard() {
 
           {transfers.items.length > 0 && (
             <TransferRequestsList items={transfers.items} total={transfers.waitingCount ?? 0} now={fetchedAt} />
+          )}
+
+          {seesShops && atOutsideShops(active, fetchedAt).count > 0 && (
+            <AtOutsideShopsCard {...atOutsideShops(active, fetchedAt)} />
           )}
 
           {approves && waitingForApproval(active, user?.id).length > 0 && (

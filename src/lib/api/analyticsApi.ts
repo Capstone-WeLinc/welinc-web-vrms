@@ -12,6 +12,13 @@ export interface GarageCost { garage: string; repair_count: number; total_spend:
 export interface Aging { bucket: string; count: number; }
 export interface Velocity { date: string; count: number; }
 export interface IssueFreq { description: string; occurrence_count: number; }
+/** Spec 0038, 0001 AC-14: tickets closed in house against with a closed shop job; spend null without ticket.costs.view. */
+export interface OutsourcingMonth {
+  month: string;
+  label: string;
+  inHouse: { tickets: number; spend: Money };
+  outsourced: { tickets: number; spend: Money };
+}
 export interface AiStats {
   total_interactions: number;
   models_used: Record<string, number>;
@@ -35,6 +42,11 @@ export const getGarageCosts = () => getList<GarageCost>('garage-costs');
 export const getAging = () => getList<Aging>('aging');
 export const getVelocity = () => getList<Velocity>('velocity');
 export const getIssueFrequency = () => getList<IssueFreq>('issue-frequency');
+
+export async function getOutsourcing(): Promise<OutsourcingMonth[]> {
+  const response = await api.get<{ months: OutsourcingMonth[] }>('/vrms/analytics/outsourcing');
+  return response.data.months;
+}
 
 export async function getAiStats(): Promise<AiStats> {
   const response = await api.get<AiStats>('/vrms/ai/stats');

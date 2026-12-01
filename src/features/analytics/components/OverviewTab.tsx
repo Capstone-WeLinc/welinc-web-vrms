@@ -7,6 +7,7 @@ import {
 import type { AnalyticsData } from '../hooks/useAnalyticsData';
 import { ChartCard, EmptyState, SectionGate } from './ChartPrimitives';
 import { legendText } from './legendText';
+import { OutsourcingCard } from './OutsourcingCard';
 import {
   PALETTE, STATUS_COLORS, STATUS_LABELS, axisTick, chartTooltipProps, filterByPeriod, fmt, fmtThousands,
 } from '../utils';
@@ -21,7 +22,7 @@ function agingColor(bucket: string) {
   return AGING_LEGEND.find(a => a.bucket === bucket)?.color ?? 'var(--danger)';
 }
 
-export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCosts, sections, retry, costsHidden }: AnalyticsData) {
+export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCosts, outsourcing, sections, retry, costsHidden }: AnalyticsData) {
   const [trendPeriod, setTrendPeriod] = useState('ALL');
   const [velocityPeriod, setVelocityPeriod] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -231,6 +232,9 @@ export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCo
           </SectionGate>
         </ChartCard>}
       </div>
+
+      {/* Spec 0038, 0001 AC-14 */}
+      <OutsourcingCard months={outsourcing} state={sections.outsourcing} onRetry={() => retry('outsourcing')} />
     </div>
   );
 }

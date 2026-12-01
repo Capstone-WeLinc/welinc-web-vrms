@@ -1,4 +1,4 @@
-import { Bell, History, ListTree, Power, SlidersHorizontal, Truck, type LucideIcon } from 'lucide-react';
+import { Bell, History, ListTree, Power, SlidersHorizontal, Store, Truck, type LucideIcon } from 'lucide-react';
 import type { PermissionKey } from '../../../lib/permissions/keys';
 
 export interface SettingsSection {
@@ -48,6 +48,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: 'The trucks VMMS manages, and their history.',
     icon: Truck,
     permission: 'vehicle.manage',
+  },
+  {
+    // Spec 0038, 0001 AC-9: VMMS's shops with VRMS's numbers (the section also needs ticket.view_all)
+    path: 'outside-shops',
+    label: 'Outside shops',
+    description: 'How each outside shop does on your jobs: speed, spend and corrections.',
+    icon: Store,
+    permission: 'ticket.outsource',
   },
   {
     path: 'history',
