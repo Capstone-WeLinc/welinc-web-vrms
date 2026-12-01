@@ -2,7 +2,7 @@ import { Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Callout } from '../../../components/shared/Callout';
-import { FromVmmsChip, RepeatRepairChip } from '../../../components/shared/FromVmmsChip';
+import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/FromVmmsChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
 import type { RepairTicket } from '../../../types';
 import { issueDisplayText, stripSystem } from '../lib/issueRow';
@@ -29,7 +29,7 @@ export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onP
           <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
         )}
         {/* Spec 0029 (child 0005), AC-29 */}
-        {ticket.isRepeatRepair && <RepeatRepairChip />}
+        {ticket.isRepeatRepair && <RecurringIssueChip />}
         {/* Spec 0029, AC-36 */}
         {ticket.outsideShopName && (
           <span className="inline-flex items-center gap-1 text-muted-strong">

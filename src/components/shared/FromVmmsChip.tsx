@@ -22,7 +22,10 @@ export function FromVmmsChip({ workOrderNumber, source }: { workOrderNumber?: st
   );
 }
 
-/** Spec 0029 (child 0005), AC-29: the close made an issue category reach the repeat count. */
-export function RepeatRepairChip() {
-  return <BadgePill className="bg-warning-bg text-warning-text">Repeat repair</BadgePill>;
+/**
+ * Spec 0029 (child 0005), AC-29: the close made an issue category reach the repeat count. Users
+ * read it as "Recurring issue"; the API keeps isRepeatRepair.
+ */
+export function RecurringIssueChip() {
+  return <BadgePill className="bg-warning-bg text-warning-text">Recurring issue</BadgePill>;
 }
