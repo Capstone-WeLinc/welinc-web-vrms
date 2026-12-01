@@ -233,6 +233,23 @@ export interface ExpediteRequest {
   ticketPriority: PriorityLevel;
 }
 
+/** Spec 0034: a mechanic's waiting request to hand a ticket off (AC-4). */
+export interface TransferRequest {
+  id: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  /** The requester's mechanic row. */
+  requester: MechanicAssignment;
+  requestedByUserId: string;
+  reason: { id: string; name: string };
+  note: string | null;
+  suggestedMechanic: MechanicAssignment | null;
+  createdAt: string;
+  /** Holds ticket.assign and isn't the requester (AC-5, AC-10). */
+  canDecide: boolean;
+  /** The requester (AC-7). */
+  canWithdraw: boolean;
+}
+
 export interface RepairTicket {
   id: string;
   repairNumber: string;
@@ -316,6 +333,12 @@ export interface RepairTicket {
   moves?: TicketMove[];
   /** Single ticket responses only (spec 0014, AC-14). */
   lastRejection?: TicketRejection | null;
+  /** Spec 0034, AC-4: the waiting transfer request, single ticket responses only. */
+  transferRequest?: TransferRequest | null;
+  /** Spec 0034, AC-1: the caller may ask to hand this ticket off (single ticket responses only). */
+  canRequestTransfer?: boolean;
+  /** Spec 0034, AC-4: the "Transfer requested" marker on list and dashboard rows. */
+  transferPending?: boolean;
 }
 
 export interface CreateRepairPayload {

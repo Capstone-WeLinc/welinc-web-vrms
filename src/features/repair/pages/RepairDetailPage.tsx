@@ -19,6 +19,17 @@ import {
   getPhotoRequired,
 } from '../../../lib/api/errors';
 import { acceptExpedite, declineExpedite } from '../../../lib/api/expediteApi';
+import {
+  approveTransfer,
+  rejectTransfer,
+  requestTransfer,
+  withdrawTransfer,
+  type TransferRequestBody,
+} from '../../../lib/api/transferApi';
+import { ApproveTransferDialog } from '../components/transfer/ApproveTransferDialog';
+import { RequestTransferDialog } from '../components/transfer/RequestTransferDialog';
+import { TransferBanner } from '../components/transfer/TransferBanner';
+import { TRANSFER_REJECT_MIN } from '../lib/transfer';
 import { OPEN_STATUSES } from '../../../lib/repairStatus';
 import { DetailSection } from '../../../components/shared/DetailSection';
 import { AcceptExpediteDialog } from '../components/expedite/AcceptExpediteDialog';
@@ -126,11 +137,13 @@ export function RepairDetailPage() {
   const [shopOpen, setShopOpen] = useState(false);
   // Spec 0029 (child 0003), AC-19: the expedite request being answered, and how
   const [expedite, setExpedite] = useState<{ request: ExpediteRequest; kind: 'accept' | 'decline' } | null>(null);
+  // Spec 0034: the transfer request dialog open now, if any
+  const [transfer, setTransfer] = useState<'request' | 'approve' | 'reject' | null>(null);
   // Spec 0024, AC-18: from 1024px the sidebar sits on the right; below, one column in the phone order
   const wide = useMediaQuery('(min-width: 1024px)');
   const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
-    paused: dialog !== null || expedite !== null,
+    paused: dialog !== null || expedite !== null || transfer !== null,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
     onGone: (code) => {
       showToast(
@@ -232,6 +245,53 @@ export function RepairDetailPage() {
     );
   const declineRequest = (request: ExpediteRequest, reason: string) =>
     answerExpedite(request, () => declineExpedite(request.id, reason), `Declined ${request.jobOrderNumber}. BMS is told.`);
+
+  /** Spec 0034, AC-1 and AC-2: the request is sent; the banner shows it after the reload. */
+  const sendTransferRequest = async (body: TransferRequestBody) => {
+    try {
+      await requestTransfer(ticket.id, body);
+      setTransfer(null);
+      showToast('Transfer requested. A Chief Mechanic or Admin decides.', 'success');
+      void reload();
+    } catch (err) {
+      // TRANSFER_PENDING or TRANSFER_NOT_ALLOWED: the ticket changed under the dialog
+      if (getApiErrorStatus(err) === 409) {
+        setTransfer(null);
+        showToast(getApiErrorMessage(err, 'This ticket can’t be handed off right now.'), 'warning');
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
+
+  /**
+   * Spec 0034, AC-5 to AC-9: approve, reject or withdraw. A request someone else decided first
+   * closes the dialog and reloads (AC-9); anything else stays in the dialog.
+   */
+  const decideTransfer = async (send: () => Promise<RepairTicket>, done: string) => {
+    try {
+      const updated = await send();
+      setTransfer(null);
+      replace(updated);
+      showToast(done, 'success');
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409) {
+        setTransfer(null);
+        showToast(
+          getConflictCode(err) === 'TRANSFER_DECIDED' ? 'This request was already decided.' : getApiErrorMessage(err, STALE_TICKET_MESSAGE),
+          'warning',
+        );
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
+  const withdrawRequest = (id: string) =>
+    decideTransfer(() => withdrawTransfer(id), 'Transfer request withdrawn.').catch((err: unknown) =>
+      showToast(getApiErrorMessage(err, 'That didn’t withdraw. Try again.'), 'error'),
+    );
 
   /** AC-19: a move the server no longer allows closes the dialog, says why and reloads. */
   const handleRefused = (err: unknown) => {
@@ -462,6 +522,7 @@ export function RepairDetailPage() {
   // Spec 0019, AC-1 and AC-2: the Edit buttons follow the ticket's flags and lock state
   const canEditDetails = !readOnly && ticket.can.edit && ticketEditable(ticket);
   const canEditMechanics = !readOnly && ticket.can.assign && ticketEditable(ticket);
+  const canAskTransfer = !readOnly && ticket.canRequestTransfer === true;
 
   /**
    * AC-13: scroll to the Photos card and focus the needed group's add tile (the file picker can't start after the
@@ -499,6 +560,57 @@ export function RepairDetailPage() {
         onAccept={respondsToSystems ? (request) => setExpedite({ request, kind: 'accept' }) : null}
         onDecline={respondsToSystems ? (request) => setExpedite({ request, kind: 'decline' }) : null}
       />
+      {/* Spec 0034, AC-4: the waiting transfer request with what this caller may do */}
+      {ticket.transferRequest && (
+        <TransferBanner
+          request={ticket.transferRequest}
+          now={loadedAt}
+          onApprove={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('approve') : null}
+          onReject={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('reject') : null}
+          onWithdraw={!readOnly && ticket.transferRequest.canWithdraw ? () => void withdrawRequest(ticket.transferRequest!.id) : null}
+        />
+      )}
+      {transfer === 'request' && (
+        <RequestTransferDialog
+          open
+          onOpenChange={(open) => !open && setTransfer(null)}
+          repairNumber={rep}
+          onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
+          onSubmit={sendTransferRequest}
+        />
+      )}
+      {transfer === 'approve' && ticket.transferRequest && (
+        <ApproveTransferDialog
+          open
+          onOpenChange={(open) => !open && setTransfer(null)}
+          repairNumber={rep}
+          request={ticket.transferRequest}
+          onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
+          onSubmit={(replacementId) => {
+            const request = ticket.transferRequest!;
+            return decideTransfer(
+              () => approveTransfer(request.id, replacementId),
+              `Approved. ${request.requester.name} is off ${rep}.`,
+            );
+          }}
+        />
+      )}
+      {transfer === 'reject' && ticket.transferRequest && (
+        <TicketNoteDialog
+          open
+          onOpenChange={(open) => !open && setTransfer(null)}
+          title={`Reject ${ticket.transferRequest.requester.name}’s handoff?`}
+          description="They stay on the ticket and see your reason."
+          fieldLabel="Why"
+          requiredMessage="Say why the handoff is rejected."
+          minLength={TRANSFER_REJECT_MIN}
+          confirmLabel="Reject request"
+          onSubmit={(reason) => {
+            const request = ticket.transferRequest!;
+            return decideTransfer(() => rejectTransfer(request.id, reason.trim()), 'Transfer request rejected.');
+          }}
+        />
+      )}
       {expedite?.kind === 'accept' && (
         <AcceptExpediteDialog
           open
@@ -547,10 +659,20 @@ export function RepairDetailPage() {
             <PeopleCard
               ticket={ticket}
               action={
-                canEditMechanics ? (
-                  <Button variant="outline" size="sm" aria-label="Edit mechanics" onClick={() => edits.open('mechanics', ticket)}>
-                    Edit
-                  </Button>
+                canEditMechanics || canAskTransfer ? (
+                  <div className="flex gap-2">
+                    {/* Spec 0034, AC-1: a mechanic on the ticket asks to hand it off */}
+                    {canAskTransfer && (
+                      <Button variant="outline" size="sm" onClick={() => setTransfer('request')}>
+                        Request transfer
+                      </Button>
+                    )}
+                    {canEditMechanics && (
+                      <Button variant="outline" size="sm" aria-label="Edit mechanics" onClick={() => edits.open('mechanics', ticket)}>
+                        Edit
+                      </Button>
+                    )}
+                  </div>
                 ) : null
               }
             />

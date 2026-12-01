@@ -110,7 +110,7 @@ export function notificationStreamUrl(): string {
 export interface NotificationPreference {
   type: string;
   label: string;
-  group: 'Your work' | 'Verification' | 'Deadlines' | 'Other systems';
+  group: 'Your work' | 'Requests' | 'Verification' | 'Deadlines' | 'Other systems';
   bell: boolean;
   /** `all`: always on. `assigned`: overdue, off only for alerts you get as a verifier. */
   bellLocked: 'all' | 'assigned' | 'none';

@@ -10,6 +10,7 @@ import { lastPage, type Column, type RowAction } from '../../../components/share
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { MechanicProblemBadge } from '../../../components/shared/MechanicProblemBadge';
 import { FromVmmsChip } from '../../../components/shared/FromVmmsChip';
+import { BadgePill } from '../../../components/shared/BadgePill';
 import { TruckRemovedChip } from '../../../components/shared/TruckRemovedChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
 import { PriorityBadge } from '../../../components/shared/PriorityBadge';
@@ -64,6 +65,12 @@ function TruckCell({ ticket }: { ticket: RepairTicket }) {
       {ticket.fromVmmsWorkOrder && (
         <span>
           <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} />
+        </span>
+      )}
+      {/* Spec 0034, AC-4: a mechanic asked to hand this ticket off */}
+      {ticket.transferPending && (
+        <span>
+          <BadgePill className="bg-highlight/25 text-highlight-foreground">Transfer requested</BadgePill>
         </span>
       )}
       {/* Spec 0029, AC-35 */}
