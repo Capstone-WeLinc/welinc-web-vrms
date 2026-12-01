@@ -21,6 +21,9 @@ updates:
       # The types follow the Node version we run (24, from .nvmrc), not the newest Node
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 (native compiler) isn't supported by typescript-eslint (<6.1) yet; stay on 6
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
   # Keeps actions/checkout and actions/setup-node current in ci.yml
   - package-ecosystem: github-actions
     directory: /
