@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TimelineCategory } from '../../../../lib/api/timelineApi';
-import { categoryFilter, isPhotoKind, isRecurringClose, toggleCategory } from './timeline';
+import { categoryFilter, isPhotoKind, isRecurringClose, mergeFirstPage, newSinceIds, toggleCategory } from './timeline';
 
 const ALL: TimelineCategory[] = ['STATUS', 'ASSIGNMENT', 'EDITS', 'FILES', 'CHECKLIST', 'KNOWLEDGE'];
 
@@ -45,5 +45,31 @@ describe('isPhotoKind (spec 0036, AC-3)', () => {
     expect(isPhotoKind('VEHICLE_PHOTO')).toBe(true);
     expect(isPhotoKind('PROOF')).toBe(true);
     expect(isPhotoKind('RECEIPT')).toBe(false);
+  });
+});
+
+describe('newSinceIds (spec 0036, AC-5)', () => {
+  const at = (h: number) => `2026-12-01T${String(h).padStart(2, '0')}:00:00.000Z`;
+  const ev = (id: string, h: number, actorId: string | null) => ({ id, at: at(h), actor: actorId ? { id: actorId, name: 'x', email: null, role: null } : null });
+
+  it('counts others and system entries after the seen time, never my own', () => {
+    const events = [ev('a', 12, 'other'), ev('b', 11, 'me'), ev('c', 10, null), ev('d', 8, 'other')];
+    expect([...newSinceIds(events, at(9), 'me')]).toEqual(['a', 'c']);
+  });
+
+  it('shows nothing on a first visit', () => {
+    expect(newSinceIds([ev('a', 12, 'other')], null, 'me').size).toBe(0);
+  });
+});
+
+describe('mergeFirstPage (spec 0036, AC-7)', () => {
+  const e = (id: string) => ({ id });
+
+  it('replaces the 5 newest when unpaged and names what is new', () => {
+    expect(mergeFirstPage([e('b'), e('c')], [e('a'), e('b')], false)).toEqual({ events: [e('a'), e('b')], added: ['a'] });
+  });
+
+  it('puts the fresh page on top of the loaded pages without repeats', () => {
+    expect(mergeFirstPage([e('b'), e('c'), e('d')], [e('a'), e('b')], true)).toEqual({ events: [e('a'), e('b'), e('c'), e('d')], added: ['a'] });
   });
 });

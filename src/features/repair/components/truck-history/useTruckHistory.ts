@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useLiveRefresh } from '../../../../hooks/useLiveRefresh';
 import { getVehicleHistory, type HistoryItem, type HistoryView } from '../../../../lib/api/timelineApi';
+import { mergeFirstPage } from '../timeline/timeline';
+
+/** One id across both kinds, so a ticket and a change never collide. */
+const withKey = (item: HistoryItem) => ({ id: `${item.kind}:${item.kind === 'ticket' ? item.ticket.id : item.change.id}`, item });
 
 export type TruckHistoryState =
   | { status: 'loading' | 'error' }
@@ -40,6 +45,19 @@ export function useTruckHistory(vehicleId: string, view: HistoryView, enabled: b
       .then((page) => update((current) => ({ ...current, items: [...current.items, ...page.data], nextCursor: page.nextCursor, more: 'idle' })))
       .catch(() => update((current) => ({ ...current, more: 'error' })));
   };
+
+  // AC-13: any ticket signal reloads the first page (a ticket opened or closed on this truck shows
+  // up, a status updates in place); the pages already loaded stay below it
+  useLiveRefresh(
+    () =>
+      getVehicleHistory(vehicleId, { view }).then((page) =>
+        update((current) => {
+          const { events } = mergeFirstPage(current.items.map(withKey), page.data.map(withKey), true);
+          return { ...current, items: events.map((e) => e.item) };
+        }),
+      ),
+    { enabled: enabled && state.status === 'ready', mode: 'list', anyTicket: true },
+  );
 
   return { state, retry: () => setAttempt((n) => n + 1), loadMore };
 }

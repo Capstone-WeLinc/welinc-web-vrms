@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -7,9 +7,12 @@ import { AuditEventItem } from '../../../audit-logs/components/AuditEventItem';
 import { eventText } from '../../../audit-logs/lib/auditEvents';
 import { dayKey, formatClockTime, formatDayHeading } from '../../../../lib/utils/format';
 import type { TimelineCategory, TimelineEvent } from '../../../../lib/api/timelineApi';
+import { useFlashPhase } from '../../../../hooks/useFlashPhase';
+import { useMarkSeen } from '../../../../hooks/useMarkSeen';
+import { useAuthStore } from '../../../../store/authStore';
 import { FoldCard } from '../FoldCard';
 import { TimelineFileView } from './TimelineFileView';
-import { CATEGORY_LABEL, isRecurringClose, toggleCategory } from './timeline';
+import { CATEGORY_LABEL, isRecurringClose, newSinceIds, toggleCategory } from './timeline';
 import { useTicketTimeline, useTimelineCatalog, type TimelineState } from './useTicketTimeline';
 
 const PAGE_SIZE = 50;
@@ -51,7 +54,14 @@ export function TicketTimeline({ ticketId, variant }: TicketTimelineProps) {
   // AC-4: every chip starts on, and the choice is not remembered
   const [off, setOff] = useState<ReadonlySet<TimelineCategory>>(new Set());
   const catalog = useTimelineCatalog();
-  const { state, retry, loadOlder } = useTicketTimeline(ticketId, { limit: all ? PAGE_SIZE : RECENT, paged: all, catalog, off });
+  const { state, lastSeenAt, retry, loadOlder } = useTicketTimeline(ticketId, { limit: all ? PAGE_SIZE : RECENT, paged: all, catalog, off });
+  const myId = useAuthStore((s) => s.user?.id);
+  // AC-5: what someone else added since this person last looked, from the visit's first seen time
+  const fresh = state.status === 'ready' ? newSinceIds(state.events, lastSeenAt, myId) : new Set<string>();
+  const newest = state.status === 'ready' ? state.events[0] : undefined;
+  // Spec 0037, AC-14: the ticket page marks the ticket seen up to its newest entry, after the first
+  // load has read the old seen time (the truck history's inline timelines don't)
+  useMarkSeen(ticketId, card ? newest?.at : undefined);
 
   const body = (
     <TimelineBody
@@ -63,6 +73,7 @@ export function TicketTimeline({ ticketId, variant }: TicketTimelineProps) {
       onRetry={retry}
       onLoadOlder={loadOlder}
       skeletonRows={all ? 3 : 2}
+      fresh={fresh}
     />
   );
   if (!card) return body;
@@ -70,7 +81,6 @@ export function TicketTimeline({ ticketId, variant }: TicketTimelineProps) {
   // Show all only when the 5 newest may not be everything
   const canShowAll = !all && state.status === 'ready' && state.events.length >= RECENT;
   const now = new Date();
-  const newest = state.status === 'ready' ? state.events[0] : undefined;
   const filtered = off.size > 0;
 
   let summary;
@@ -85,6 +95,8 @@ export function TicketTimeline({ ticketId, variant }: TicketTimelineProps) {
         <time dateTime={newest.at} className="tabular-nums">
           {formatDayHeading(newest.at, now)}, {formatClockTime(newest.at)}
         </time>
+        {/* AC-5: how many entries are new since the last visit (no dot separators on the ticket page) */}
+        {fresh.size > 0 && <span className="ml-2 font-medium text-primary">{fresh.size} new</span>}
       </span>
     );
   const lineAction =
@@ -116,11 +128,33 @@ interface TimelineBodyProps {
   onRetry: () => void;
   onLoadOlder: () => void;
   skeletonRows: number;
+  /** AC-5: the ids new since the last visit; the divider sits above the first of them. */
+  fresh: ReadonlySet<string>;
 }
 
-function TimelineBody({ ticketId, state, catalog, off, onToggle, onRetry, onLoadOlder, skeletonRows }: TimelineBodyProps) {
+/** AC-7: one entry with the landing flash when a live reload added it. */
+function TimelineEntry({ stamp, ...props }: Parameters<typeof AuditEventItem>[0] & { stamp: number | undefined }) {
+  const flash = useFlashPhase(stamp ?? null);
+  return <AuditEventItem {...props} flash={flash} />;
+}
+
+function NewSinceDivider() {
+  return (
+    <li role="separator" aria-label="New since you last looked" className="flex items-center gap-3 pb-4">
+      <span aria-hidden="true" className="h-px flex-1 bg-primary/40" />
+      <span aria-hidden="true" className="text-caption font-semibold text-primary">
+        New since you last looked
+      </span>
+      <span aria-hidden="true" className="h-px flex-1 bg-primary/40" />
+    </li>
+  );
+}
+
+function TimelineBody({ ticketId, state, catalog, off, onToggle, onRetry, onLoadOlder, skeletonRows, fresh }: TimelineBodyProps) {
   const panelId = useId();
   const now = new Date();
+  // Entries come newest first, so the first new one heads the new group
+  const firstFresh = state.status === 'ready' ? state.events.find((e) => fresh.has(e.id))?.id : undefined;
   return (
     <div className="flex flex-col gap-4">
       {catalog && catalog.length > 0 && (
@@ -183,14 +217,17 @@ function TimelineBody({ ticketId, state, catalog, off, onToggle, onRetry, onLoad
                   </h3>
                   <ol aria-labelledby={headingId} className="flex flex-col">
                     {day.events.map((event) => (
-                      <AuditEventItem
-                        key={event.id}
-                        event={event}
-                        showTicket={false}
-                        collapsible
-                        aside={isRecurringClose(event, state.isRepeatRepair) ? <RecurringIssueChip /> : undefined}
-                        extra={event.file ? <TimelineFileView ticketId={ticketId} file={event.file} /> : undefined}
-                      />
+                      <Fragment key={event.id}>
+                        {event.id === firstFresh && <NewSinceDivider />}
+                        <TimelineEntry
+                          stamp={state.flash[event.id]}
+                          event={event}
+                          showTicket={false}
+                          collapsible
+                          aside={isRecurringClose(event, state.isRepeatRepair) ? <RecurringIssueChip /> : undefined}
+                          extra={event.file ? <TimelineFileView ticketId={ticketId} file={event.file} /> : undefined}
+                        />
+                      </Fragment>
                     ))}
                   </ol>
                 </div>

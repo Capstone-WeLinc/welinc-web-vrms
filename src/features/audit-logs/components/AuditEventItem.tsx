@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { flashProps, type FlashPhase } from '../../../hooks/useFlashPhase';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { formatClockTime, formatDateTime, getInitials } from '../../../lib/utils/format';
 import type { AuditEvent } from '../../../types';
@@ -233,9 +234,11 @@ interface AuditEventItemProps {
   aside?: ReactNode;
   /** More detail under the changes, such as the file an attachment event names (spec 0036, AC-3). */
   extra?: ReactNode;
+  /** Spec 0037's landing flash on an entry a live reload added (spec 0036, AC-7). */
+  flash?: FlashPhase;
 }
 
-export function AuditEventItem({ event, showTicket = true, collapsible = false, aside, extra }: AuditEventItemProps) {
+export function AuditEventItem({ event, showTicket = true, collapsible = false, aside, extra, flash = null }: AuditEventItemProps) {
   const { icon: Icon, tone } = eventStyle(event.type);
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
@@ -244,7 +247,7 @@ export function AuditEventItem({ event, showTicket = true, collapsible = false, 
   const showDetail = !collapsible || expanded;
 
   return (
-    <li className="group/event relative flex gap-3 pb-6 last:pb-0">
+    <li {...flashProps(flash)} className={cn('group/event relative flex gap-3 pb-6 last:pb-0', flash && 'live-flash rounded-md')}>
       {/* The rail joining this event to the next one */}
       <span aria-hidden="true" className="absolute top-10 bottom-1 left-4 w-px -translate-x-1/2 bg-border group-last/event:hidden" />
       <span aria-hidden="true" className={cn('relative flex size-8 shrink-0 items-center justify-center rounded-full', tone)}>

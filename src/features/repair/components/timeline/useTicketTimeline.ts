@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useLiveRefresh } from '../../../../hooks/useLiveRefresh';
+import { isOwnRecent } from '../../../../lib/live/ownWrites';
 import { getTicketTimeline, type TimelineCategory, type TimelineEvent } from '../../../../lib/api/timelineApi';
-import { categoryFilter, loadTimelineCatalog } from './timeline';
+import { categoryFilter, loadTimelineCatalog, mergeFirstPage } from './timeline';
 
 export type TimelineState =
   | { status: 'idle' | 'loading' | 'error' }
@@ -10,6 +12,8 @@ export type TimelineState =
       nextCursor: string | null;
       more: 'idle' | 'loading' | 'error';
       isRepeatRepair: boolean;
+      /** AC-7: the landing flash per entry a live reload added, by a stamp that changes per reload. */
+      flash: Record<string, number>;
     };
 
 type Ready = Extract<TimelineState, { status: 'ready' }>;
@@ -35,6 +39,8 @@ export function useTimelineCatalog(): TimelineCategory[] | null {
  * Spec 0036: one ticket's timeline, `limit` newest first. With `paged` the cursor pages on;
  * otherwise only the first page shows. `off` holds the chips turned off; with every chip off
  * nothing loads (state `idle`). A failed Load older keeps the entries already shown (AC-15).
+ * AC-5: `lastSeenAt` is the seen time the visit's first load returned, kept for the whole visit.
+ * AC-7: a ticket signal reloads the first page and adds what is new on top (spec 0037 timing).
  */
 export function useTicketTimeline(
   ticketId: string,
@@ -48,6 +54,8 @@ export function useTicketTimeline(
   const picked = categories?.join(',') ?? '';
   const key = `${ticketId}:${limit}:${paged}:${load ? picked || '*' : '-'}:${attempt}`;
   const [result, setResult] = useState<{ key: string; state: TimelineState } | null>(null);
+  // AC-5: from the first load of this ticket only; later loads already include this visit's seen call
+  const [visit, setVisit] = useState<{ ticketId: string; lastSeenAt: string | null } | null>(null);
   const state: TimelineState = !load ? { status: 'idle' } : result?.key === key ? result.state : { status: 'loading' };
 
   useEffect(() => {
@@ -56,11 +64,12 @@ export function useTicketTimeline(
     const only = picked ? (picked.split(',') as TimelineCategory[]) : undefined;
     getTicketTimeline(ticketId, { limit, categories: only })
       .then((page) => {
-        if (!cancelled)
-          setResult({
-            key,
-            state: { status: 'ready', events: page.data, nextCursor: paged ? page.nextCursor : null, more: 'idle', isRepeatRepair: page.isRepeatRepair },
-          });
+        if (cancelled) return;
+        setVisit((v) => (v && v.ticketId === ticketId ? v : { ticketId, lastSeenAt: page.lastSeenAt }));
+        setResult({
+          key,
+          state: { status: 'ready', events: page.data, nextCursor: paged ? page.nextCursor : null, more: 'idle', isRepeatRepair: page.isRepeatRepair, flash: {} },
+        });
       })
       .catch(() => {
         if (!cancelled) setResult({ key, state: { status: 'error' } });
@@ -82,5 +91,21 @@ export function useTicketTimeline(
       .catch(() => update((current) => ({ ...current, more: 'error' })));
   };
 
-  return { state, retry: () => setAttempt((n) => n + 1), loadOlder };
+  useLiveRefresh(
+    () =>
+      getTicketTimeline(ticketId, { limit, categories }).then((page) => {
+        const stamp = Date.now();
+        // Spec 0037, AC-12: no flash for this person's own change
+        const own = isOwnRecent(ticketId);
+        update((current) => {
+          const { events, added } = mergeFirstPage(current.events, page.data, paged);
+          const flash = own ? current.flash : { ...current.flash, ...Object.fromEntries(added.map((id) => [id, stamp])) };
+          return { ...current, events, flash, isRepeatRepair: page.isRepeatRepair, nextCursor: paged ? current.nextCursor : null };
+        });
+      }),
+    { enabled: state.status === 'ready', mode: 'detail', ticketId },
+  );
+
+  const lastSeenAt = visit?.ticketId === ticketId ? visit.lastSeenAt : null;
+  return { state, lastSeenAt, retry: () => setAttempt((n) => n + 1), loadOlder };
 }

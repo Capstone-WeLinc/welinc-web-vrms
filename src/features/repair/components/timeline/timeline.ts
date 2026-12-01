@@ -57,3 +57,34 @@ export function loadTimelineCatalog(): Promise<TimelineCategory[]> {
     });
   return catalog;
 }
+
+/**
+ * AC-5: the entries someone else added after `lastSeenAt` (system entries with no actor count).
+ * Nothing on a first visit (no seen time).
+ */
+export function newSinceIds(
+  events: readonly Pick<TimelineEvent, 'id' | 'at' | 'actor'>[],
+  lastSeenAt: string | null,
+  myId: string | undefined,
+): Set<string> {
+  if (!lastSeenAt) return new Set();
+  const seen = Date.parse(lastSeenAt);
+  return new Set(events.filter((e) => Date.parse(e.at) > seen && (!e.actor?.id || e.actor.id !== myId)).map((e) => e.id));
+}
+
+/**
+ * AC-7: a live reload of the first page. Unpaged (the 5 newest) it simply replaces the list. Paged,
+ * the fresh page goes on top and the pages already loaded stay below it, without repeats.
+ * `added` holds the ids that were not shown before, for the landing flash.
+ */
+export function mergeFirstPage<T extends { id: string }>(
+  current: readonly T[],
+  firstPage: readonly T[],
+  paged: boolean,
+): { events: T[]; added: string[] } {
+  const shown = new Set(current.map((e) => e.id));
+  const added = firstPage.filter((e) => !shown.has(e.id)).map((e) => e.id);
+  if (!paged) return { events: [...firstPage], added };
+  const fresh = new Set(firstPage.map((e) => e.id));
+  return { events: [...firstPage, ...current.filter((e) => !fresh.has(e.id))], added };
+}
