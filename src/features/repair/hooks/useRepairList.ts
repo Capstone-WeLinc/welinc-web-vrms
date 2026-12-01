@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getRepairs, type RepairListParams } from '../../../lib/api/repairApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
+import { flashRows } from '../../../lib/live/flashRows';
+import { isOwnRecent } from '../../../lib/live/ownWrites';
 import type { RepairTicket } from '../../../types';
 
 type Loaded =
-  | { key: string; status: 'ready'; rows: RepairTicket[]; total: number; fetchedAt: number }
+  | { key: string; status: 'ready'; rows: RepairTicket[]; total: number; fetchedAt: number; flashIds?: ReadonlySet<string> }
   | { key: string; status: 'error'; message: string };
 
 /**
@@ -47,7 +49,11 @@ export function useRepairList(params: RepairListParams) {
           if (prev?.key !== key) return prev;
           // Unchanged rows keep the same state, so the table does not redraw every few seconds
           if (prev.status === 'ready' && prev.total === total && JSON.stringify(prev.rows) === JSON.stringify(data)) return prev;
-          return { key, status: 'ready', rows: data, total, fetchedAt: Date.now() };
+          // Spec 0037, AC-11 and AC-12: what a background refetch changed flashes, except this person's own edits
+          const flashIds = new Set(
+            [...flashRows(prev.status === 'ready' ? prev.rows : null, data, (row) => row.id)].filter((id) => !isOwnRecent(id)),
+          );
+          return { key, status: 'ready', rows: data, total, fetchedAt: Date.now(), flashIds };
         }),
       ),
     { enabled: state === 'ready', mode: 'list', anyTicket: true },
@@ -60,6 +66,8 @@ export function useRepairList(params: RepairListParams) {
     /** When the shown rows were fetched; due text and the overdue mark are measured against it (AC-11). */
     fetchedAt: current?.status === 'ready' ? current.fetchedAt : 0,
     errorMessage: current?.status === 'error' ? current.message : undefined,
+    /** Spec 0037, AC-11: ids of rows the last background refetch changed or added. */
+    flashIds: current?.status === 'ready' ? current.flashIds : undefined,
     retry: () => setAttempt((n) => n + 1),
   };
 }

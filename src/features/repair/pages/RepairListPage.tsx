@@ -277,6 +277,7 @@ export function RepairListPage() {
         <DataTable
           columns={listColumns(list.rows, list.fetchedAt, seesAll)}
           rows={list.rows}
+          flashIds={list.flashIds}
           getRowId={(row) => row.id}
           state={pastEnd ? 'loading' : list.state}
           label="Open repair tickets"

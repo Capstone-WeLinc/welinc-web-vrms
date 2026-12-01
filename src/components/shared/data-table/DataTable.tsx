@@ -12,6 +12,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useFlashPhase } from '@/hooks/useFlashPhase';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
@@ -95,7 +96,9 @@ function DesktopTable<T>({
   pagination,
   label,
   groupBy,
+  flashIds,
 }: DataTableProps<T>) {
+  const phase = useFlashPhase(flashIds?.size ? flashIds : null);
   const skeletonCount = Math.min(pagination?.pageSize ?? SKELETON_ROWS, 10);
   const columnCount = columns.length + (rowActions ? 1 : 0);
   const alignClass = (column: Column<T>) => (column.align === 'end' ? 'text-right tabular-nums' : 'text-left');
@@ -158,9 +161,11 @@ function DesktopTable<T>({
                 tabIndex={onRowClick ? 0 : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onKeyDown={onRowClick ? (e) => onRowKeyDown(e, row) : undefined}
+                data-flash={flashIds?.has(getRowId(row)) ? (phase ?? undefined) : undefined}
                 className={cn(
                   onRowClick &&
                     'cursor-pointer outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  flashIds?.has(getRowId(row)) && phase && 'live-flash',
                 )}
               >
                 {columns.map((column) => (
@@ -192,7 +197,9 @@ function MobileCards<T>({
   pagination,
   label,
   groupBy,
+  flashIds,
 }: DataTableProps<T>) {
+  const phase = useFlashPhase(flashIds?.size ? flashIds : null);
   const visible = columns.filter((column) => column.mobile !== 'hidden');
   const titleColumn =
     visible.find((column) => column.mobile === 'title') ?? visible.find((column) => (column.mobile ?? 'field') === 'field');
@@ -221,8 +228,10 @@ function MobileCards<T>({
   const renderCard = (row: T) => (
         <li
           key={getRowId(row)}
+          data-flash={flashIds?.has(getRowId(row)) ? (phase ?? undefined) : undefined}
           className={cn(
             'relative flex flex-col gap-3 rounded-2xl border border-transparent bg-card p-4 shadow-card',
+            flashIds?.has(getRowId(row)) && phase && 'live-flash',
             onRowClick && 'has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring active:bg-muted/50',
           )}
         >

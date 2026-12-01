@@ -1,3 +1,4 @@
+import { LiveFlash } from '@/components/shared/LiveFlash';
 import { StatCard } from '@/components/ui/stat-card';
 import { tileGridClass } from '../lib/tileGrid';
 
@@ -14,7 +15,9 @@ export function AttentionTiles({ tiles }: { tiles: AttentionTile[] }) {
   return (
     <div className={tileGridClass(tiles.length)}>
       {tiles.map((tile) => (
-        <StatCard key={tile.caption} caption={tile.caption} value={tile.value} href={tile.href} hot={tile.hot} />
+        <LiveFlash key={tile.caption} watch={tile.value} className="block rounded-2xl">
+          <StatCard caption={tile.caption} value={tile.value} href={tile.href} hot={tile.hot} />
+        </LiveFlash>
       ))}
     </div>
   );
