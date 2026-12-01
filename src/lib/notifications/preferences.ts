@@ -34,6 +34,7 @@ export function applyChange(view: NotificationPreferences, change: PreferenceCha
             ...t,
             bell: typeof change.bell === 'boolean' ? change.bell : t.bell,
             email: typeof change.email === 'boolean' ? change.email : t.email,
+            push: typeof change.push === 'boolean' ? { ...t.push, value: change.push } : t.push,
             customized: true,
           },
     ),
@@ -42,13 +43,27 @@ export function applyChange(view: NotificationPreferences, change: PreferenceCha
 
 /** "Reset to defaults": null for every type in the view clears its stored choice (AC-19). */
 export function resetChanges(types: NotificationPreference[]): PreferenceChange[] {
-  return types.map((t) => ({ type: t.type, bell: null, email: null }));
+  return types.map((t) => ({ type: t.type, bell: null, email: null, push: null }));
 }
 
 /** The defaults the view shows right after Reset, before the server answers. */
 export function applyReset(view: NotificationPreferences): NotificationPreferences {
   return {
     ...view,
-    types: view.types.map((t) => ({ ...t, bell: true, email: t.emailDefault, customized: false })),
+    types: view.types.map((t) => ({
+      ...t,
+      bell: true,
+      email: t.emailDefault,
+      push: { ...t.push, value: t.push.default },
+      customized: false,
+    })),
   };
+}
+
+/**
+ * VRMS spec 0035, AC-23a: the Push column shows once the person has a phone that takes pushes,
+ * and only while the server sends push (AC-23), like the phone hides its own Push switches.
+ */
+export function showPushColumn(view: Pick<NotificationPreferences, 'pushAvailable' | 'hasPushDevice'>): boolean {
+  return view.pushAvailable && view.hasPushDevice;
 }
