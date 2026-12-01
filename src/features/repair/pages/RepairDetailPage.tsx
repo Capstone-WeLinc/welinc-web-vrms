@@ -33,8 +33,16 @@ import { TransferBanner } from '../components/transfer/TransferBanner';
 import { OutsourceJobPanel } from '../components/outsource/OutsourceJobPanel';
 import { SendToShopDialog } from '../components/outsource/SendToShopDialog';
 import { CloseShopJobDialog } from '../components/outsource/CloseShopJobDialog';
-import { approveShopJob, closeShopJob, returnShopJob, sendToShop, type CloseShopJobBody, type SendToShopBody } from '../../../lib/api/outsourceApi';
-import { RETURN_REASON_MIN } from '../lib/outsource';
+import {
+  approveShopJob,
+  bringBackInHouse,
+  closeShopJob,
+  returnShopJob,
+  sendToShop,
+  type CloseShopJobBody,
+  type SendToShopBody,
+} from '../../../lib/api/outsourceApi';
+import { canBringBack, RETURN_REASON_MIN } from '../lib/outsource';
 import { useAuthStore } from '../../../store/authStore';
 import { TRANSFER_REJECT_MIN } from '../lib/transfer';
 import { OPEN_STATUSES } from '../../../lib/repairStatus';
@@ -50,7 +58,6 @@ import {
   editTicketDetails,
   resetDueDate,
   editTicketIssue,
-  pickOutsideShop,
   removeTicketIssue,
   saveIssueChecklist,
   overrideRepairStatus,
@@ -84,7 +91,6 @@ import { localToIso, type DueDateValues } from '../lib/dueDateEdit';
 import { StatusOverrideDialog } from '../components/StatusOverrideDialog';
 import { overrideToast, type StatusOverrideValues } from '../lib/statusOverride';
 import { IssueEditDialog, type IssueSave } from '../components/edit/IssueEditDialog';
-import { OutsideShopDialog } from '../components/edit/OutsideShopDialog';
 import { ChecklistEditDialog, type ChecklistSave } from '../components/edit/ChecklistEditDialog';
 import { canEditChecklist, STALE_CHECKLIST_MESSAGE } from '../lib/checklist';
 import { confirm } from '../../../components/shared/confirm/confirm';
@@ -140,8 +146,6 @@ export function RepairDetailPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<DialogKind>(null);
-  // Spec 0029, AC-36: the late outside shop pick
-  const [shopOpen, setShopOpen] = useState(false);
   // Spec 0029 (child 0003), AC-19: the expedite request being answered, and how
   const [expedite, setExpedite] = useState<{ request: ExpediteRequest; kind: 'accept' | 'decline' } | null>(null);
   // Spec 0034: the transfer request dialog open now, if any
@@ -151,7 +155,7 @@ export function RepairDetailPage() {
   // Spec 0038, 0003 AC-32: the Close shop job dialog
   const [shopClose, setShopClose] = useState(false);
   // Spec 0038, 0004 AC-42: the approve confirm or the return reason
-  const [shopDecision, setShopDecision] = useState<'return' | null>(null);
+  const [shopDecision, setShopDecision] = useState<'return' | 'bringBack' | null>(null);
   const viewerId = useAuthStore((state) => state.user?.id);
   // Spec 0038, AC-3: the shop job's money key sets the amount and closes jobs
   const setsShopAmount = useCan('ticket.outsource.costs');
@@ -535,22 +539,6 @@ export function RepairDetailPage() {
     }
   };
 
-  // Spec 0029, AC-36: the outside shop on a ticket outsourced before the picker
-  const saveShop = async (opened: RepairTicket, vmmsProviderId: string) => {
-    try {
-      const updated = await pickOutsideShop(ticket.id, { lastUpdatedAt: opened.updatedAt, vmmsProviderId });
-      setShopOpen(false);
-      replace(updated);
-      showToast(`Outside shop saved on ${rep}.`, 'success');
-    } catch (err) {
-      if (getApiErrorStatus(err) === 409) {
-        setShopOpen(false);
-        return handleStale();
-      }
-      throw err;
-    }
-  };
-
   // Spec 0019, AC-14 and AC-15: add or reword an issue, from the ticket as the dialog opened
   const saveIssue = async (opened: RepairTicket, issueId: string | undefined, save: IssueSave) => {
     try {
@@ -649,10 +637,7 @@ export function RepairDetailPage() {
       {/* Spec 0027, AC-9: "VRMS › Repair tickets › REP-…" */}
       <BreadcrumbTail label={rep} />
       <BackLink to={back.to} label={back.label} />
-      <TicketHeader ticket={ticket} onPickShop={ticket.can.edit ? () => setShopOpen(true) : undefined} />
-      {shopOpen && (
-        <OutsideShopDialog open onOpenChange={setShopOpen} repairNumber={ticket.repairNumber} onSave={(id) => saveShop(ticket, id)} />
-      )}
+      <TicketHeader ticket={ticket} />
       {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
       {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
       <ExpediteBanner
@@ -736,6 +721,19 @@ export function RepairDetailPage() {
           onSubmit={(reason) => decideShopJob(() => returnShopJob(ticket.id, reason.trim(), ticket.updatedAt), `${rep} is back with the closer.`)}
         />
       )}
+      {shopDecision === 'bringBack' && (
+        <TicketNoteDialog
+          open
+          onOpenChange={(open) => !open && setShopDecision(null)}
+          title={`Bring ${rep} back in house?`}
+          description="The shop job ends, the ticket goes back to Open with no shop, and its due date is worked out again."
+          fieldLabel="Why"
+          requiredMessage="Say why it comes back."
+          minLength={RETURN_REASON_MIN}
+          confirmLabel="Bring back"
+          onSubmit={(reason) => decideShopJob(() => bringBackInHouse(ticket.id, reason.trim(), ticket.updatedAt), `${rep} is back in house.`)}
+        />
+      )}
       {expedite?.kind === 'accept' && (
         <AcceptExpediteDialog
           open
@@ -784,6 +782,7 @@ export function RepairDetailPage() {
               onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
               onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
               onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
+              onBringBack={canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
             />
           );
           const notes = <NotesCard ticket={ticket} />;

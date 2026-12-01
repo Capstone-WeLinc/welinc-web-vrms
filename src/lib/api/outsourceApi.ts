@@ -96,3 +96,12 @@ export async function returnShopJob(ticketId: string, reason: string, lastUpdate
   );
   return response.data;
 }
+
+/** 0002 AC-29: the shop can't do it; the ticket goes back to Open with no shop. */
+export async function bringBackInHouse(ticketId: string, reason: string, lastUpdatedAt: string): Promise<{ ticket: RepairTicket }> {
+  const response = await api.post<{ ticket: RepairTicket }>(`/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/bring-back`, {
+    reason,
+    lastUpdatedAt,
+  });
+  return response.data;
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   approvalPreviewText,
   approvalRuleFor,
+  canBringBack,
   closeShopJobBody,
   closeShopJobSchema,
   freeMechanicsText,
@@ -153,5 +154,17 @@ describe('the approval panel texts (0004 AC-42)', () => {
     expect(overAuthorizedText(11500, 10000)).toBe('₱1,500.00 over the authorized amount (15%)');
     expect(overAuthorizedText(9000, 10000)).toBe('₱1,000.00 under the authorized amount');
     expect(overAuthorizedText(9000, null)).toBeNull();
+  });
+});
+
+describe('canBringBack (0002 AC-29, 0038 AC-7)', () => {
+  const t = (bringBack: boolean, state: string | null) =>
+    ({ can: { bringBack }, outsourceJob: state ? { state } : null }) as never;
+
+  it('offers it at the shop, or with no open job, never while it waits for approval', () => {
+    expect(canBringBack(t(true, 'AT_SHOP'))).toBe(true);
+    expect(canBringBack(t(true, null))).toBe(true);
+    expect(canBringBack(t(true, 'AWAITING_APPROVAL'))).toBe(false);
+    expect(canBringBack(t(false, 'AT_SHOP'))).toBe(false);
   });
 });

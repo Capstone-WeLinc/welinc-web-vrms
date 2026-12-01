@@ -302,8 +302,6 @@ export interface RepairTicket {
   followUpTicket?: TicketLink | null;
   /** Spec 0029, AC-36: the outside shop the truck went to, from VMMS's list, else null. */
   outsideShopName?: string | null;
-  /** Spec 0029, AC-36: Outsourced or Pending approval with no shop picked (from before the picker). */
-  needsOutsideShop?: boolean;
   issueDescription: string;
   status: RepairStatus;
   createdAt: string;

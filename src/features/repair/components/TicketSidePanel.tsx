@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store } from 'lucide-react';
+import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -43,6 +43,8 @@ interface StatusCardProps {
   onOverride?: () => void;
   /** Spec 0038, 0002 AC-15: "Send to outside shop…" in the ⋮ menu; omitted unless ticket.can.outsource. */
   onOutsource?: () => void;
+  /** Spec 0038, 0002 AC-29: "Bring back in house…" in the ⋮ menu. */
+  onBringBack?: () => void;
 }
 
 /**
@@ -56,12 +58,14 @@ function MoreActions({
   onCancel,
   onOverride,
   onOutsource,
+  onBringBack,
 }: {
   ticketId: string;
   cancel: TicketMove | null;
   onCancel: () => void;
   onOverride?: () => void;
   onOutsource?: () => void;
+  onBringBack?: () => void;
 }) {
   const { showToast } = useToast();
   const copyLink = () => {
@@ -80,7 +84,13 @@ function MoreActions({
         <Copy aria-hidden="true" />
         Copy ticket link
       </DropdownMenuItem>
-      {(onOutsource || onOverride || cancel) && <DropdownMenuSeparator />}
+      {(onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {onBringBack && (
+        <DropdownMenuItem onSelect={onBringBack}>
+          <Warehouse aria-hidden="true" />
+          Bring back in house…
+        </DropdownMenuItem>
+      )}
       {onOutsource && (
         <DropdownMenuItem onSelect={onOutsource}>
           <Store aria-hidden="true" />
@@ -137,7 +147,7 @@ function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketA
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource, onBringBack }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -198,7 +208,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
           </StatusRow>
         )}
       </dl>
-      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} />
+      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
     </div>
   );
 

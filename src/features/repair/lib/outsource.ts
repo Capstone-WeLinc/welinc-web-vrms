@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CloseShopJobBody, SendToShopBody } from '../../../lib/api/outsourceApi';
 import { formatPesoExact } from '../../../lib/utils/format';
-import type { ApprovalRule, OutsourceApprovalPolicy } from '../../../types';
+import type { ApprovalRule, OutsourceApprovalPolicy, RepairTicket } from '../../../types';
 import { localToIso } from './dueDateEdit';
 
 // Spec 0038, 0002 AC-15: the Send to outside shop dialog's rules. The server checks the same
@@ -198,3 +198,8 @@ export const APPROVAL_RULE_TEXT: Record<ApprovalRule, string> = {
 };
 
 export const RETURN_REASON_MIN = 5;
+
+/** 0002 AC-29 and 0038 AC-7: Bring back in house while the truck is at the shop, or with no open job (old data). */
+export function canBringBack(ticket: Pick<RepairTicket, 'can' | 'outsourceJob'>): boolean {
+  return !!ticket.can.bringBack && (!ticket.outsourceJob || ticket.outsourceJob.state === 'AT_SHOP');
+}
