@@ -58,6 +58,17 @@ export function CloseFields({ control, opening, canRetire }: CloseFieldsProps) {
           render={({ field, controlProps }) => <Textarea {...field} {...controlProps} value={field.value ?? ''} rows={3} />}
         />
       )}
+      {canRetire && outcome === 'BEYOND_REPAIR' && (
+        <FormField
+          control={control}
+          name="close.cost"
+          label="Estimated repair cost (₱)"
+          description="Optional. What fixing it would cost, so VMMS can weigh it against retiring the truck."
+          render={({ field, controlProps }) => (
+            <Input {...field} {...controlProps} value={field.value ?? ''} inputMode="decimal" autoComplete="off" className="tabular-nums" />
+          )}
+        />
+      )}
     </>
   );
 }

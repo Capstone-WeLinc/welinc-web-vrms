@@ -260,6 +260,8 @@ export interface TicketLink {
 export interface TicketRetirement {
   status: 'WAITING' | 'APPROVED' | 'DECLINED';
   reason: string;
+  /** Optional, pesos: what fixing the truck would cost. */
+  estimatedRepairCost: number | null;
   decisionReason: string | null;
   decidedAt: string | null;
 }

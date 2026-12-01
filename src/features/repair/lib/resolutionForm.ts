@@ -21,6 +21,8 @@ export type CloseRow = {
   odometer: string;
   outcome: 'REPAIRED' | 'BEYOND_REPAIR';
   reason: string;
+  /** Optional, pesos; text in the form. */
+  cost: string;
 };
 
 export type NoteFormValues = { note: string; resolutions: ResolutionRow[]; close?: CloseRow };
@@ -124,6 +126,12 @@ export function closeRow(opening: number) {
         .refine((v) => Number(v) <= ODOMETER_MAX, 'That reading is too large.'),
       outcome: z.enum(['REPAIRED', 'BEYOND_REPAIR']),
       reason: z.string(),
+      // The server's limits: 0 to 99,999,999.99, at most 2 decimals
+      cost: z
+        .string()
+        .trim()
+        .refine((v) => v === '' || /^\d+(\.\d{1,2})?$/.test(v.replace(/,/g, '')), 'Enter an amount in pesos, like 385000.')
+        .refine((v) => v === '' || Number(v.replace(/,/g, '')) <= 99_999_999.99, 'That amount is too large.'),
     })
     .superRefine((row, ctx) => {
       const reason = row.reason.trim();
@@ -135,7 +143,7 @@ export function closeRow(opening: number) {
 
 /** The close's starting values: the opening reading, repaired. */
 export function closeDefaults(opening: number): CloseRow {
-  return { odometer: String(opening), outcome: 'REPAIRED', reason: '' };
+  return { odometer: String(opening), outcome: 'REPAIRED', reason: '', cost: '' };
 }
 
 /** The close's part of the status body. */
@@ -145,6 +153,7 @@ export function toCloseExtras(close: CloseRow) {
     ...(close.outcome === 'BEYOND_REPAIR' && {
       closeOutcome: 'BEYOND_REPAIR' as const,
       beyondRepairReason: close.reason.trim(),
+      ...(close.cost.trim() && { estimatedRepairCost: Number(close.cost.trim().replace(/,/g, '')) }),
     }),
   };
 }

@@ -104,6 +104,8 @@ export async function updateRepairStatus(
     /** AC-28: beyond repair asks VMMS to retire the truck, with the reason. */
     closeOutcome?: 'REPAIRED' | 'BEYOND_REPAIR';
     beyondRepairReason?: string;
+    /** Optional with beyond repair, pesos, sent to VMMS. */
+    estimatedRepairCost?: number;
   },
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/status`, {

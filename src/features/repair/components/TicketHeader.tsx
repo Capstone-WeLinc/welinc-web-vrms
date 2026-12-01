@@ -5,6 +5,7 @@ import { Callout } from '../../../components/shared/Callout';
 import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/FromVmmsChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
 import type { RepairTicket } from '../../../types';
+import { formatPeso } from '../../../lib/utils/format';
 import { issueDisplayText, stripSystem } from '../lib/issueRow';
 
 /**
@@ -80,18 +81,20 @@ function TicketLinkText({ link }: { link: { id: string; repairNumber: string } }
 /** Spec 0029 (child 0005), AC-28: what VMMS made of the beyond repair close. */
 function RetirementCallout({ ticket }: { ticket: RepairTicket }) {
   const retirement = ticket.retirement!;
+  const costNote =
+    retirement.estimatedRepairCost !== null ? ` Estimated repair cost ${formatPeso(retirement.estimatedRepairCost)}.` : '';
   if (retirement.status === 'WAITING') {
     return (
       <Callout tone="info" title="Waiting on VMMS to retire the truck" className="mt-2">
-        Closed as beyond repair: “{retirement.reason}”. The truck stays Under repair in VMMS, and VRMS takes no new ticket for it until
-        VMMS answers.
+        Closed as beyond repair: “{retirement.reason}”.{costNote} The truck stays Under repair in VMMS, and VRMS takes no new ticket for
+        it until VMMS answers.
       </Callout>
     );
   }
   if (retirement.status === 'APPROVED') {
     return (
       <Callout tone="info" title="VMMS retired the truck" className="mt-2">
-        Closed as beyond repair: “{retirement.reason}”.
+        Closed as beyond repair: “{retirement.reason}”.{costNote}
       </Callout>
     );
   }
