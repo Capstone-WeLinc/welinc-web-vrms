@@ -168,3 +168,33 @@ export function closeShopJobBody(values: CloseShopJobValues, receiptIds: string[
     lastUpdatedAt,
   };
 }
+
+// ── Approval (0004 AC-42) ───────────────────────────────────────────────────
+
+/** "4 days at the shop, 3 promised": whole days, at least 1 once any time passed. */
+export function shopDaysText(job: { sentAt: string; expectedAt: string; returnedAt: string | null }): string | null {
+  if (!job.returnedAt) return null;
+  const days = (from: string, to: string) => Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
+  const took = days(job.sentAt, job.returnedAt);
+  const promised = days(job.sentAt, job.expectedAt);
+  return `${took === 1 ? '1 day' : `${took} days`} at the shop, ${promised} promised`;
+}
+
+/** "₱1,500.00 over the authorized amount (15%)", or null without an amount or a cost. */
+export function overAuthorizedText(finalCost: number | null, authorizedAmount: number | null): string | null {
+  if (finalCost == null || authorizedAmount == null || authorizedAmount <= 0) return null;
+  const diff = Math.round((finalCost - authorizedAmount) * 100) / 100;
+  const pct = Math.round((Math.abs(diff) / authorizedAmount) * 100);
+  if (diff === 0) return 'Exactly the authorized amount';
+  return diff > 0
+    ? `${formatPesoExact(diff)} over the authorized amount (${pct}%)`
+    : `${formatPesoExact(-diff)} under the authorized amount`;
+}
+
+export const APPROVAL_RULE_TEXT: Record<ApprovalRule, string> = {
+  THRESHOLD: 'The cost reached the approval amount.',
+  OVER_AUTHORIZED: 'The cost went over the authorized amount by more than allowed.',
+  BOTH: 'The cost reached the approval amount and went over the authorized amount.',
+};
+
+export const RETURN_REASON_MIN = 5;

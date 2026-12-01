@@ -78,3 +78,21 @@ export async function closeShopJob(
   );
   return response.data;
 }
+
+/** 0004 AC-43: approve the shop cost; the ticket closes. Never the closer (403). */
+export async function approveShopJob(ticketId: string, lastUpdatedAt: string): Promise<{ ticket: RepairTicket; job: OutsourceJob }> {
+  const response = await api.post<{ ticket: RepairTicket; job: OutsourceJob }>(
+    `/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/approve`,
+    { lastUpdatedAt },
+  );
+  return response.data;
+}
+
+/** 0004 AC-45: return the close to the closer with a reason; the ticket goes back to Outsourced. */
+export async function returnShopJob(ticketId: string, reason: string, lastUpdatedAt: string): Promise<{ ticket: RepairTicket; job: OutsourceJob }> {
+  const response = await api.post<{ ticket: RepairTicket; job: OutsourceJob }>(
+    `/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/return`,
+    { reason, lastUpdatedAt },
+  );
+  return response.data;
+}

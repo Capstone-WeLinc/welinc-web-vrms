@@ -8,7 +8,7 @@ import { retryJobOrder } from '../../../../lib/api/outsourceApi';
 import { formatDateTime, formatPesoExact } from '../../../../lib/utils/format';
 import type { OutsourceJob } from '../../../../types';
 import { useTicketFiles } from '../../hooks/ticketFiles';
-import { lateText } from '../../lib/outsource';
+import { APPROVAL_RULE_TEXT, lateText, overAuthorizedText, shopDaysText } from '../../lib/outsource';
 
 interface OutsourceJobPanelProps {
   ticketId: string;
@@ -19,6 +19,11 @@ interface OutsourceJobPanelProps {
   onJobOrderStored: () => void;
   /** 0003 AC-32: Close shop job; omitted unless the caller may close it now. */
   onClose?: () => void;
+  /** 0004 AC-42: Approve and Return; omitted unless the caller may decide (never the closer for Approve). */
+  onApprove?: () => void;
+  onReturn?: () => void;
+  /** 0004 AC-44: the viewer recorded this close. */
+  viewerClosed?: boolean;
 }
 
 /** 0002 AC-26: the stored job order's download, or Retry when the send couldn't store it. */
@@ -79,7 +84,7 @@ function JobReceipts({ jobId }: { jobId: string }) {
 }
 
 /** Spec 0038, 0002 AC-22: the open shop job, while the truck is at the shop or awaiting approval. */
-export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClose }: OutsourceJobPanelProps) {
+export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClose, onApprove, onReturn, viewerClosed = false }: OutsourceJobPanelProps) {
   const late = lateText(job, now);
   const submitted = job.state === 'AWAITING_APPROVAL';
   return (
@@ -93,7 +98,18 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClos
         ) : undefined
       }
     >
-      {submitted && <p className="-mt-2 text-body text-muted-foreground">Waiting for approval.</p>}
+      {submitted && (
+        <div className="-mt-2 flex flex-col gap-1">
+          <p className="text-body text-muted-foreground">
+            Waiting for approval.{job.approvalRule && job.moneyVisible ? ` ${APPROVAL_RULE_TEXT[job.approvalRule]}` : ''}
+          </p>
+          {viewerClosed && job.noOtherApprover && (
+            <p className="text-body text-warning">
+              No one else can approve this yet. Ask an Admin to give the approval permission to someone, or use a status override.
+            </p>
+          )}
+        </div>
+      )}
       {job.returnedCount > 0 && job.lastReturnReason && job.state === 'AT_SHOP' && (
         <p className="-mt-2 text-body break-words text-warning">Returned for changes: {job.lastReturnReason}</p>
       )}
@@ -123,7 +139,15 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClos
             {job.closedByName && <span className="block text-caption text-muted-foreground">closed by {job.closedByName}</span>}
           </DetailItem>
         )}
-        {submitted && job.moneyVisible && job.finalCost != null && <DetailItem label="Final cost">{formatPesoExact(job.finalCost)}</DetailItem>}
+        {submitted && job.moneyVisible && job.finalCost != null && (
+          <DetailItem label="Final cost">
+            <span className="block">{formatPesoExact(job.finalCost)}</span>
+            {overAuthorizedText(job.finalCost, job.authorizedAmount) && (
+              <span className="block text-caption text-muted-foreground">{overAuthorizedText(job.finalCost, job.authorizedAmount)}</span>
+            )}
+          </DetailItem>
+        )}
+        {submitted && shopDaysText(job) && <DetailItem label="Time at the shop">{shopDaysText(job)}</DetailItem>}
         {submitted && job.moneyVisible && <JobReceipts jobId={job.id} />}
         {submitted && job.inspectionNote && (
           <DetailItem label="Inspection note" className="sm:col-span-2">
@@ -134,6 +158,20 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClos
           <span className="block whitespace-pre-line">{job.workRequested}</span>
         </DetailItem>
       </dl>
+      {(onApprove || onReturn) && (
+        <div className="flex flex-wrap gap-2">
+          {onApprove && (
+            <Button size="sm" className="min-h-11 md:min-h-0" onClick={onApprove}>
+              Approve
+            </Button>
+          )}
+          {onReturn && (
+            <Button size="sm" variant="outline" className="min-h-11 md:min-h-0" onClick={onReturn}>
+              Return
+            </Button>
+          )}
+        </div>
+      )}
     </DetailSection>
   );
 }

@@ -6,6 +6,8 @@ import {
   closeShopJobSchema,
   freeMechanicsText,
   lateText,
+  overAuthorizedText,
+  shopDaysText,
   sendToShopBody,
   sendToShopSchema,
   type SendToShopValues,
@@ -137,5 +139,19 @@ describe('closeShopJobSchema (0003 AC-32, AC-40)', () => {
   it('sends the receipts, the cost as a number and a trimmed note', () => {
     const body = closeShopJobBody({ finalCost: '8,000.50', returnedAt: local(-HOUR), inspectionNote: ' ok ' }, ['r1'], 'v2');
     expect(body).toMatchObject({ receiptIds: ['r1'], finalCost: 8000.5, inspectionNote: 'ok', lastUpdatedAt: 'v2' });
+  });
+});
+
+describe('the approval panel texts (0004 AC-42)', () => {
+  it('compares days at the shop with days promised', () => {
+    const sentAt = '2026-12-01T00:00:00Z';
+    expect(shopDaysText({ sentAt, expectedAt: '2026-12-04T00:00:00Z', returnedAt: '2026-12-05T00:00:00Z' })).toBe('4 days at the shop, 3 promised');
+    expect(shopDaysText({ sentAt, expectedAt: '2026-12-04T00:00:00Z', returnedAt: null })).toBeNull();
+  });
+
+  it('says how far the cost is from the authorized amount', () => {
+    expect(overAuthorizedText(11500, 10000)).toBe('₱1,500.00 over the authorized amount (15%)');
+    expect(overAuthorizedText(9000, 10000)).toBe('₱1,000.00 under the authorized amount');
+    expect(overAuthorizedText(9000, null)).toBeNull();
   });
 });

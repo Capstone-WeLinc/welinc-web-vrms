@@ -33,7 +33,9 @@ import { TransferBanner } from '../components/transfer/TransferBanner';
 import { OutsourceJobPanel } from '../components/outsource/OutsourceJobPanel';
 import { SendToShopDialog } from '../components/outsource/SendToShopDialog';
 import { CloseShopJobDialog } from '../components/outsource/CloseShopJobDialog';
-import { closeShopJob, sendToShop, type CloseShopJobBody, type SendToShopBody } from '../../../lib/api/outsourceApi';
+import { approveShopJob, closeShopJob, returnShopJob, sendToShop, type CloseShopJobBody, type SendToShopBody } from '../../../lib/api/outsourceApi';
+import { RETURN_REASON_MIN } from '../lib/outsource';
+import { useAuthStore } from '../../../store/authStore';
 import { TRANSFER_REJECT_MIN } from '../lib/transfer';
 import { OPEN_STATUSES } from '../../../lib/repairStatus';
 import { DetailSection } from '../../../components/shared/DetailSection';
@@ -148,6 +150,9 @@ export function RepairDetailPage() {
   const [shopSend, setShopSend] = useState(false);
   // Spec 0038, 0003 AC-32: the Close shop job dialog
   const [shopClose, setShopClose] = useState(false);
+  // Spec 0038, 0004 AC-42: the approve confirm or the return reason
+  const [shopDecision, setShopDecision] = useState<'return' | null>(null);
+  const viewerId = useAuthStore((state) => state.user?.id);
   // Spec 0038, AC-3: the shop job's money key sets the amount and closes jobs
   const setsShopAmount = useCan('ticket.outsource.costs');
   const closesShopJobs = setsShopAmount;
@@ -155,7 +160,7 @@ export function RepairDetailPage() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
-    paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose,
+    paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose || shopDecision !== null,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
     onGone: (code) => {
       showToast(
@@ -349,6 +354,39 @@ export function RepairDetailPage() {
       }
       throw err;
     }
+  };
+
+  /** Spec 0038, 0004 AC-43, AC-45 and AC-48: approve or return. A decision someone made first closes the dialog and reloads. */
+  const decideShopJob = async (send: () => Promise<{ ticket: RepairTicket }>, done: string) => {
+    try {
+      const { ticket: updated } = await send();
+      setShopDecision(null);
+      replace(updated);
+      showToast(done, 'success');
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409) {
+        setShopDecision(null);
+        showToast(getConflictCode(err) === 'ALREADY_DECIDED' ? 'Someone already decided this.' : STALE_TICKET_MESSAGE, 'warning');
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
+
+  /** Spec 0038, 0004 AC-43: a plain confirm; nothing to type. */
+  const approveShop = async (opened: RepairTicket) => {
+    const job = opened.outsourceJob;
+    if (!job) return;
+    const yes = await confirm({
+      title: `Approve the ${job.shopName} cost?`,
+      description: 'The ticket closes and the shop cost joins its total. You are recorded as the approver.',
+      confirmText: 'Approve',
+    });
+    if (!yes) return;
+    await decideShopJob(() => approveShopJob(opened.id, opened.updatedAt), `${rep} is approved and closed.`).catch((err: unknown) =>
+      showToast(getApiErrorMessage(err, 'That didn’t approve. Try again.'), 'error'),
+    );
   };
 
   /** AC-19: a move the server no longer allows closes the dialog, says why and reloads. */
@@ -685,6 +723,19 @@ export function RepairDetailPage() {
           onSubmit={sendTicketToShop}
         />
       )}
+      {shopDecision === 'return' && ticket.outsourceJob && (
+        <TicketNoteDialog
+          open
+          onOpenChange={(open) => !open && setShopDecision(null)}
+          title="Return the shop job?"
+          description={`${ticket.outsourceJob.closedByName ?? 'The closer'} sees your reason and submits the close again.`}
+          fieldLabel="What to fix"
+          requiredMessage="Say what to fix."
+          minLength={RETURN_REASON_MIN}
+          confirmLabel="Return"
+          onSubmit={(reason) => decideShopJob(() => returnShopJob(ticket.id, reason.trim(), ticket.updatedAt), `${rep} is back with the closer.`)}
+        />
+      )}
       {expedite?.kind === 'accept' && (
         <AcceptExpediteDialog
           open
@@ -810,6 +861,13 @@ export function RepairDetailPage() {
                           ? () => setShopClose(true)
                           : undefined
                       }
+                      viewerClosed={!!viewerId && ticket.outsourceJob.closedByUserId === viewerId}
+                      onApprove={
+                        !readOnly && ticket.outsourceJob.canApprove && ticket.outsourceJob.closedByUserId !== viewerId
+                          ? () => void approveShop(ticket)
+                          : undefined
+                      }
+                      onReturn={!readOnly && ticket.outsourceJob.canApprove ? () => setShopDecision('return') : undefined}
                     />
                   )}
                   {/* Inside the files provider: the dialog uploads and lists the job's receipts */}

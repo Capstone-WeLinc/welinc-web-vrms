@@ -374,6 +374,8 @@ export interface RepairTicket {
   canRequestTransfer?: boolean;
   /** Spec 0034, AC-4: the "Transfer requested" marker on list and dashboard rows. */
   transferPending?: boolean;
+  /** Spec 0038, 0004 AC-47: Pending approval rows only: who closed the shop job. */
+  outsourceClosedByUserId?: string | null;
   /** Spec 0037, AC-15: only on the repair list: someone else changed it since this person last opened it. */
   changedSinceSeen?: boolean;
   /** Spec 0038, 0002 AC-22: the open outside shop job (single ticket responses only). */
@@ -415,6 +417,10 @@ export interface OutsourceJob {
   finalCost: number | null;
   /** 0003 AC-34: the approval settings for the close preview; with the money only. */
   approvalPolicy: OutsourceApprovalPolicy | null;
+  /** 0004 AC-42: the caller holds the approval key and the job waits (the server still refuses the closer). */
+  canApprove: boolean;
+  /** 0004 AC-44: nobody but the closer can approve it. */
+  noOtherApprover: boolean;
   returnedAt: string | null;
   inspectionNote: string | null;
   closedByUserId: string | null;
