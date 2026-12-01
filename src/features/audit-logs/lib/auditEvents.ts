@@ -129,6 +129,11 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   EXPEDITE_REQUESTED: { icon: FastForward, tone: 'bg-highlight/25 text-highlight-foreground' },
   EXPEDITE_ACCEPTED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
   EXPEDITE_DECLINED: { icon: CircleX, tone: 'bg-muted text-muted-strong' },
+  // Spec 0034, AC-12: transfer requests
+  TRANSFER_REQUESTED: { icon: ArrowLeftRight, tone: 'bg-highlight/25 text-highlight-foreground' },
+  TRANSFER_APPROVED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
+  TRANSFER_DECLINED: { icon: CircleX, tone: 'bg-muted text-muted-strong' },
+  TRANSFER_CANCELLED: { icon: Undo2, tone: 'bg-muted text-muted-strong' },
 };
 
 export function eventStyle(type: string): EventStyle {
@@ -188,6 +193,11 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   EXPEDITE_REQUESTED: { verb: 'asked to speed up', passive: ['Speeding up ', ' was requested'] },
   EXPEDITE_ACCEPTED: { verb: 'accepted a BMS expedite request on', passive: ['A BMS expedite request on ', ' was accepted'] },
   EXPEDITE_DECLINED: { verb: 'declined a BMS expedite request on', passive: ['A BMS expedite request on ', ' was declined'] },
+  // Spec 0034, AC-12
+  TRANSFER_REQUESTED: { verb: 'asked to hand off', passive: ['A handoff of ', ' was requested'] },
+  TRANSFER_APPROVED: { verb: 'approved a handoff on', passive: ['A handoff on ', ' was approved'] },
+  TRANSFER_DECLINED: { verb: 'rejected a handoff on', passive: ['A handoff on ', ' was rejected'] },
+  TRANSFER_CANCELLED: { verb: 'closed a handoff request on', passive: ['A handoff request on ', ' was closed'] },
 };
 
 /**

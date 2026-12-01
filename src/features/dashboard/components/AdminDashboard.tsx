@@ -9,6 +9,8 @@ import { useAuthStore } from '../../../store/authStore';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useReferrals } from '../../repair/hooks/useReferrals';
 import { useExpediteRequests } from '../../repair/hooks/useExpediteRequests';
+import { useTransferRequests } from '../../repair/hooks/useTransferRequests';
+import { TransferRequestsList } from './TransferRequestsList';
 import { ExpediteRequestsList } from './ExpediteRequestsList';
 import {
   attentionDueLabel,
@@ -38,14 +40,18 @@ export function AdminDashboard() {
   const { waitingCount } = useReferrals('WAITING', canRespond);
   // Spec 0029 (child 0003), AC-18: BMS expedite requests waiting for an answer
   const expedites = useExpediteRequests(canRespond);
+  // Spec 0034, AC-13: handoff requests waiting for a decision
+  const transfers = useTransferRequests(useCan('ticket.assign'));
   // The tile links to the list below by its anchor; the router doesn't scroll to one on its own
   const { hash } = useLocation();
   const expeditesShown = expedites.items.length > 0;
+  const transfersShown = transfers.items.length > 0;
   useEffect(() => {
-    if (hash === '#expedite-requests' && expeditesShown) {
-      document.getElementById('expedite-requests')?.scrollIntoView({ block: 'start' });
+    const id = hash.slice(1);
+    if ((id === 'expedite-requests' && expeditesShown) || (id === 'transfer-requests' && transfersShown)) {
+      document.getElementById(id)?.scrollIntoView({ block: 'start' });
     }
-  }, [hash, expeditesShown]);
+  }, [hash, expeditesShown, transfersShown]);
   const { active, history, fetchedAt, state, errorMessage, refreshFailed, truncated, retry } = useDashboardData({
     includeHistory: true,
   });
@@ -67,6 +73,9 @@ export function AdminDashboard() {
       ...(expedites.waitingCount
         ? [{ caption: 'Expedite requests', value: expedites.waitingCount, href: '#expedite-requests', hot: true }]
         : []),
+      ...(transfers.waitingCount
+        ? [{ caption: 'Transfer requests', value: transfers.waitingCount, href: '#transfer-requests', hot: true }]
+        : []),
       // Spec 0029, AC-35: rare, so the card shows only while there is one
       ...(removed > 0 ? [{ caption: 'Trucks removed in VMMS', value: removed, href: '/repairs?removed=1' }] : []),
     ];
@@ -76,7 +85,7 @@ export function AdminDashboard() {
       attention: attentionList(active, fetchedAt, ATTENTION_LIMIT),
       pipeline: pipelineCounts(active, history, fetchedAt),
     };
-  }, [active, history, fetchedAt, canVerify, canRespond, waitingCount, expedites.waitingCount]);
+  }, [active, history, fetchedAt, canVerify, canRespond, waitingCount, expedites.waitingCount, transfers.waitingCount]);
 
   return (
     <div>
@@ -108,6 +117,10 @@ export function AdminDashboard() {
 
           {expedites.items.length > 0 && (
             <ExpediteRequestsList items={expedites.items} total={expedites.waitingCount ?? 0} now={fetchedAt} />
+          )}
+
+          {transfers.items.length > 0 && (
+            <TransferRequestsList items={transfers.items} total={transfers.waitingCount ?? 0} now={fetchedAt} />
           )}
 
           <section aria-labelledby="needs-attention-heading" className="flex flex-col gap-3">

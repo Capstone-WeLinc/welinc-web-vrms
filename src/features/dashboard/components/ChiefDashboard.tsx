@@ -11,6 +11,8 @@ import { dueLabel } from '../../../lib/utils/due';
 import type { RepairTicket } from '../../../types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useMechanicRoster } from '../hooks/useMechanicRoster';
+import { useTransferRequests } from '../../repair/hooks/useTransferRequests';
+import { TransferRequestsList } from './TransferRequestsList';
 import { useReleasedTickets } from '../hooks/useReleasedTickets';
 import { mechanicWorkList, signOffNames, timeInStatus, verificationQueue, waitTone } from '../lib/attention';
 import { buildTeam, type TeamSummary } from '../lib/team';
@@ -129,6 +131,8 @@ export function ChiefDashboard() {
   });
   const roster = useMechanicRoster(seesTeam);
   const released = useReleasedTickets(seesTeam);
+  // Spec 0034, AC-13: handoff requests waiting for a Chief
+  const transfers = useTransferRequests(useCan('ticket.assign'));
 
   const derived = useMemo(() => {
     const queue = verificationQueue(active);
@@ -180,6 +184,10 @@ export function ChiefDashboard() {
       {state === 'ready' && (
         <>
           {truncated && <TruncationNote rows={active.length} />}
+
+          {transfers.items.length > 0 && (
+            <TransferRequestsList items={transfers.items} total={transfers.waitingCount ?? 0} now={fetchedAt} />
+          )}
 
           <section
             aria-label="At a glance"

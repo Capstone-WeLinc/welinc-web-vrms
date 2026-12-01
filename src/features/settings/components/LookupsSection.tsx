@@ -21,6 +21,13 @@ export function LookupsSection() {
         noun="corporation"
         deactivateNote="It leaves the new ticket form. Tickets that already have it keep the name."
       />
+      {/* Spec 0034, AC-2: the reasons a mechanic picks when asking to hand off a ticket */}
+      <LookupListPanel
+        list="transfer_reason"
+        title="Transfer reasons"
+        noun="transfer reason"
+        deactivateNote="It leaves the request dialog. Requests that already have it keep it."
+      />
     </div>
   );
 }
