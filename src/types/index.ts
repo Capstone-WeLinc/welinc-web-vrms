@@ -369,6 +369,8 @@ export interface RepairTicket {
   canRequestTransfer?: boolean;
   /** Spec 0034, AC-4: the "Transfer requested" marker on list and dashboard rows. */
   transferPending?: boolean;
+  /** Spec 0037, AC-15: only on the repair list: someone else changed it since this person last opened it. */
+  changedSinceSeen?: boolean;
 }
 
 export interface CreateRepairPayload {

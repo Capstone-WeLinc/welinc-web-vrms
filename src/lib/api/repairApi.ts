@@ -26,9 +26,16 @@ export interface RepairListParams {
   truckRemoved?: boolean;
   /** Spec 0027, AC-4: a sidebar preset; the server applies the same rule its count uses. */
   view?: RepairView;
+  /** Spec 0037, AC-15: adds `changedSinceSeen` to each row; only the repair list page asks. */
+  withChanged?: boolean;
   /** Neither page nor limit returns every matching row. */
   page?: number;
   limit?: number;
+}
+
+/** Spec 0037, AC-14: this person has seen the ticket up to `upTo` (the newest timeline entry loaded). */
+export async function markTicketSeen(id: string, upTo: string): Promise<void> {
+  await api.put(`/vrms/repairs/${encodeURIComponent(id)}/seen`, { upTo }, { quiet: true });
 }
 
 export async function getRepairs(
@@ -36,7 +43,7 @@ export async function getRepairs(
   options: { quiet?: boolean } = {},
 ): Promise<{ data: RepairTicket[], total: number }> {
   const response = await api.get<{ data: RepairTicket[], total: number } | RepairTicket[]>('/vrms/repairs', {
-    params: { ...params, search: params.search || undefined, overdue: params.overdue || undefined, truckRemoved: params.truckRemoved || undefined },
+    params: { ...params, search: params.search || undefined, overdue: params.overdue || undefined, truckRemoved: params.truckRemoved || undefined, withChanged: params.withChanged || undefined },
     quiet: options.quiet,
   });
   if (Array.isArray(response.data)) {

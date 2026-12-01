@@ -10,6 +10,7 @@ import { lastPage, type Column, type RowAction } from '../../../components/share
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { MechanicProblemBadge } from '../../../components/shared/MechanicProblemBadge';
 import { FromVmmsChip } from '../../../components/shared/FromVmmsChip';
+import { ChangedDot } from '../../../components/shared/ChangedDot';
 import { BadgePill } from '../../../components/shared/BadgePill';
 import { TruckRemovedChip } from '../../../components/shared/TruckRemovedChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
@@ -60,7 +61,11 @@ function TruckCell({ ticket }: { ticket: RepairTicket }) {
         <PlateChip plate={ticket.vehiclePlate} />
         {ticket.vehicleModel && <span className="text-body font-normal text-foreground">{ticket.vehicleModel}</span>}
       </span>
-      <span translate="no" className="text-caption font-normal whitespace-nowrap text-muted-foreground tabular-nums">{ticket.repairNumber}</span>
+      <span className="flex items-center gap-1.5">
+        <span translate="no" className="text-caption font-normal whitespace-nowrap text-muted-foreground tabular-nums">{ticket.repairNumber}</span>
+        {/* Spec 0037, AC-16 */}
+        {ticket.changedSinceSeen && <ChangedDot />}
+      </span>
       {/* Spec 0029, AC-12 */}
       {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
         <span>
@@ -155,7 +160,7 @@ export function RepairListPage() {
   // Spec 0027, AC-4: a preset this viewer's sidebar doesn't offer (an old link) reads as none.
   const preset = urlFilters.view && viewAllowed(urlFilters.view, { seesAll, inRoster }) ? urlFilters.view : null;
   const filters = preset === urlFilters.view ? urlFilters : { ...urlFilters, view: null };
-  const list = useRepairList(repairListParams(filters, page));
+  const list = useRepairList({ ...repairListParams(filters, page), withChanged: true });
   const [garages, setGarages] = useState<GarageOption[]>([]);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 

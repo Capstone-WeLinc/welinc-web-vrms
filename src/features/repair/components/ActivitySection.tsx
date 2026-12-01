@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AuditEventItem } from '../../audit-logs/components/AuditEventItem';
 import { eventText } from '../../audit-logs/lib/auditEvents';
+import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { useMarkSeen } from '../../../hooks/useMarkSeen';
 import { getAuditEvents } from '../../../lib/api/auditApi';
 import { dayKey, formatClockTime, formatDayHeading } from '../../../lib/utils/format';
 import type { AuditEvent } from '../../../types';
@@ -33,8 +35,8 @@ const RECENT = 5;
 /**
  * The ticket's audit events (spec 0004, AC-23) as a folded card (spec 0024, AC-15): closed it shows the
  * newest entry on one line; open it shows the 5 newest, fetched on page load either way.
- * Show all loads the first 50 in their place, then pages on by cursor. The 3 second refresh never
- * reloads it: it loads per ticket only.
+ * Show all loads the first 50 in their place, then pages on by cursor. The 3 second poll never
+ * reloads it; the live refresh (spec 0037) re-reads the newest five only.
  */
 export function ActivitySection({ ticketId }: { ticketId: string }) {
   const [all, setAll] = useState(false);
@@ -60,6 +62,19 @@ export function ActivitySection({ ticketId }: { ticketId: string }) {
     };
   }, [ticketId, all, attempt, key]);
 
+  // Spec 0037, AC-5: the first page follows live changes; a paged Show all view stays as loaded
+  useLiveRefresh(
+    () =>
+      getAuditEvents({ ticketId, limit: RECENT }).then((page) =>
+        setResult((r) =>
+          r && r.key === key && r.activity.status === 'ready' && r.activity.events[0]?.id !== page.data[0]?.id
+            ? { key, activity: { status: 'ready', events: page.data, nextCursor: null, more: 'idle' } }
+            : r,
+        ),
+      ),
+    { enabled: activity.status === 'ready' && !all, mode: 'detail', ticketId },
+  );
+
   /** Today's paging, once Show all has loaded the first page. */
   const loadOlder = () => {
     if (activity.status !== 'ready' || !activity.nextCursor || activity.more === 'loading') return;
@@ -79,6 +94,8 @@ export function ActivitySection({ ticketId }: { ticketId: string }) {
   const panelId = `activity-${ticketId}`;
   const empty = activity.status === 'ready' && activity.events.length === 0;
   const newest = activity.status === 'ready' ? activity.events[0] : undefined;
+  // Spec 0037, AC-14: opening the ticket marks it seen up to its newest entry
+  useMarkSeen(ticketId, newest?.at);
 
   // AC-15: the closed line carries the newest entry as plain text (it sits inside the fold button)
   let summary;
