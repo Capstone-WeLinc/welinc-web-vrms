@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { freeMechanicsText, lateText, sendToShopBody, sendToShopSchema, type SendToShopValues } from './outsource';
+import { toLocalInput } from './expedite';
+
+// Spec 0038, 0002 AC-15 and AC-22: the send dialog's rules and the panel's texts.
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const now = Date.parse('2026-12-03T02:00:00.000Z');
+const local = (offsetMs: number) => toLocalInput(new Date(now + offsetMs).toISOString());
+
+const valid: SendToShopValues = {
+  vmmsProviderId: 'shop-1',
+  reasonId: 'reason-1',
+  reasonNote: '',
+  workRequested: 'Issue 1: Gearbox grinds in third',
+  sentAt: local(0),
+  expectedAt: local(3 * DAY),
+  authorizedAmount: '',
+};
+
+const problems = (values: Partial<SendToShopValues>) => {
+  const result = sendToShopSchema(now).safeParse({ ...valid, ...values });
+  return result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
+};
+
+describe('sendToShopSchema', () => {
+  it('accepts a complete send', () => {
+    expect(problems({})).toEqual({});
+  });
+
+  it('needs a shop, a reason and 10 characters of work', () => {
+    expect(Object.keys(problems({ vmmsProviderId: '', reasonId: '', workRequested: 'Fix it' })).sort()).toEqual([
+      'reasonId',
+      'vmmsProviderId',
+      'workRequested',
+    ]);
+  });
+
+  it('refuses a send date in the future or over 7 days back', () => {
+    expect(problems({ sentAt: local(HOUR) }).sentAt).toMatch(/future/);
+    expect(problems({ sentAt: local(-8 * DAY), expectedAt: local(DAY) }).sentAt).toMatch(/7 days back/);
+  });
+
+  it('needs the return after the send and at most 90 days out', () => {
+    expect(problems({ expectedAt: local(-HOUR) }).expectedAt).toMatch(/after the send/);
+    expect(problems({ expectedAt: local(91 * DAY) }).expectedAt).toMatch(/90 days/);
+    expect(problems({ expectedAt: '' }).expectedAt).toBeDefined();
+  });
+
+  it('takes an amount above 0, at most 10,000,000, with two decimals', () => {
+    expect(problems({ authorizedAmount: '20,000.50' })).toEqual({});
+    expect(problems({ authorizedAmount: '0' }).authorizedAmount).toBeDefined();
+    expect(problems({ authorizedAmount: '10000001' }).authorizedAmount).toBeDefined();
+    expect(problems({ authorizedAmount: '12.345' }).authorizedAmount).toMatch(/two decimals/);
+  });
+});
+
+describe('sendToShopBody', () => {
+  it('leaves blank optional fields out and sends the amount as a number', () => {
+    const body = sendToShopBody({ ...valid, reasonNote: '  ', authorizedAmount: '20,000' }, 'v1');
+    expect(body.reasonNote).toBeUndefined();
+    expect(body.authorizedAmount).toBe(20000);
+    expect(body.lastUpdatedAt).toBe('v1');
+    expect(body.expectedAt).toBe(new Date(now + 3 * DAY).toISOString());
+  });
+});
+
+describe('lateText', () => {
+  const job = (expectedOffset: number, state = 'AT_SHOP') => ({ state, expectedAt: new Date(now + expectedOffset).toISOString() });
+
+  it('says nothing before the return date or once the truck is back', () => {
+    expect(lateText(job(DAY), now)).toBeNull();
+    expect(lateText(job(-3 * DAY, 'AWAITING_APPROVAL'), now)).toBeNull();
+  });
+
+  it('counts whole days late', () => {
+    expect(lateText(job(-HOUR), now)).toBe('Late today');
+    expect(lateText(job(-DAY - HOUR), now)).toBe('1 day late');
+    expect(lateText(job(-3 * DAY), now)).toBe('3 days late');
+  });
+});
+
+describe('freeMechanicsText', () => {
+  it('reads plainly for 0, 1 and many', () => {
+    expect(freeMechanicsText(0)).toBe('No in house mechanic is free right now.');
+    expect(freeMechanicsText(1)).toBe('1 in house mechanic is free right now.');
+    expect(freeMechanicsText(4)).toBe('4 in house mechanics are free right now.');
+  });
+});

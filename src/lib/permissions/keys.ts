@@ -20,6 +20,10 @@ export type PermissionKey =
   | 'ticket.due_date.edit'
   | 'ticket.unlock'
   | 'ticket.status.override'
+  // Spec 0038, AC-2: outside shop jobs (send and bring back, the job's money, approval)
+  | 'ticket.outsource'
+  | 'ticket.outsource.costs'
+  | 'ticket.outsource.approve'
   | 'ticket.checklist.edit'
   | 'ticket.files.add'
   | 'ticket.documents.add'

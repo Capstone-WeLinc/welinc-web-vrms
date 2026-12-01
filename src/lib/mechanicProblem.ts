@@ -4,7 +4,10 @@ import type { RepairStatus, RepairTicket } from '../types';
  * Spec 0019, AC-13: the statuses where a ticket can sit with no mechanic after a mechanics edit.
  * Open has none by design, and Assigned always has one (M1 and M2).
  */
-export const NO_MECHANIC_STATUSES: RepairStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'FOR_VERIFICATION', 'OUTSOURCED', 'PENDING_APPROVAL'];
+export const NO_MECHANIC_STATUSES: RepairStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'FOR_VERIFICATION'];
+
+/** Spec 0038, 0002 AC-18 and AC-21: at a shop, its mechanics are released on purpose. */
+const AT_SHOP_STATUSES: RepairStatus[] = ['OUTSOURCED', 'PENDING_APPROVAL'];
 
 type Staffing = Pick<RepairTicket, 'hasInactiveMechanic' | 'needsMechanic' | 'status' | 'mechanicCount'>;
 
@@ -20,6 +23,6 @@ export function hasNoMechanic(ticket: Pick<RepairTicket, 'status' | 'mechanicCou
 export function mechanicProblem(ticket: Staffing) {
   if (ticket.hasInactiveMechanic) return 'Inactive mechanic';
   if (hasNoMechanic(ticket)) return 'No mechanic';
-  if (ticket.needsMechanic) return 'Needs a mechanic';
+  if (ticket.needsMechanic && !AT_SHOP_STATUSES.includes(ticket.status)) return 'Needs a mechanic';
   return null;
 }

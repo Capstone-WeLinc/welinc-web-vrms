@@ -30,6 +30,7 @@ const SOURCE_TEXT = {
   PRIORITY: 'Set from the priority.',
   ISSUE_TYPE: 'Set from how long its issues usually take.',
   MANUAL: 'Set by hand.',
+  OUTSOURCE: 'The shop’s return date.',
 } as const;
 
 /**

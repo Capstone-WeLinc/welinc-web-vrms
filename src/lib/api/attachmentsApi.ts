@@ -3,7 +3,8 @@ import api from './axios';
 // Spec 0017: ticket attachments. Files open only through the signed links the list returns.
 
 /** VEHICLE_PHOTO shows as Before and PROOF as After (spec 0018). */
-export type AttachmentKind = 'VEHICLE_PHOTO' | 'PROOF' | 'RECEIPT' | 'OTHER_DOCUMENT';
+/** JOB_ORDER is the server made job order PDF of an outside shop job (spec 0038); never uploaded. */
+export type AttachmentKind = 'VEHICLE_PHOTO' | 'PROOF' | 'RECEIPT' | 'OTHER_DOCUMENT' | 'JOB_ORDER';
 
 /** What an upload sends: PHOTO lets the server pick Before or After from when work started (spec 0018, AC-1). */
 export type UploadKind = 'PHOTO' | 'RECEIPT' | 'OTHER_DOCUMENT';

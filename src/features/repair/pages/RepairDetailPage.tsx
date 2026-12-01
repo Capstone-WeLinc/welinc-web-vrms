@@ -30,6 +30,9 @@ import {
 import { ApproveTransferDialog } from '../components/transfer/ApproveTransferDialog';
 import { RequestTransferDialog } from '../components/transfer/RequestTransferDialog';
 import { TransferBanner } from '../components/transfer/TransferBanner';
+import { OutsourceJobPanel } from '../components/outsource/OutsourceJobPanel';
+import { SendToShopDialog } from '../components/outsource/SendToShopDialog';
+import { sendToShop, type SendToShopBody } from '../../../lib/api/outsourceApi';
 import { TRANSFER_REJECT_MIN } from '../lib/transfer';
 import { OPEN_STATUSES } from '../../../lib/repairStatus';
 import { DetailSection } from '../../../components/shared/DetailSection';
@@ -140,11 +143,14 @@ export function RepairDetailPage() {
   const [expedite, setExpedite] = useState<{ request: ExpediteRequest; kind: 'accept' | 'decline' } | null>(null);
   // Spec 0034: the transfer request dialog open now, if any
   const [transfer, setTransfer] = useState<'request' | 'approve' | 'reject' | null>(null);
+  // Spec 0038, 0002 AC-15: the Send to outside shop dialog
+  const [shopSend, setShopSend] = useState(false);
+  const setsShopAmount = useCan('ticket.outsource.costs');
   // Spec 0024, AC-18: from 1024px the sidebar sits on the right; below, one column in the phone order
   const wide = useMediaQuery('(min-width: 1024px)');
   const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
-    paused: dialog !== null || expedite !== null || transfer !== null,
+    paused: dialog !== null || expedite !== null || transfer !== null || shopSend,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
     onGone: (code) => {
       showToast(
@@ -293,6 +299,33 @@ export function RepairDetailPage() {
     decideTransfer(() => withdrawTransfer(id), 'Transfer request withdrawn.').catch((err: unknown) =>
       showToast(getApiErrorMessage(err, 'That didn’t withdraw. Try again.'), 'error'),
     );
+
+  /**
+   * Spec 0038, 0002 AC-16 and AC-31: send to the shop. A stale ticket, an open job or a status that
+   * no longer allows a send closes the dialog and reloads; a shop gone from VMMS's list or VMMS
+   * being down stays in the dialog with the server's words.
+   */
+  const sendTicketToShop = async (body: SendToShopBody) => {
+    try {
+      const { job, ticket: updated } = await sendToShop(ticket.id, body);
+      setShopSend(false);
+      replace(updated);
+      showToast(
+        job.jobOrderId ? `${rep} is at ${job.shopName}. Job order ${job.jobOrderNumber} is ready.` : `${rep} is at ${job.shopName}. The job order isn’t ready yet.`,
+        job.jobOrderId ? 'success' : 'warning',
+      );
+    } catch (err) {
+      const code = getConflictCode(err);
+      if (code === 'SHOP_NOT_LISTED') throw err;
+      if (getApiErrorStatus(err) === 409 || getApiErrorStatus(err) === 422) {
+        setShopSend(false);
+        showToast(code === 'JOB_OPEN' || getApiErrorStatus(err) === 422 ? getApiErrorMessage(err, STALE_TICKET_MESSAGE) : STALE_TICKET_MESSAGE, 'warning');
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
 
   /** AC-19: a move the server no longer allows closes the dialog, says why and reloads. */
   const handleRefused = (err: unknown) => {
@@ -617,6 +650,17 @@ export function RepairDetailPage() {
           }}
         />
       )}
+      {shopSend && (
+        <SendToShopDialog
+          open
+          onOpenChange={setShopSend}
+          ticketId={ticket.id}
+          repairNumber={rep}
+          lastUpdatedAt={ticket.updatedAt}
+          canSetAmount={setsShopAmount}
+          onSubmit={sendTicketToShop}
+        />
+      )}
       {expedite?.kind === 'accept' && (
         <AcceptExpediteDialog
           open
@@ -664,6 +708,7 @@ export function RepairDetailPage() {
               onPhotosBlocked={goToPhotos}
               onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
               onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
+              onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
             />
           );
           const notes = <NotesCard ticket={ticket} />;
@@ -729,6 +774,10 @@ export function RepairDetailPage() {
                 <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-1">
                   {!wide && flash([ticket.status, ticket.priority, ticket.dueAt], status('line'))}
                   {!wide && flash([ticket.remarks, ticket.issueDescription], notes)}
+                  {/* Spec 0038, 0002 AC-22: the open shop job, above the work */}
+                  {ticket.outsourceJob && (
+                    <OutsourceJobPanel ticketId={ticket.id} job={ticket.outsourceJob} now={loadedAt} onJobOrderStored={() => void reload()} />
+                  )}
                   {flash(ticket.issues, (
                   <IssuesSection
                     ticket={ticket}

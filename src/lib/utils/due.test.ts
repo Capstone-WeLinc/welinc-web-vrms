@@ -132,3 +132,17 @@ describe('dueValue (spec 0024, AC-17; spec 0030, AC-12)', () => {
     expect(value('OPEN', null)).toBeNull();
   });
 });
+
+describe('Pending approval (spec 0038, 0002 AC-21)', () => {
+  const pending = { status: 'PENDING_APPROVAL' as const, dueAt: at(-2 * DAY), dueSoonAt: at(-3 * DAY) };
+
+  it('is never overdue or due soon: the truck is back and waits on an approval', () => {
+    expect(isOverdue(pending, now)).toBe(false);
+    expect(isDueSoon(pending, now)).toBe(false);
+    expect(dueValue(pending, now)).toMatchObject({ note: null, overdue: false, dueSoon: false });
+  });
+
+  it('still counts an Outsourced ticket past its return date as overdue', () => {
+    expect(isOverdue({ ...pending, status: 'OUTSOURCED' }, now)).toBe(true);
+  });
+});

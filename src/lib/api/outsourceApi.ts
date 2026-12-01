@@ -1,0 +1,60 @@
+import api from './axios';
+import type { OutsourceJob, RepairTicket } from '../../types';
+import type { LookupOption } from './vrmsConfigApi';
+
+// Spec 0038: outside shop jobs. Sending and bringing back need ticket.outsource; the job's money
+// needs ticket.outsource.costs (0038 AC-3). Every write answers the ticket detail.
+
+export interface OutsourceShop {
+  id: string;
+  name: string;
+  contactPerson: string | null;
+  phone: string | null;
+  address: string | null;
+}
+
+/** 0002 AC-15: what the Send to outside shop dialog needs, read when it opens. */
+export interface OutsourceContext {
+  shops: OutsourceShop[];
+  /** True when VMMS didn't answer and the list is a kept copy: a send would answer 503. */
+  stale: boolean;
+  reasons: LookupOption[];
+  freeMechanics: number;
+  workRequestedDraft: string;
+  nextJobOrderNumber: string;
+}
+
+export async function getOutsourceContext(ticketId: string): Promise<OutsourceContext> {
+  const response = await api.get<OutsourceContext>(`/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/context`, { quiet: true });
+  return response.data;
+}
+
+export interface SendToShopBody {
+  vmmsProviderId: string;
+  reasonId: string;
+  reasonNote?: string;
+  workRequested: string;
+  sentAt: string;
+  expectedAt: string;
+  authorizedAmount?: number;
+  lastUpdatedAt: string;
+}
+
+/** 0002 AC-16: send the ticket to the shop. */
+export async function sendToShop(ticketId: string, body: SendToShopBody): Promise<{ job: OutsourceJob; ticket: RepairTicket }> {
+  const response = await api.post<{ job: OutsourceJob; ticket: RepairTicket }>(
+    `/vrms/repairs/${encodeURIComponent(ticketId)}/outsource`,
+    body,
+  );
+  return response.data;
+}
+
+/** 0002 AC-26: store the job order when the send couldn't; answers the stored file when one exists. */
+export async function retryJobOrder(ticketId: string): Promise<{ attachment: { id: string; fileName: string } }> {
+  const response = await api.post<{ attachment: { id: string; fileName: string } }>(
+    `/vrms/repairs/${encodeURIComponent(ticketId)}/outsource/job-order`,
+    undefined,
+    { quiet: true },
+  );
+  return response.data;
+}
