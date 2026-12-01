@@ -18,6 +18,7 @@ import type { RepairHistoryRow } from '../../../types';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { HistoryFilters } from '../components/HistoryFilters';
 import { HistorySummary } from '../components/HistorySummary';
+import { TruckHistoryLink } from '../components/truck-history/TruckHistoryLink';
 import { useRepairHistory } from '../hooks/useRepairHistory';
 import {
   DEFAULT_HISTORY_FILTERS,
@@ -60,14 +61,20 @@ function OutcomeCell({ row }: { row: RepairHistoryRow }) {
   );
 }
 
-function historyColumns(showCosts: boolean): Column<RepairHistoryRow>[] {
+function historyColumns(showCosts: boolean, plateOpensHistory: boolean): Column<RepairHistoryRow>[] {
   const columns: Column<RepairHistoryRow>[] = [
     { id: 'repair', header: 'Repair #', mobile: 'title', cell: (row) => <RepairNumberCell row={row} /> },
     {
       id: 'vehicle',
       header: 'Vehicle',
       mobile: 'subtitle',
-      cell: (row) => <span className="whitespace-nowrap">{row.vehiclePlate}</span>,
+      // Spec 0036, AC-8 and AC-12: the plate opens the truck history, for ticket.view_all only
+      cell: (row) =>
+        plateOpensHistory ? (
+          <TruckHistoryLink vehicleId={row.vehicleId} plate={row.vehiclePlate} />
+        ) : (
+          <span className="whitespace-nowrap">{row.vehiclePlate}</span>
+        ),
     },
     { id: 'outcome', header: 'Outcome', mobile: 'badge', cell: (row) => <OutcomeCell row={row} /> },
     {
@@ -133,6 +140,7 @@ function ClosedByNote({ row }: { row: RepairHistoryRow }) {
 
 export function HistoryPage() {
   const seesCosts = useCan('ticket.costs.view');
+  const readsAll = useCan('ticket.view_all');
   // A finished ticket's only edits are unlock and then costs, so Edit shows with unlock
   const canReopen = useCan('ticket.unlock');
   const navigate = useNavigate();
@@ -192,7 +200,7 @@ export function HistoryPage() {
         <div className="flex flex-col gap-4">
           <HistorySummary summary={history.state === 'ready' ? history.summary : null} showSpend={seesCosts} />
           <DataTable
-            columns={historyColumns(seesCosts)}
+            columns={historyColumns(seesCosts, readsAll)}
             rows={history.rows}
             getRowId={(row) => row.id}
             state={history.state}

@@ -1,5 +1,5 @@
 import type { DriverOption, GarageOption, LookupOption, MechanicOption, VehicleOption, VehicleSummary } from '../../../lib/api/vrmsConfigApi';
-import type { ManagedVehicle, VehicleChange, VehicleChangesPage } from '../../../lib/api/vehiclesApi';
+import type { ManagedVehicle, VehicleChange } from '../../../lib/api/vehiclesApi';
 import type { DataMode } from './dataMode';
 
 // Development only (break-ui, spec 0016): the new repair form, its pickers and the two new
@@ -88,7 +88,7 @@ function changeAt(i: number, mode: DataMode): VehicleChange {
 }
 
 /** `/vrms/vehicles/:id/changes`: 20 a page, the cursor is the offset (the real one is opaque). */
-function vehicleChanges(mode: DataMode, params: Record<string, unknown>): VehicleChangesPage {
+function vehicleChanges(mode: DataMode, params: Record<string, unknown>): { items: VehicleChange[]; nextCursor: string | null } {
   const total = mode === 'empty' ? 0 : mode === 'one' ? 1 : mode === 'huge' ? 400 : 45;
   const start = typeof params.cursor === 'string' ? Number(params.cursor) || 0 : 0;
   const end = Math.min(start + 20, total);

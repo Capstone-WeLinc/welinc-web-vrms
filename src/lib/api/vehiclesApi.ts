@@ -42,16 +42,3 @@ export interface VehicleChange {
   ticket: { id: string; repairNumber: string } | null;
 }
 
-export interface VehicleChangesPage {
-  items: VehicleChange[];
-  nextCursor: string | null;
-}
-
-/** Newest first, 20 a page; pass the previous page's nextCursor for the next one. */
-export async function getVehicleChanges(id: string, cursor?: string): Promise<VehicleChangesPage> {
-  const response = await api.get<VehicleChangesPage>(`/vrms/vehicles/${id}/changes`, {
-    params: cursor ? { cursor } : undefined,
-    quiet: true,
-  });
-  return response.data;
-}

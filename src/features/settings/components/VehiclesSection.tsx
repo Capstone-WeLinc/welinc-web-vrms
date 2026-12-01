@@ -11,7 +11,7 @@ import { statusLabel } from '../../../components/shared/statusLabels';
 import { getManagedVehicles, type ManagedVehicle } from '../../../lib/api/vehiclesApi';
 import { formatDateTime, formatRelativeTime } from '../../../lib/utils/format';
 import { useLoad } from '../../knowledge-base/hooks/useLoad';
-import { VehicleHistoryDialog } from './VehicleHistoryDialog';
+import { TruckHistoryDialog } from '../../repair/components/truck-history/TruckHistoryDialog';
 import { chipCounts, filterVehicles, lastSynced, makeAndModel, readStatusChip, STATUS_CHIPS, type StatusChip } from '../lib/vehicleStatus';
 
 const PAGE_SIZE = 25;
@@ -162,9 +162,12 @@ export function VehiclesSection() {
         }}
       />
       {history && (
-        <VehicleHistoryDialog
+        // Spec 0036, AC-8 and AC-10: the truck history, starting on Everything
+        <TruckHistoryDialog
           key={history.key}
-          vehicle={history.vehicle}
+          vehicleId={history.vehicle.id}
+          plate={history.vehicle.plateNumber}
+          initialView="all"
           open={historyOpen}
           onOpenChange={setHistoryOpen}
           finalFocusRef={menuTrigger}
