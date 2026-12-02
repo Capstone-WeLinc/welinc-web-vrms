@@ -11,6 +11,9 @@ import { useReferrals } from '../../repair/hooks/useReferrals';
 import { useExpediteRequests } from '../../repair/hooks/useExpediteRequests';
 import { useTransferRequests } from '../../repair/hooks/useTransferRequests';
 import { TransferRequestsList } from './TransferRequestsList';
+import { WaitingApprovalList } from './WaitingApprovalList';
+import { atOutsideShops, waitingForApproval } from '../lib/approvals';
+import { AtOutsideShopsCard } from './AtOutsideShopsCard';
 import { ExpediteRequestsList } from './ExpediteRequestsList';
 import {
   attentionDueLabel,
@@ -42,6 +45,12 @@ export function AdminDashboard() {
   const expedites = useExpediteRequests(canRespond);
   // Spec 0034, AC-13: handoff requests waiting for a decision
   const transfers = useTransferRequests(useCan('ticket.assign'));
+  // Spec 0038, 0004 AC-47: outside shop costs this person may approve
+  const approves = useCan('ticket.outsource.approve');
+  // Spec 0038, 0001 AC-13: the outside shops card needs the shop key and every ticket
+  const holdsShopKey = useCan('ticket.outsource');
+  const holdsViewAll = useCan('ticket.view_all');
+  const seesShops = holdsShopKey && holdsViewAll;
   // The tile links to the list below by its anchor; the router doesn't scroll to one on its own
   const { hash } = useLocation();
   const expeditesShown = expedites.items.length > 0;
@@ -121,6 +130,14 @@ export function AdminDashboard() {
 
           {transfers.items.length > 0 && (
             <TransferRequestsList items={transfers.items} total={transfers.waitingCount ?? 0} now={fetchedAt} />
+          )}
+
+          {seesShops && atOutsideShops(active, fetchedAt).count > 0 && (
+            <AtOutsideShopsCard {...atOutsideShops(active, fetchedAt)} />
+          )}
+
+          {approves && waitingForApproval(active, user?.id).length > 0 && (
+            <WaitingApprovalList tickets={waitingForApproval(active, user?.id)} now={fetchedAt} />
           )}
 
           <section aria-labelledby="needs-attention-heading" className="flex flex-col gap-3">

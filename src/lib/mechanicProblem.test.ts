@@ -26,3 +26,9 @@ describe('mechanicProblem', () => {
     expect(mechanicProblem(ticket({ status: 'IN_PROGRESS', mechanicCount: 1 }))).toBeNull();
   });
 });
+
+describe('at an outside shop (spec 0038, 0002 AC-21)', () => {
+  it.each(['OUTSOURCED', 'PENDING_APPROVAL'] as const)('never flags %s for having no mechanic', (status) => {
+    expect(mechanicProblem(ticket({ status, mechanicCount: 0, needsMechanic: true }))).toBeNull();
+  });
+});

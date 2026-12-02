@@ -101,7 +101,8 @@ export type RepairStatus =
   | 'CANCELLED';
 /** VMMS's values, copied by the fleet sync (spec 0029, AC-4). */
 export type VehicleStatus = 'AVAILABLE' | 'UNDER_REPAIR' | 'UNDER_MAINTENANCE';
-export type DueAtSource = 'PRIORITY' | 'ISSUE_TYPE' | 'MANUAL';
+/** Spec 0038, 0002 AC-20: OUTSOURCE is the shop's return date. */
+export type DueAtSource = 'PRIORITY' | 'ISSUE_TYPE' | 'MANUAL' | 'OUTSOURCE';
 export type AccountType = 'ONLINE' | 'CORPORATE';
 export type PriorityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -198,6 +199,10 @@ export interface TicketCan {
   editChecklist: boolean;
   /** Change the due date by hand or put it back to automatic (ticket.due_date.edit, spec 0030, AC-8); open tickets only. */
   editDueDate: boolean;
+  /** Send it to an outside shop (ticket.outsource, a sendable status; spec 0038, 0002 AC-15). */
+  outsource?: boolean;
+  /** Bring it back in house (ticket.outsource, status Outsourced; spec 0038, 0002 AC-29). */
+  bringBack?: boolean;
 }
 
 /** One status move the server lets this caller make now (spec 0014, AC-13). */
@@ -297,8 +302,6 @@ export interface RepairTicket {
   followUpTicket?: TicketLink | null;
   /** Spec 0029, AC-36: the outside shop the truck went to, from VMMS's list, else null. */
   outsideShopName?: string | null;
-  /** Spec 0029, AC-36: Outsourced or Pending approval with no shop picked (from before the picker). */
-  needsOutsideShop?: boolean;
   issueDescription: string;
   status: RepairStatus;
   createdAt: string;
@@ -369,8 +372,65 @@ export interface RepairTicket {
   canRequestTransfer?: boolean;
   /** Spec 0034, AC-4: the "Transfer requested" marker on list and dashboard rows. */
   transferPending?: boolean;
+  /** Spec 0038, 0004 AC-47: Pending approval rows only: who closed the shop job. */
+  outsourceClosedByUserId?: string | null;
   /** Spec 0037, AC-15: only on the repair list: someone else changed it since this person last opened it. */
   changedSinceSeen?: boolean;
+  /** Spec 0038, 0002 AC-22: the open outside shop job (single ticket responses only). */
+  outsourceJob?: OutsourceJob | null;
+  /** Spec 0038: how many trips to a shop this ticket has had, open or ended. */
+  outsourceJobCount?: number;
+}
+
+/** Spec 0038, 0004 AC-41: outsource.approvalThreshold (PHP) and outsource.overAuthorizedPercent. */
+export interface OutsourceApprovalPolicy {
+  threshold: number;
+  overAuthorizedPercent: number;
+}
+
+export type ApprovalRule = 'THRESHOLD' | 'OVER_AUTHORIZED' | 'BOTH';
+
+export type OutsourceJobState = 'AT_SHOP' | 'AWAITING_APPROVAL' | 'CLOSED' | 'PULLED_BACK' | 'CANCELLED';
+
+/** Spec 0038: one trip to an outside shop. Money is null unless `moneyVisible` (AC-3). */
+export interface OutsourceJob {
+  id: string;
+  /** The stored job order PDF (an attachment), or null while it isn't ready (0002 AC-26). */
+  jobOrderId: string | null;
+  jobOrderNumber: string;
+  sequence: number;
+  state: OutsourceJobState;
+  vmmsProviderId: string;
+  shopName: string;
+  reasonName: string;
+  reasonNote: string | null;
+  freeMechanicsAtSend: number;
+  workRequested: string;
+  sentAt: string;
+  expectedAt: string;
+  sentByUserId: string;
+  sentByName: string;
+  moneyVisible: boolean;
+  authorizedAmount: number | null;
+  finalCost: number | null;
+  /** 0003 AC-34: the approval settings for the close preview; with the money only. */
+  approvalPolicy: OutsourceApprovalPolicy | null;
+  /** 0004 AC-42: the caller holds the approval key and the job waits (the server still refuses the closer). */
+  canApprove: boolean;
+  /** 0004 AC-44: nobody but the closer can approve it. */
+  noOtherApprover: boolean;
+  returnedAt: string | null;
+  inspectionNote: string | null;
+  closedByUserId: string | null;
+  closedByName: string | null;
+  closeSubmittedAt: string | null;
+  approvalRule: ApprovalRule | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  returnedCount: number;
+  lastReturnReason: string | null;
+  endedAt: string | null;
+  endReason: string | null;
 }
 
 export interface CreateRepairPayload {

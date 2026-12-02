@@ -98,9 +98,13 @@ export function primaryTarget(actions: TicketActions) {
   return actions.primary?.kind === 'move' ? actions.primary.move.to : null;
 }
 
-/** Matches the server: costs open at For verification, and on a closed ticket only while unlocked. */
+/**
+ * Matches the server: costs open at For verification, at an outside shop (spec 0038, AC-6b, for
+ * in house work done before the send), and on a closed ticket only while unlocked.
+ */
 export function canEditCosts(ticket: RepairTicket) {
-  return ticket.can.editCosts && (ticket.status === 'FOR_VERIFICATION' || (isClosed(ticket) && !!ticket.isUnlocked));
+  const open = ticket.status === 'FOR_VERIFICATION' || ticket.status === 'OUTSOURCED' || ticket.status === 'PENDING_APPROVAL';
+  return ticket.can.editCosts && (open || (isClosed(ticket) && !!ticket.isUnlocked));
 }
 
 /** Steps and known fixes: the caller's own ticket, or any with administer (spec 0011, AC-12). */

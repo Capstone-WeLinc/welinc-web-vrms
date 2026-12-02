@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle } from 'lucide-react';
+import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -41,6 +41,10 @@ interface StatusCardProps {
   onChangeDue?: () => void;
   /** Spec 0033, AC-1: "Change status…" in the ⋮ menu; omitted without ticket.status.override. */
   onOverride?: () => void;
+  /** Spec 0038, 0002 AC-15: "Send to outside shop…" in the ⋮ menu; omitted unless ticket.can.outsource. */
+  onOutsource?: () => void;
+  /** Spec 0038, 0002 AC-29: "Bring back in house…" in the ⋮ menu. */
+  onBringBack?: () => void;
 }
 
 /**
@@ -53,11 +57,15 @@ function MoreActions({
   cancel,
   onCancel,
   onOverride,
+  onOutsource,
+  onBringBack,
 }: {
   ticketId: string;
   cancel: TicketMove | null;
   onCancel: () => void;
   onOverride?: () => void;
+  onOutsource?: () => void;
+  onBringBack?: () => void;
 }) {
   const { showToast } = useToast();
   const copyLink = () => {
@@ -76,7 +84,19 @@ function MoreActions({
         <Copy aria-hidden="true" />
         Copy ticket link
       </DropdownMenuItem>
-      {(onOverride || cancel) && <DropdownMenuSeparator />}
+      {(onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {onBringBack && (
+        <DropdownMenuItem onSelect={onBringBack}>
+          <Warehouse aria-hidden="true" />
+          Bring back in house…
+        </DropdownMenuItem>
+      )}
+      {onOutsource && (
+        <DropdownMenuItem onSelect={onOutsource}>
+          <Store aria-hidden="true" />
+          Send to outside shop…
+        </DropdownMenuItem>
+      )}
       {onOverride && (
         <DropdownMenuItem onSelect={onOverride}>
           <Shuffle aria-hidden="true" />
@@ -127,7 +147,7 @@ function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketA
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource, onBringBack }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -178,6 +198,8 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
             ) : (
               due.note && <span className="block text-caption text-muted-foreground">{due.note}</span>
             )}
+            {/* Spec 0038, 0002 AC-20: the due date follows the outside shop's promise */}
+            {ticket.dueAtSource === 'OUTSOURCE' && <span className="block text-caption text-muted-foreground">Shop’s return date</span>}
             {onChangeDue && (
               <Button variant="link" size="sm" className="h-auto p-0 text-caption" aria-label="Change due date" onClick={onChangeDue}>
                 Change
@@ -186,7 +208,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
           </StatusRow>
         )}
       </dl>
-      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} />
+      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
     </div>
   );
 

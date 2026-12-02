@@ -36,6 +36,7 @@ import { NotificationsSection } from './features/settings/components/Notificatio
 import { LookupsSection } from './features/settings/components/LookupsSection';
 import { VehiclesSection } from './features/settings/components/VehiclesSection';
 import { HistorySection } from './features/settings/components/HistorySection';
+import { OutsideShopsSection } from './features/settings/components/OutsideShopsSection';
 import { SETTINGS_KEYS } from './features/settings/lib/sections';
 
 // Development, and the staging build (VITE_DEV_UI=true, your call on 2026-11-26): the condition is
@@ -301,6 +302,14 @@ function App() {
               element={
                 <RequireSection permission="vehicle.manage">
                   <VehiclesSection />
+                </RequireSection>
+              }
+            />
+            <Route
+              path="outside-shops"
+              element={
+                <RequireSection permission="ticket.outsource">
+                  <OutsideShopsSection />
                 </RequireSection>
               }
             />

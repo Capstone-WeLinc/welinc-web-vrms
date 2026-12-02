@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   getAging, getAiStats, getAnalyticsSummary, getCostTrends, getGarageCosts,
-  getIssueFrequency, getStatusBreakdown, getVehicleKpis, getVelocity,
+  getIssueFrequency, getOutsourcing, getStatusBreakdown, getVehicleKpis, getVelocity,
 } from '../../../lib/api/analyticsApi';
 import type {
-  AiStats, Aging, AnalyticsSummary, CostTrend, GarageCost, IssueFreq,
+  AiStats, Aging, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, OutsourcingMonth,
   StatusBreakdown, VehicleKpi, Velocity,
 } from '../../../lib/api/analyticsApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
@@ -21,6 +21,7 @@ interface SectionData {
   aging: Aging[];
   velocity: Velocity[];
   issueFreq: IssueFreq[];
+  outsourcing: OutsourcingMonth[];
   aiStats: AiStats | null;
 }
 
@@ -32,12 +33,12 @@ export interface SectionState {
 }
 
 const SECTION_KEYS: SectionKey[] = [
-  'summary', 'trends', 'vehicles', 'statusBreakdown', 'garageCosts', 'aging', 'velocity', 'issueFreq', 'aiStats',
+  'summary', 'trends', 'vehicles', 'statusBreakdown', 'garageCosts', 'aging', 'velocity', 'issueFreq', 'outsourcing', 'aiStats',
 ];
 
 const EMPTY_DATA: SectionData = {
   summary: null, trends: [], vehicles: [], statusBreakdown: [], garageCosts: [],
-  aging: [], velocity: [], issueFreq: [], aiStats: null,
+  aging: [], velocity: [], issueFreq: [], outsourcing: [], aiStats: null,
 };
 
 const ALL_LOADING = Object.fromEntries(
@@ -54,6 +55,7 @@ function loader(key: SectionKey, aiOn: boolean): () => Promise<SectionData[Secti
     case 'aging': return getAging;
     case 'velocity': return getVelocity;
     case 'issueFreq': return getIssueFrequency;
+    case 'outsourcing': return getOutsourcing;
     // Spec 0012, AC-13: no /vrms/ai/stats call while AI is off
     case 'aiStats': return aiOn ? getAiStats : () => Promise.resolve(null);
   }

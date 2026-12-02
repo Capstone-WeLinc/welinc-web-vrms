@@ -1,6 +1,5 @@
 import { Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Callout } from '../../../components/shared/Callout';
 import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/FromVmmsChip';
 import { PlateChip } from '../../../components/shared/PlateChip';
@@ -12,7 +11,7 @@ import { issueDisplayText, stripSystem } from '../lib/issueRow';
  * Spec 0024, AC-11 (`docs/context/vrms/design.md`, Naming a ticket): the plate leads, then the model,
  * then the main issue; the ticket ID sits alone below, never breaking. The garage is in Details (Record).
  */
-export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onPickShop?: () => void }) {
+export function TicketHeader({ ticket }: { ticket: RepairTicket }) {
   const first = ticket.issues?.[0];
   return (
     <header className="mb-4 flex flex-col gap-1.5 border-b border-border pb-4 md:mb-6">
@@ -39,18 +38,6 @@ export function TicketHeader({ ticket, onPickShop }: { ticket: RepairTicket; onP
           </span>
         )}
       </p>
-      {ticket.needsOutsideShop && (
-        <Callout tone="warning" title="Pick the outside shop" className="mt-2">
-          <span className="flex flex-col items-start gap-2">
-            This ticket went to an outside shop before VRMS kept which one. VMMS needs the shop for the truck’s repair.
-            {onPickShop && (
-              <Button variant="outline" size="sm" onClick={onPickShop}>
-                Pick the shop
-              </Button>
-            )}
-          </span>
-        </Callout>
-      )}
       {/* Spec 0029 (child 0005), AC-28: a beyond repair close and VMMS's answer */}
       {ticket.retirement && <RetirementCallout ticket={ticket} />}
       {ticket.previousTicket && (

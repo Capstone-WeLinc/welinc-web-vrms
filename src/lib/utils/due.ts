@@ -31,15 +31,20 @@ export function isOpen(ticket: Pick<RepairTicket, 'status'>) {
   return OPEN_STATUSES.includes(ticket.status);
 }
 
+/** Spec 0038, 0002 AC-21: the truck is back from the shop and waits on an approval, not a deadline. */
+function waitsOnApproval(ticket: Pick<RepairTicket, 'status'>) {
+  return ticket.status === 'PENDING_APPROVAL';
+}
+
 export function isOverdue(ticket: DueTicket, now: number) {
   const due = toTime(ticket.dueAt);
-  return isOpen(ticket) && due !== null && due < now;
+  return isOpen(ticket) && !waitsOnApproval(ticket) && due !== null && due < now;
 }
 
 /** Spec 0030, AC-11: open, not overdue, and past the backend's `dueSoonAt`. */
 export function isDueSoon(ticket: DueTicket, now: number) {
   const soon = toTime(ticket.dueSoonAt);
-  return isOpen(ticket) && !isOverdue(ticket, now) && soon !== null && soon <= now;
+  return isOpen(ticket) && !waitsOnApproval(ticket) && !isOverdue(ticket, now) && soon !== null && soon <= now;
 }
 
 /** Spec 0030, AC-12: "5 h" under a day ("under 1 h" below an hour), else "2 days". */
@@ -92,7 +97,7 @@ export function dueValue(ticket: DueTicket, now: number): DueValue | null {
   const due = toTime(ticket.dueAt);
   if (due === null || !ticket.dueAt) return null;
   const date = dueDateTime(ticket.dueAt, now);
-  if (!isOpen(ticket)) return { date, note: null, overdue: false, dueSoon: false };
+  if (!isOpen(ticket) || waitsOnApproval(ticket)) return { date, note: null, overdue: false, dueSoon: false };
   if (isOverdue(ticket, now)) return { date, note: `${spanText(now - due)} overdue`, overdue: true, dueSoon: false };
   return { date, note: `in ${spanText(due - now)}`, overdue: false, dueSoon: isDueSoon(ticket, now) };
 }

@@ -2,7 +2,8 @@
 // preset narrows the list; the other filters and search apply on top. `view=referrals` is the
 // page's other tab (spec 0029), not a preset, so it reads as none here.
 
-export const REPAIR_VIEWS = ['open', 'signoff', 'mine', 'active', 'sentBack', 'done'] as const;
+// Spec 0038, 0001 AC-13: atShop is reached from the dashboard's At outside shops card, not the sidebar
+export const REPAIR_VIEWS = ['open', 'signoff', 'mine', 'active', 'sentBack', 'done', 'atShop'] as const;
 export type RepairView = (typeof REPAIR_VIEWS)[number];
 
 /** The page title for each preset (AC-4: the header follows it). */
@@ -13,6 +14,7 @@ export const REPAIR_VIEW_TITLES: Record<RepairView, string> = {
   active: 'In progress',
   sentBack: 'Sent back to me',
   done: 'Done',
+  atShop: 'At outside shops',
 };
 
 /** The context line under the title for each preset. */
@@ -23,6 +25,7 @@ export const REPAIR_VIEW_CONTEXT: Record<RepairView, string> = {
   active: 'Your tickets that are assigned, in progress or on hold.',
   sentBack: 'Your tickets a chief sent back for more work.',
   done: 'Your closed tickets.',
+  atShop: 'Tickets at an outside shop or waiting for approval of the shop’s cost.',
 };
 
 export interface RepairViewAccess {
@@ -32,7 +35,7 @@ export interface RepairViewAccess {
 
 /** Which presets this viewer's sidebar offers (the server answers 403 to the rest). */
 export function viewAllowed(view: RepairView, access: RepairViewAccess) {
-  if (view === 'open' || view === 'signoff') return access.seesAll;
+  if (view === 'open' || view === 'signoff' || view === 'atShop') return access.seesAll;
   if (view === 'mine') return access.seesAll && access.inRoster;
   return !access.seesAll;
 }
