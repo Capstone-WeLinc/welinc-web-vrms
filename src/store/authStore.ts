@@ -15,6 +15,8 @@ interface AuthState {
   /** The session's 12 hour end as the last refresh reported it; null when unknown. */
   sessionAbsoluteExpiresAt: string | null;
   user: User | null;
+  /** Your photo's stored path at welinc-auth, or null (suite spec 0021). Kept apart from `user`, which every refresh replaces. */
+  picture: string | null;
   /** `booting` until the first refresh answers; `unavailable` when welinc-auth can't be reached. */
   status: 'booting' | 'ready' | 'unavailable';
   /** A background refresh couldn't reach the server; the current token is still in use (AC-25). */
@@ -33,6 +35,7 @@ export const useAuthStore = create<AuthState>()(() => ({
   sessionExpiresAt: null,
   sessionAbsoluteExpiresAt: null,
   user: null,
+  picture: null,
   status: 'booting',
   reconnecting: false,
   idleWarning: null,
