@@ -6,6 +6,7 @@ import {
   attachmentLine,
   eventStyle,
   issueEventLines,
+  issueReviewLines,
   movedFileName,
   photoMoveLine,
   stepLine,
@@ -181,17 +182,18 @@ describe('issueEventLines', () => {
 
   it('shows the added text, the edit and the removed text with its note', () => {
     expect(issueEventLines({ type: 'ISSUE_ADDED', changes: [c('issue', null, '[Brakes] Leak: Line cut'), c('issueId', null, 'i1')] })).toEqual([
-      '[Brakes] Leak: Line cut',
+      'Leak: Line cut',
+      'System: Brakes',
     ]);
     expect(
       issueEventLines({
         type: 'ISSUE_EDITED',
         changes: [c('description', '[Brakes] A', '[Engine] B'), c('system', 'Brakes', 'Engine'), c('knowledgeEntry', 'Pads', null)],
       }),
-    ).toEqual(['Now: [Engine] B', 'Was: [Brakes] A', 'System: Brakes → Engine', 'Known fix removed: Pads']);
+    ).toEqual(['Now: B', 'Was: A', 'System: Brakes → Engine', 'Known fix removed: Pads']);
     expect(
       issueEventLines({ type: 'ISSUE_REMOVED', changes: [c('issue', '[Brakes] A', null), c('resolutionNote', 'Bled the lines', null)] }),
-    ).toEqual(['[Brakes] A', 'What fixed it: Bled the lines']);
+    ).toEqual(['A', 'System: Brakes', 'What fixed it: Bled the lines']);
   });
 });
 
@@ -235,5 +237,20 @@ describe('costDetailLines', () => {
 
   it('gives nothing when no cost part changed', () => {
     expect(costDetailLines({ changes: [{ field: 'totalCost', before: '1', after: '2' }] } as never)).toEqual([]);
+  });
+});
+
+// Spec 0035, child 0002: the ISSUE_REVIEWED row
+describe('issueReviewLines', () => {
+  const c = (field: string, before: string | null, after: string | null) => ({ field, before, after });
+
+  it('names the mark and keeps the note beside it', () => {
+    expect(issueReviewLines({ changes: [c('reviewMark', null, 'NOT_FIXED'), c('reviewNote', null, 'Pulls left'), c('issueId', null, 'i1')] })).toEqual(['Not fixed', 'Pulls left']);
+    expect(issueReviewLines({ changes: [c('reviewMark', null, 'GOOD'), c('issueId', null, 'i1')] })).toEqual(['Looks good']);
+  });
+
+  it('reads a mark taken off as Cleared, and has a verb of its own', () => {
+    expect(issueReviewLines({ changes: [c('reviewMark', 'GOOD', null), c('issueId', null, 'i1')] })).toEqual(['Cleared']);
+    expect(eventText({ type: 'ISSUE_REVIEWED', actor: null } as never)).toBe('An issue on this ticket was checked');
   });
 });

@@ -10,6 +10,7 @@ import { ErrorState } from '../../../../components/shared/ErrorState';
 import { RecurringIssueChip } from '../../../../components/shared/FromVmmsChip';
 import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
 import { StatusBadge } from '../../../../components/shared/StatusBadge';
+import { stripSystem } from '../../lib/issueRow';
 import type { HistoryChange, HistoryTicket, HistoryView } from '../../../../lib/api/timelineApi';
 import { useCan } from '../../../../lib/permissions/usePermissions';
 import { formatDateTime, formatPeso, formatShortDate } from '../../../../lib/utils/format';
@@ -53,9 +54,9 @@ function TicketEntry({ ticket, current }: { ticket: HistoryTicket; current: bool
           {ticket.issues.map((issue, i) => (
             <li key={i} className="flex flex-col gap-0.5">
               <span className="break-words text-foreground">
-                {issue.categoryName && <span className="font-medium">{issue.categoryName}: </span>}
-                {issue.description}
+                {stripSystem(issue.description)}
               </span>
+              {issue.categoryName && <span className="text-caption text-muted-foreground">{issue.categoryName}</span>}
               {issue.resolutionNote && (
                 <span className="break-words text-muted-strong">
                   <span className="font-medium">What fixed it:</span> {issue.resolutionNote}

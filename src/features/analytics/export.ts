@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { cleanIssueLabel } from './utils';
 import type {
   AiStats, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, VehicleKpi,
 } from '../../lib/api/analyticsApi';
@@ -98,7 +99,7 @@ export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garag
 
   lines.push('--- 5. TOP RECURRING FLEET REPAIR ISSUES ---');
   lines.push('Issue Description,Occurrence Count');
-  issueFreq.forEach(f => row(f.description, f.occurrence_count));
+  issueFreq.forEach(f => row(cleanIssueLabel(f.description), f.occurrence_count));
   lines.push('');
 
   if (aiOn && aiStats) {
@@ -235,7 +236,7 @@ export function downloadMasterPdf({ summary, trends, reportRows, vehicles, garag
   autoTable(doc, {
     startY: y + 4,
     head: [['Issue Description', 'Occurrences']],
-    body: issueFreq.slice(0, 6).map(f => [f.description, f.occurrence_count.toString()]),
+    body: issueFreq.slice(0, 6).map(f => [cleanIssueLabel(f.description), f.occurrence_count.toString()]),
     headStyles,
     styles: { fontSize: 7.5, cellPadding: 2.5 },
   });

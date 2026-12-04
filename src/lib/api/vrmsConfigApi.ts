@@ -26,7 +26,7 @@ export interface MechanicOption {
   garage?: GarageOption | null;
   isAvailable: boolean;
   /** Assignments on tickets in an open status (spec 0016, AC-14). */
-  openCount: number;
+  openCount: number | null;
   /** One of those tickets is In Progress. */
   busy: boolean;
   /** The welinc-auth user's email, lowercased; null for a row with no login. */

@@ -17,6 +17,11 @@ export function stripSystem(description: string): string {
   return issueText(description);
 }
 
+/** A ticket's issues joined on one line ("[Brakes] A, [Engine] B"): every leading "[System] " off. */
+export function stripSystems(text: string): string {
+  return text.replace(/(^|,\s*)\[[^\]]*\]\s*/g, '$1');
+}
+
 /** A letter or digit right after the matched root cause means it was only part of a word. */
 const WORD_GOES_ON = /^[\p{L}\p{N}]/u;
 /** What a repeated root cause leaves behind: spaces, commas, periods or colons. */

@@ -18,6 +18,7 @@ import {
   eventStyle,
   checklistEditLine,
   issueEventLines,
+  issueReviewLines,
   movedFileName,
   OUTSOURCE_EVENTS,
   outsourceLine,
@@ -145,6 +146,21 @@ function changeDetail(event: AuditEvent): ReactNode {
       <p className="text-body text-muted-foreground">
         {garage.before ?? 'No garage'} → {garage.after ?? 'No garage'}
       </p>
+    );
+  }
+  if (event.type === 'ISSUE_REVIEWED') {
+    // Before the ISSUE_ branch below, which would read it as an issue edit
+    const [mark, ...note] = issueReviewLines(event);
+    if (!mark) return null;
+    return (
+      <div className="flex flex-col gap-0.5">
+        <p className="text-body text-foreground">{mark}</p>
+        {note.map((line) => (
+          <p key={line} className="text-caption break-words text-muted-foreground">
+            {line}
+          </p>
+        ))}
+      </div>
     );
   }
   if (event.type === 'MECHANIC_ASSIGNED') {

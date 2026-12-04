@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeftRight,
   BookOpen,
+  ClipboardCheck,
   FilePlus2,
   FileX2,
   Images,
@@ -103,6 +104,8 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   UNLOCK: { icon: LockOpen, tone: 'bg-highlight/25 text-highlight-foreground' },
   GARAGE_CHANGE: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
   KNOWLEDGE_LINK: { icon: BookOpen, tone: 'bg-primary/10 text-primary' },
+  // Spec 0035, child 0002: a verifier's check of one issue
+  ISSUE_REVIEWED: { icon: ClipboardCheck, tone: 'bg-primary/10 text-primary' },
   MECHANIC_UNASSIGNED: { icon: UserMinus, tone: 'bg-muted text-muted-strong' },
   MECHANIC_GARAGE_CHANGED: { icon: ArrowLeftRight, tone: 'bg-muted text-muted-strong' },
   MECHANIC_ASSIGNED: { icon: UserPlus, tone: 'bg-primary/10 text-primary' },
@@ -174,6 +177,7 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   UNLOCK: { verb: 'unlocked', passive: ['', ' was unlocked'] },
   GARAGE_CHANGE: { verb: 'moved', tail: ' to a different garage', passive: ['', ' was moved to a different garage'] },
   KNOWLEDGE_LINK: { verb: 'changed a known fix on', passive: ['A known fix on ', ' was changed'] },
+  ISSUE_REVIEWED: { verb: 'checked an issue on', passive: ['An issue on ', ' was checked'] },
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
   MECHANIC_GARAGE_CHANGED: { verb: 'changed the garage of', passive: ['The garage of ', ' was changed'] },
@@ -262,6 +266,18 @@ export function eventText(event: Pick<AuditEvent, 'type' | 'actor'>): string {
 /** The change to one field, or undefined when the event didn't change it. */
 export function changeOf(event: Pick<AuditEvent, 'changes'>, field: string): AuditChange | undefined {
   return event.changes.find((change) => change.field === field);
+}
+
+const REVIEW_MARKS: Record<string, string> = { GOOD: 'Looks good', NOT_FIXED: 'Not fixed' };
+
+/** Spec 0035, child 0002: the mark a verifier gave an issue (Cleared when taken off), then the note. */
+export function issueReviewLines(event: Pick<AuditEvent, 'changes'>): string[] {
+  const mark = changeOf(event, 'reviewMark');
+  const note = changeOf(event, 'reviewNote')?.after;
+  const lines: string[] = [];
+  if (mark) lines.push(mark.after ? (REVIEW_MARKS[mark.after] ?? mark.after) : 'Cleared');
+  if (note) lines.push(note);
+  return lines;
 }
 
 /** A stored amount ("1200.00") as pesos; an empty one reads as nothing recorded. */
@@ -411,17 +427,25 @@ export function stepLine(event: Pick<AuditEvent, 'changes'>): string | null {
   return changeOf(event, 'step')?.after ?? null;
 }
 
+/** An issue's stored text without its leading "[System] ". */
+const withoutSystem = (text: string) => text.replace(/^\[[^\]]*\]\s*/, '');
+/** The system that prefix named, as a quiet line of its own. */
+const systemLine = (text: string) => {
+  const system = /^\[([^\]]*)\]/.exec(text)?.[1];
+  return system ? [`System: ${system}`] : [];
+};
+
 /** The lines under an issue event: its text, and what else changed or went with it. */
 export function issueEventLines(event: Pick<AuditEvent, 'type' | 'changes'>): string[] {
   if (event.type === 'ISSUE_ADDED') {
     const issue = changeOf(event, 'issue');
-    return issue?.after ? [issue.after] : [];
+    return issue?.after ? [withoutSystem(issue.after), ...systemLine(issue.after)] : [];
   }
   if (event.type === 'ISSUE_EDITED') {
     const lines: string[] = [];
     const description = changeOf(event, 'description');
-    if (description?.after) lines.push(`Now: ${description.after}`);
-    if (description?.before) lines.push(`Was: ${description.before}`);
+    if (description?.after) lines.push(`Now: ${withoutSystem(description.after)}`);
+    if (description?.before) lines.push(`Was: ${withoutSystem(description.before)}`);
     const system = changeOf(event, 'system');
     if (system) lines.push(`System: ${system.before ?? 'None'} → ${system.after ?? 'None'}`);
     const fix = changeOf(event, 'knowledgeEntry');
@@ -431,7 +455,7 @@ export function issueEventLines(event: Pick<AuditEvent, 'type' | 'changes'>): st
   if (event.type === 'ISSUE_REMOVED') {
     const lines: string[] = [];
     const issue = changeOf(event, 'issue');
-    if (issue?.before) lines.push(issue.before);
+    if (issue?.before) lines.push(withoutSystem(issue.before), ...systemLine(issue.before));
     const note = changeOf(event, 'resolutionNote');
     if (note?.before) lines.push(`What fixed it: ${note.before}`);
     return lines;

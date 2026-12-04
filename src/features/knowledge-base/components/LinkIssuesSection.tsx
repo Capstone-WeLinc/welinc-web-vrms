@@ -1,5 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormSection } from '../../../components/shared/FormSection';
+import { withoutSystemPrefix } from '../lib/editorOrigin';
 
 interface LinkIssuesSectionProps {
   issues: { issueId: string; repairNumber: string; description: string }[];
@@ -28,7 +29,7 @@ export function LinkIssuesSection({ issues, checked, onToggle }: LinkIssuesSecti
                 />
                 <span className="min-w-0">
                   <span className="block font-medium text-foreground tabular-nums">{issue.repairNumber}</span>
-                  <span className="block break-words text-muted-foreground">{issue.description}</span>
+                  <span className="block break-words text-muted-foreground">{withoutSystemPrefix(issue.description)}</span>
                 </span>
               </label>
             </li>

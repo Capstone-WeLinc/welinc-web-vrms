@@ -90,6 +90,6 @@ describe('byGarage (spec 0040, AC-6)', () => {
   });
 
   it('shows no count to a caller who may not see loads', () => {
-    expect(mechanicDescription({ name: 'a', openCount: null, email: null }, new Set())).toBeUndefined();
+    expect(mechanicDescription({ name: 'a', openCount: null, email: null }, new Set())).toBe('');
   });
 });

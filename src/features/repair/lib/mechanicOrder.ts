@@ -22,15 +22,11 @@ export function sharedNames(list: readonly Pick<MechanicOption, 'name'>[]): Set<
  * mechanic shares (`shared`, from sharedNames). Every other row stays short; its email is the
  * row's hover title instead. A caller who may not see loads gets no count.
  */
-export function mechanicDescription(
-  m: Pick<MechanicOption, 'name' | 'email'> & { openCount: number | null },
-  shared: ReadonlySet<string>,
-): string | undefined {
-  const parts = [
-    m.openCount == null ? null : `${m.openCount} open`,
-    m.email && shared.has(nameKey(m.name)) ? m.email : null,
-  ].filter(Boolean);
-  return parts.join(', ') || undefined;
+export function mechanicDescription(m: Pick<MechanicOption, 'name' | 'openCount' | 'email'>, shared: ReadonlySet<string>): string {
+  const showEmail = !!m.email && shared.has(nameKey(m.name));
+  // A null count is a person whose load is not counted
+  if (m.openCount == null) return showEmail ? m.email! : '';
+  return showEmail ? `${m.openCount} open, ${m.email}` : `${m.openCount} open`;
 }
 
 export const OTHER_GARAGES = 'Other garages';
@@ -52,7 +48,7 @@ export function byGarage<T extends Pick<MechanicOption, 'name' | 'openCount' | '
     .sort((a, b) => rank(a) - rank(b))
     .map((mechanic) => {
       const part = rank(mechanic);
-      const base = mechanicDescription(mechanic, shared);
+      const base = mechanicDescription(mechanic, shared) || undefined;
       return {
         mechanic,
         group: !grouped ? undefined : part === 0 ? `${ticketGarage} garage` : part === 1 ? OTHER_GARAGES : NO_GARAGE,
@@ -63,5 +59,5 @@ export function byGarage<T extends Pick<MechanicOption, 'name' | 'openCount' | '
 
 /** Least loaded first: fewest open tickets, then by name (spec 0016, AC-14). */
 export function sortMechanics(list: MechanicOption[]): MechanicOption[] {
-  return [...list].sort((a, b) => a.openCount - b.openCount || a.name.localeCompare(b.name));
+  return [...list].sort((a, b) => (a.openCount ?? Number.MAX_SAFE_INTEGER) - (b.openCount ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name));
 }
