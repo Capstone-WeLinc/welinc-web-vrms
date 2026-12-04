@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getAutomaticDueDate, type DueDatePreview } from '../../../../lib/api/repairApi';
 import { dueDateTime } from '../../../../lib/utils/due';
 import type { RepairTicket } from '../../../../types';
+import { stripSystem } from '../../lib/issueRow';
 import { guardedClose } from '../../hooks/useEditSession';
 import { dueDateSchema, hoursFromText, hoursLabel, type DueDateValues } from '../../lib/dueDateEdit';
 import { toLocalInput } from '../../lib/expedite';
@@ -166,7 +167,7 @@ function AutomaticPreview({ preview, failed, now }: { preview: DueDatePreview | 
         <ul className="flex flex-col gap-1 text-caption text-muted-foreground">
           {counted.map((issue) => (
             <li key={issue.id} className="break-words">
-              {hoursLabel(issue.hours)}, {hoursFromText(issue.from)}: {issue.description}
+              {hoursLabel(issue.hours)}, {hoursFromText(issue.from)}: {stripSystem(issue.description)}
             </li>
           ))}
         </ul>

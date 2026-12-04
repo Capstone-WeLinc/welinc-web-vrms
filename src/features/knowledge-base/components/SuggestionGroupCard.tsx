@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { SuggestionGroup } from '../../../lib/api/knowledgeApi';
+import { withoutSystemPrefix } from '../lib/editorOrigin';
 
 const PREVIEW = 3;
 
@@ -32,7 +33,7 @@ export function SuggestionGroupCard({ group, busy, onCreate, onDismiss }: Sugges
       <ul id={listId} className="flex flex-col divide-y divide-border">
         {shown.map((issue) => (
           <li key={issue.issueId} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
-            <p className="text-body break-words text-foreground">{issue.description}</p>
+            <p className="text-body break-words text-foreground">{withoutSystemPrefix(issue.description)}</p>
             {issue.resolutionNote && (
               <p className="text-body break-words text-muted-foreground">
                 <span className="font-medium text-muted-strong">What fixed it:</span> {issue.resolutionNote}

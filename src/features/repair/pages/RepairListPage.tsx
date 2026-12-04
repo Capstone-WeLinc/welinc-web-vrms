@@ -18,6 +18,7 @@ import { PriorityBadge } from '../../../components/shared/PriorityBadge';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { getAvailableMechanics, getGarages, type GarageOption, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import { dueLabel } from '../../../lib/utils/due';
+import { stripSystems } from '../lib/issueRow';
 import { Can } from '../../../lib/permissions/Can';
 import { useCan, usePermissions } from '../../../lib/permissions/usePermissions';
 import type { RepairTicket } from '../../../types';
@@ -98,10 +99,10 @@ function IssueCell({ ticket }: { ticket: RepairTicket }) {
           tabIndex={0}
           className="line-clamp-2 min-w-48 rounded-md text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {ticket.issueDescription}
+          {stripSystems(ticket.issueDescription)}
         </span>
       </TooltipTrigger>
-      <TooltipContent className="max-w-xs">{ticket.issueDescription}</TooltipContent>
+      <TooltipContent className="max-w-xs">{stripSystems(ticket.issueDescription)}</TooltipContent>
     </Tooltip>
   );
 }

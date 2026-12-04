@@ -11,6 +11,7 @@ import {
   safetyNote,
   settleOverrides,
   stripSystem,
+  stripSystems,
   summaryCounts,
   summaryText,
   type IssueState,
@@ -50,6 +51,14 @@ function issue(overrides: Partial<RepairIssue> = {}): RepairIssue {
 }
 
 const state = (i: RepairIssue) => issueState(i, i.steps);
+
+describe('stripSystems', () => {
+  it('drops the prefix of every issue in a joined line, and only a leading one', () => {
+    expect(stripSystems('[Brakes] Pads: worn, [Engine] Oil leak')).toBe('Pads: worn, Oil leak');
+    expect(stripSystems('Brakes [left] squeal, [Lights] Dim')).toBe('Brakes [left] squeal, Dim');
+    expect(stripSystems('')).toBe('');
+  });
+});
 
 describe('stripSystem (AC-12)', () => {
   it('drops the stored [System] prefix and keeps the root cause', () => {

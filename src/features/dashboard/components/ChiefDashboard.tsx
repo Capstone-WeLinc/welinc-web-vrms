@@ -8,6 +8,7 @@ import { PlateChip } from '../../../components/shared/PlateChip';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { useAuthStore } from '../../../store/authStore';
 import { dueLabel } from '../../../lib/utils/due';
+import { stripSystems } from '../../repair/lib/issueRow';
 import type { RepairTicket } from '../../../types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useMechanicRoster } from '../hooks/useMechanicRoster';
@@ -112,7 +113,7 @@ function QueueRow({ ticket, now }: { ticket: RepairTicket; now: number }) {
           </span>
         </span>
         {ticket.issueDescription && (
-          <span className="line-clamp-1 text-body text-muted-foreground">{ticket.issueDescription}</span>
+          <span className="line-clamp-1 text-body text-muted-foreground">{stripSystems(ticket.issueDescription)}</span>
         )}
       </Link>
     </li>
