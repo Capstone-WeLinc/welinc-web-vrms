@@ -434,6 +434,24 @@
 }
 
 /* Keeps fixed bottom bars clear of the iPhone home indicator (needs viewport-fit=cover). */
+/* VRMS spec 0041: the Reports landing. On a wide screen the three columns fit the window (header,
+   padding and page title taken off), and the list and panel share one height and scroll inside. */
+@utility reports-columns {
+  @media (width >= 80rem) {
+    grid-template-columns: 13rem minmax(0, 1fr) 24rem;
+  }
+  @media (width >= 96rem) {
+    grid-template-columns: 14rem minmax(0, 1fr) 26rem;
+  }
+}
+
+@utility reports-pane {
+  @media (width >= 80rem) {
+    height: calc(100dvh - 13rem);
+    min-height: 28rem;
+  }
+}
+
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }

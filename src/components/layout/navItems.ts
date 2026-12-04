@@ -1,6 +1,7 @@
 import {
   BarChart2,
   BookOpen,
+  FileText,
   History,
   LayoutDashboard,
   ScrollText,
@@ -114,6 +115,7 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
       title: 'Insights',
       items: present([
         can('analytics.view') && { to: '/analytics', label: 'Analytics', icon: BarChart2 },
+        can('reports.view') && { to: '/reports', label: 'Reports', icon: FileText },
         can('knowledge.view') && {
           to: '/knowledge-base',
           label: 'Knowledge base',
