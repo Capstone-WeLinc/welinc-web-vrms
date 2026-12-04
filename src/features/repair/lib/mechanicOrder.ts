@@ -23,10 +23,13 @@ export function sharedNames(list: readonly Pick<MechanicOption, 'name'>[]): Set<
  * row's hover title instead.
  */
 export function mechanicDescription(m: Pick<MechanicOption, 'name' | 'openCount' | 'email'>, shared: ReadonlySet<string>): string {
-  return m.email && shared.has(nameKey(m.name)) ? `${m.openCount} open, ${m.email}` : `${m.openCount} open`;
+  const showEmail = !!m.email && shared.has(nameKey(m.name));
+  // A null count is a person whose load is not counted
+  if (m.openCount == null) return showEmail ? m.email! : '';
+  return showEmail ? `${m.openCount} open, ${m.email}` : `${m.openCount} open`;
 }
 
 /** Least loaded first: fewest open tickets, then by name (spec 0016, AC-14). */
 export function sortMechanics(list: MechanicOption[]): MechanicOption[] {
-  return [...list].sort((a, b) => a.openCount - b.openCount || a.name.localeCompare(b.name));
+  return [...list].sort((a, b) => (a.openCount ?? Number.MAX_SAFE_INTEGER) - (b.openCount ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name));
 }
