@@ -18,6 +18,7 @@ import {
   REASON_NOTE_MAX,
   sendToShopBody,
   sendToShopSchema,
+  shopOptions,
   WORK_MAX,
   type SendToShopValues,
 } from '../../lib/outsource';
@@ -91,15 +92,7 @@ export function SendToShopDialog({ open, onOpenChange, ticketId, repairNumber, l
     };
   }, [open, ticketId, attempt, getFieldState, setValue]);
 
-  const shopOptions = useMemo(
-    () =>
-      (context?.shops ?? []).map((shop) => ({
-        value: shop.id,
-        label: shop.name,
-        description: shop.address ?? undefined,
-      })),
-    [context],
-  );
+  const shops = useMemo(() => shopOptions(context), [context]);
   // A kept copy can't be sent to: VMMS would refuse the repair event for a shop it no longer lists
   const blocked = context?.stale === true;
 
@@ -155,7 +148,7 @@ export function SendToShopDialog({ open, onOpenChange, ticketId, repairNumber, l
           render={({ field, controlProps }) => (
             <Combobox
               {...controlProps}
-              options={shopOptions}
+              options={shops}
               value={field.value}
               onValueChange={field.onChange}
               onBlur={field.onBlur}

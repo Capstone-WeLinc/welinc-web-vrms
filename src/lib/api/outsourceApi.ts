@@ -11,11 +11,15 @@ export interface OutsourceShop {
   contactPerson: string | null;
   phone: string | null;
   address: string | null;
+  /** Spec 0040, AC-2: near the ticket's garage. Absent from an older backend. */
+  near?: boolean;
 }
 
 /** 0002 AC-15: what the Send to outside shop dialog needs, read when it opens. */
 export interface OutsourceContext {
   shops: OutsourceShop[];
+  /** The ticket's garage, which `near` is measured from (spec 0040). */
+  garageName?: string;
   /** True when VMMS didn't answer and the list is a kept copy: a send would answer 503. */
   stale: boolean;
   reasons: LookupOption[];

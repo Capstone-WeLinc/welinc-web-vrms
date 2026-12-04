@@ -12,6 +12,7 @@ import {
   sendToShopBody,
   sendToShopSchema,
   type SendToShopValues,
+  shopOptions,
 } from './outsource';
 import { toLocalInput } from './expedite';
 
@@ -166,5 +167,25 @@ describe('canBringBack (0002 AC-29, 0038 AC-7)', () => {
     expect(canBringBack(t(true, null))).toBe(true);
     expect(canBringBack(t(true, 'AWAITING_APPROVAL'))).toBe(false);
     expect(canBringBack(t(false, 'AT_SHOP'))).toBe(false);
+  });
+});
+
+describe('shopOptions (spec 0040, AC-2)', () => {
+  const shop = (id: string, near?: boolean) => ({ id, name: id, contactPerson: null, phone: null, address: null, near });
+
+  it('lists the near shops first and keeps the rest', () => {
+    const rows = shopOptions({ garageName: 'Pulilan', shops: [shop('a', false), shop('b', true)] });
+    expect(rows.map((r) => [r.value, r.group])).toEqual([
+      ['b', 'Near Pulilan'],
+      ['a', 'Other shops'],
+    ]);
+  });
+
+  it('is one plain list with none near, or from an older backend', () => {
+    const rows = shopOptions({ shops: [shop('a'), shop('b')] });
+    expect(rows.map((r) => [r.value, r.group])).toEqual([
+      ['a', undefined],
+      ['b', undefined],
+    ]);
   });
 });
