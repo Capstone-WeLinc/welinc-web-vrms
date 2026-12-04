@@ -6,6 +6,7 @@ import {
   attachmentLine,
   eventStyle,
   issueEventLines,
+  issueReviewLines,
   movedFileName,
   photoMoveLine,
   stepLine,
@@ -235,5 +236,20 @@ describe('costDetailLines', () => {
 
   it('gives nothing when no cost part changed', () => {
     expect(costDetailLines({ changes: [{ field: 'totalCost', before: '1', after: '2' }] } as never)).toEqual([]);
+  });
+});
+
+// Spec 0035, child 0002: the ISSUE_REVIEWED row
+describe('issueReviewLines', () => {
+  const c = (field: string, before: string | null, after: string | null) => ({ field, before, after });
+
+  it('names the mark and keeps the note beside it', () => {
+    expect(issueReviewLines({ changes: [c('reviewMark', null, 'NOT_FIXED'), c('reviewNote', null, 'Pulls left'), c('issueId', null, 'i1')] })).toEqual(['Not fixed', 'Pulls left']);
+    expect(issueReviewLines({ changes: [c('reviewMark', null, 'GOOD'), c('issueId', null, 'i1')] })).toEqual(['Looks good']);
+  });
+
+  it('reads a mark taken off as Cleared, and has a verb of its own', () => {
+    expect(issueReviewLines({ changes: [c('reviewMark', 'GOOD', null), c('issueId', null, 'i1')] })).toEqual(['Cleared']);
+    expect(eventText({ type: 'ISSUE_REVIEWED', actor: null } as never)).toBe('An issue on this ticket was checked');
   });
 });

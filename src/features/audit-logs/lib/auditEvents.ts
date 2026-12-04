@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeftRight,
   BookOpen,
+  ClipboardCheck,
   FilePlus2,
   FileX2,
   Images,
@@ -103,6 +104,8 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   UNLOCK: { icon: LockOpen, tone: 'bg-highlight/25 text-highlight-foreground' },
   GARAGE_CHANGE: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
   KNOWLEDGE_LINK: { icon: BookOpen, tone: 'bg-primary/10 text-primary' },
+  // Spec 0035, child 0002: a verifier's check of one issue
+  ISSUE_REVIEWED: { icon: ClipboardCheck, tone: 'bg-primary/10 text-primary' },
   MECHANIC_UNASSIGNED: { icon: UserMinus, tone: 'bg-muted text-muted-strong' },
   MECHANIC_ASSIGNED: { icon: UserPlus, tone: 'bg-primary/10 text-primary' },
   ATTACHMENT_ADDED: { icon: Paperclip, tone: 'bg-primary/10 text-primary' },
@@ -173,6 +176,7 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   UNLOCK: { verb: 'unlocked', passive: ['', ' was unlocked'] },
   GARAGE_CHANGE: { verb: 'moved', tail: ' to a different garage', passive: ['', ' was moved to a different garage'] },
   KNOWLEDGE_LINK: { verb: 'changed a known fix on', passive: ['A known fix on ', ' was changed'] },
+  ISSUE_REVIEWED: { verb: 'checked an issue on', passive: ['An issue on ', ' was checked'] },
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
   ATTACHMENT_ADDED: { verb: 'added a file to', passive: ['A file was added to ', ''] },
@@ -257,6 +261,18 @@ export function eventText(event: Pick<AuditEvent, 'type' | 'actor'>): string {
 /** The change to one field, or undefined when the event didn't change it. */
 export function changeOf(event: Pick<AuditEvent, 'changes'>, field: string): AuditChange | undefined {
   return event.changes.find((change) => change.field === field);
+}
+
+const REVIEW_MARKS: Record<string, string> = { GOOD: 'Looks good', NOT_FIXED: 'Not fixed' };
+
+/** Spec 0035, child 0002: the mark a verifier gave an issue (Cleared when taken off), then the note. */
+export function issueReviewLines(event: Pick<AuditEvent, 'changes'>): string[] {
+  const mark = changeOf(event, 'reviewMark');
+  const note = changeOf(event, 'reviewNote')?.after;
+  const lines: string[] = [];
+  if (mark) lines.push(mark.after ? (REVIEW_MARKS[mark.after] ?? mark.after) : 'Cleared');
+  if (note) lines.push(note);
+  return lines;
 }
 
 /** A stored amount ("1200.00") as pesos; an empty one reads as nothing recorded. */
