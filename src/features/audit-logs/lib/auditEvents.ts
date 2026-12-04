@@ -422,17 +422,25 @@ export function stepLine(event: Pick<AuditEvent, 'changes'>): string | null {
   return changeOf(event, 'step')?.after ?? null;
 }
 
+/** An issue's stored text without its leading "[System] ". */
+const withoutSystem = (text: string) => text.replace(/^\[[^\]]*\]\s*/, '');
+/** The system that prefix named, as a quiet line of its own. */
+const systemLine = (text: string) => {
+  const system = /^\[([^\]]*)\]/.exec(text)?.[1];
+  return system ? [`System: ${system}`] : [];
+};
+
 /** The lines under an issue event: its text, and what else changed or went with it. */
 export function issueEventLines(event: Pick<AuditEvent, 'type' | 'changes'>): string[] {
   if (event.type === 'ISSUE_ADDED') {
     const issue = changeOf(event, 'issue');
-    return issue?.after ? [issue.after] : [];
+    return issue?.after ? [withoutSystem(issue.after), ...systemLine(issue.after)] : [];
   }
   if (event.type === 'ISSUE_EDITED') {
     const lines: string[] = [];
     const description = changeOf(event, 'description');
-    if (description?.after) lines.push(`Now: ${description.after}`);
-    if (description?.before) lines.push(`Was: ${description.before}`);
+    if (description?.after) lines.push(`Now: ${withoutSystem(description.after)}`);
+    if (description?.before) lines.push(`Was: ${withoutSystem(description.before)}`);
     const system = changeOf(event, 'system');
     if (system) lines.push(`System: ${system.before ?? 'None'} → ${system.after ?? 'None'}`);
     const fix = changeOf(event, 'knowledgeEntry');
@@ -442,7 +450,7 @@ export function issueEventLines(event: Pick<AuditEvent, 'type' | 'changes'>): st
   if (event.type === 'ISSUE_REMOVED') {
     const lines: string[] = [];
     const issue = changeOf(event, 'issue');
-    if (issue?.before) lines.push(issue.before);
+    if (issue?.before) lines.push(withoutSystem(issue.before), ...systemLine(issue.before));
     const note = changeOf(event, 'resolutionNote');
     if (note?.before) lines.push(`What fixed it: ${note.before}`);
     return lines;
