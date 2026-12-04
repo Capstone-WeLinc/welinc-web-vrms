@@ -25,7 +25,9 @@ export function ProfilePage() {
     let cancelled = false;
     getCurrentUser()
       .then((user) => {
-        if (!cancelled) setState({ status: 'ready', user });
+        if (cancelled) return;
+        useAuthStore.setState({ picture: user.profilePicture });
+        setState({ status: 'ready', user });
       })
       .catch((err) => {
         if (!cancelled) setState({ status: 'error', message: getApiErrorMessage(err, 'Your profile didn’t load.') });

@@ -2,11 +2,35 @@ import api from './axios';
 import { ManagedUser, SystemType, SystemView } from '../../types';
 
 /** `/auth/me`: the profile plus the address of a pending email change, or null (suite spec 0009, AC-20). */
-export type CurrentUser = ManagedUser & { pendingEmail: string | null };
+export type CurrentUser = ManagedUser & { pendingEmail: string | null; profilePicture: string | null };
 
 export async function getCurrentUser(): Promise<CurrentUser> {
   const response = await api.get<CurrentUser>('/auth/me');
   return response.data;
+}
+
+/** Your photo's stored path, for the account menu. No toast: without it the menu shows initials. */
+export async function getOwnPicture(): Promise<string | null> {
+  const response = await api.get<CurrentUser>('/auth/me', { quiet: true });
+  return response.data.profilePicture;
+}
+
+/** Suite spec 0021, AC-1: sets your photo and answers its stored path. */
+export async function uploadOwnPicture(photo: File): Promise<string | null> {
+  const body = new FormData();
+  body.append('file', photo);
+  const response = await api.post<{ profilePicture: string | null }>('/auth/profile/picture', body, {
+    // The instance default is JSON, which would make axios turn the FormData into JSON
+    headers: { 'Content-Type': 'multipart/form-data' },
+    quiet: true,
+  });
+  return response.data.profilePicture;
+}
+
+/** Suite spec 0021, AC-3. */
+export async function removeOwnPicture(): Promise<null> {
+  await api.delete('/auth/profile/picture', { quiet: true });
+  return null;
 }
 
 /** A started email change (AC-17). `users.email` stays the same until the code is used. */

@@ -1,8 +1,9 @@
 import { Card } from '@/components/ui/card';
 import { RoleChip } from '@/components/ui/role-chip';
 import { useRoleLabel } from '@/lib/roles';
-import { getInitials } from '../../../lib/utils/format';
+import { OwnPhoto } from '../../../components/layout/OwnPhoto';
 import type { UserRoleAssignment } from '../../../types';
+import { PhotoButtons } from './PhotoButtons';
 
 interface AccountSummaryProps {
   name: string;
@@ -16,16 +17,14 @@ export function AccountSummary({ name, email, roles }: AccountSummaryProps) {
   const roleLabel = useRoleLabel();
   return (
     <Card className="gap-5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-      <div className="flex min-w-0 items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-heading font-semibold text-primary-foreground"
-        >
-          {getInitials(name || email)}
-        </span>
+      <div className="flex min-w-0 items-start gap-4">
+        <OwnPhoto name={name || email} className="size-14 text-heading" />
         <div className="min-w-0">
           <p className="truncate text-heading font-semibold text-foreground">{name || email}</p>
           <p className="truncate text-body text-muted-foreground">{email}</p>
+          <div className="mt-3">
+            <PhotoButtons />
+          </div>
         </div>
       </div>
 
