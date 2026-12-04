@@ -11,13 +11,15 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import type { MechanicAssignment, RepairStatus } from '../../../types';
 import { guardedClose } from '../hooks/useEditSession';
-import { mechanicDescription, sharedNames, sortMechanics } from '../lib/mechanicOrder';
+import { byGarage, sharedNames, sortMechanics } from '../lib/mechanicOrder';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN, mechanicsEffect } from '../lib/ticketEdits';
 
 interface AssignMechanicDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
+  garage?: string;
   /** The ticket's status as the dialog opened; decides what an empty list does (spec 0019, AC-10). */
   status: RepairStatus;
   /** The mechanics on the ticket as it opened; empty for the Assign action on an Open ticket. */
@@ -39,6 +41,7 @@ export function AssignMechanicDialog({
   open,
   onOpenChange,
   repairNumber,
+  garage,
   status,
   current = [],
   needsReason = false,
@@ -76,17 +79,19 @@ export function AssignMechanicDialog({
   const shared = useMemo(() => sharedNames(mechanics ?? []), [mechanics]);
   const options = useMemo<ComboboxOption[]>(
     () =>
-      sortMechanics(mechanics ?? [])
-        .filter((m) => !chosen.some((c) => c.id === m.id))
-        .map((m) => ({
-          value: m.id,
-          label: m.name,
-          group: 'In house',
-          description: mechanicDescription(m, shared),
-          title: m.email ?? undefined,
-          badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
-        })),
-    [mechanics, chosen, shared],
+      byGarage(
+        sortMechanics(mechanics ?? []).filter((m) => !chosen.some((c) => c.id === m.id)),
+        garage,
+        shared,
+      ).map(({ mechanic: m, group, description }) => ({
+        value: m.id,
+        label: m.name,
+        group: group ?? 'In house',
+        description,
+        title: m.email ?? undefined,
+        badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
+      })),
+    [mechanics, chosen, shared, garage],
   );
 
   const ids = chosen.map((m) => m.id);

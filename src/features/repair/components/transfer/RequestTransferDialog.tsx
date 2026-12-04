@@ -15,6 +15,8 @@ interface RequestTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
+  garage?: string;
   /** The ticket's mechanics, the caller among them: none of them can be suggested. */
   onTicket: readonly string[];
   /** Resolve once sent (the page closes the dialog); throw to show the message here. */
@@ -22,11 +24,11 @@ interface RequestTransferDialogProps {
 }
 
 /** Spec 0034, AC-2: ask to hand the ticket off, with a reason, a note and an optional suggestion. */
-export function RequestTransferDialog({ open, onOpenChange, repairNumber, onTicket, onSubmit }: RequestTransferDialogProps) {
+export function RequestTransferDialog({ open, onOpenChange, repairNumber, garage, onTicket, onSubmit }: RequestTransferDialogProps) {
   const reasonLabelId = useId();
   const noteId = useId();
   const pickerId = useId();
-  const { loading, failed, retry, reasons, options } = useTransferOptions(open, onTicket, true);
+  const { loading, failed, retry, reasons, options } = useTransferOptions(open, onTicket, true, garage);
   const [reasonId, setReasonId] = useState('');
   const [note, setNote] = useState('');
   const [suggestedId, setSuggestedId] = useState('');

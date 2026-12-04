@@ -22,6 +22,8 @@ export interface VehicleOption {
 export interface MechanicOption {
   id: string;
   name: string;
+  /** Spec 0040: the home garage, null when none is set, absent from an older backend. */
+  garage?: GarageOption | null;
   isAvailable: boolean;
   /** Assignments on tickets in an open status (spec 0016, AC-14). */
   openCount: number;
@@ -80,6 +82,8 @@ export interface OpenWork {
 
 export interface MechanicWorkload extends OpenWork {
   authUserId: string;
+  /** Spec 0040: the home garage; absent from an older backend. */
+  garage?: GarageOption | null;
   /** At least one open ticket is In Progress (feature 57, the same rule as the picker's `busy`). */
   occupied: boolean;
   /** Holds ticket.assignable now (suite spec 0018 child 0002, AC-33); false keeps them off pickers. */
@@ -145,6 +149,8 @@ export interface MechanicOpenTicket {
   /** Sent back as lastUpdatedAt on unassign or reassign. */
   updatedAt: string;
   plateNumber: string;
+  /** Spec 0040: the ticket's garage; absent from an older backend. */
+  garageName?: string;
   mechanics: { id: string; name: string }[];
 }
 
@@ -155,6 +161,11 @@ export interface MechanicOpenTickets {
 }
 
 /** The person's open tickets with every mechanic on each (team.manage, feature 57). */
+/** Spec 0040, AC-4: set or clear a mechanic's home garage (team.manage). */
+export async function setMechanicGarage(authUserId: string, garageId: string | null): Promise<void> {
+  await api.put(`/vrms/mechanics/${authUserId}/garage`, { garageId }, { quiet: true });
+}
+
 export async function getMechanicOpenTickets(authUserId: string): Promise<MechanicOpenTickets> {
   const response = await api.get<MechanicOpenTickets>(`/vrms/mechanics/${authUserId}/open-tickets`, { quiet: true });
   return response.data;

@@ -4,9 +4,11 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ResponsiveDialog } from '../../../components/shared/ResponsiveDialog';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
+import type { GarageOption } from '../../../lib/api/vrmsConfigApi';
 import type { TeamMember } from '../../../types';
 import { getAccountStatus } from '../lib/accountStatus';
 import { manageAccountUrl } from '../lib/portalLinks';
+import { MechanicGarageField } from './MechanicGarageField';
 import { MechanicOpenTickets } from './MechanicOpenTickets';
 import { UserRoleCell } from './UserCells';
 
@@ -19,6 +21,8 @@ interface TeamPersonDialogProps {
   onWorkChanged: () => void;
   /** On the mechanic roster (the workload has a row for them), so their open tickets show. */
   onRoster: boolean;
+  /** Spec 0040: their home garage; undefined hides the field (not on the roster, older backend). */
+  garage?: GarageOption | null;
 }
 
 /**
@@ -26,7 +30,7 @@ interface TeamPersonDialogProps {
  * Unassign and Reassign) stay in VRMS; every account change is one Manage account link to the
  * portal, opened in a new tab so the list is still here when they come back.
  */
-export function TeamPersonDialog({ open, onOpenChange, user, finalFocusRef, onWorkChanged, onRoster }: TeamPersonDialogProps) {
+export function TeamPersonDialog({ open, onOpenChange, user, finalFocusRef, onWorkChanged, onRoster, garage }: TeamPersonDialogProps) {
   return (
     <ResponsiveDialog
       open={open}
@@ -56,6 +60,9 @@ export function TeamPersonDialog({ open, onOpenChange, user, finalFocusRef, onWo
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
+          {onRoster && garage !== undefined && (
+            <MechanicGarageField key={user.id} authUserId={user.id} garage={garage} onChanged={onWorkChanged} />
+          )}
           {onRoster && <MechanicOpenTickets user={user} onChanged={onWorkChanged} />}
         </div>
       )}

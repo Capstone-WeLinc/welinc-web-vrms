@@ -104,6 +104,7 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   GARAGE_CHANGE: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
   KNOWLEDGE_LINK: { icon: BookOpen, tone: 'bg-primary/10 text-primary' },
   MECHANIC_UNASSIGNED: { icon: UserMinus, tone: 'bg-muted text-muted-strong' },
+  MECHANIC_GARAGE_CHANGED: { icon: ArrowLeftRight, tone: 'bg-muted text-muted-strong' },
   MECHANIC_ASSIGNED: { icon: UserPlus, tone: 'bg-primary/10 text-primary' },
   ATTACHMENT_ADDED: { icon: Paperclip, tone: 'bg-primary/10 text-primary' },
   ATTACHMENT_REMOVED: { icon: FileX2, tone: 'bg-muted text-muted-strong' },
@@ -175,6 +176,7 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   KNOWLEDGE_LINK: { verb: 'changed a known fix on', passive: ['A known fix on ', ' was changed'] },
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
+  MECHANIC_GARAGE_CHANGED: { verb: 'changed the garage of', passive: ['The garage of ', ' was changed'] },
   ATTACHMENT_ADDED: { verb: 'added a file to', passive: ['A file was added to ', ''] },
   ATTACHMENT_REMOVED: { verb: 'removed a file from', passive: ['A file was removed from ', ''] },
   ATTACHMENT_MOVED: { verb: 'moved a photo on', passive: ['A photo was moved on ', ''] },
@@ -234,6 +236,9 @@ export function outsourceLine(event: Pick<AuditEvent, 'changes'>): string | null
  * referral's work order ("VMMS referral WO-2026-0042"), or "a VMMS referral" for a message.
  */
 export function ticketlessSubject(event: Pick<AuditEvent, 'changes'>): string {
+  // Spec 0040: a garage change is about a mechanic
+  const mechanic = changeOf(event, 'mechanicGarage') && changeOf(event, 'mechanic')?.after;
+  if (mechanic) return mechanic;
   const referral = changeOf(event, 'referral')?.after;
   return referral ? `VMMS referral ${referral}` : 'a VMMS referral';
 }

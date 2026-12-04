@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
-import { mechanicDescription, nameKey, sharedNames, sortMechanics } from './mechanicOrder';
+import { mechanicDescription, nameKey, sharedNames, sortMechanics, byGarage, NO_GARAGE, OTHER_GARAGES } from './mechanicOrder';
 
 const m = (name: string, openCount: number, busy = false): MechanicOption => ({
   id: name,
@@ -64,5 +64,32 @@ describe('mechanicDescription', () => {
   it('shows only the count for a shared name with no email on file', () => {
     expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 3, email: null }, shared)).toBe('3 open');
     expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 0 }, shared)).toBe('0 open');
+  });
+});
+
+describe('byGarage (spec 0040, AC-6)', () => {
+  const person = (name: string, garage?: string | null) => ({
+    name,
+    openCount: 1,
+    email: null,
+    garage: garage ? { id: garage, name: garage } : garage === null ? null : undefined,
+  });
+  const list = [person('none', null), person('far', 'Pulilan'), person('near', 'Marikina')];
+
+  it('lists the ticket garage first, then the others by name of garage, then none', () => {
+    expect(byGarage(list, 'Marikina', new Set()).map((r) => [r.mechanic.name, r.group, r.description])).toEqual([
+      ['near', 'Marikina garage', '1 open'],
+      ['far', OTHER_GARAGES, 'Pulilan, 1 open'],
+      ['none', NO_GARAGE, '1 open'],
+    ]);
+  });
+
+  it('keeps the list as given with no ticket garage, or no garage on anyone', () => {
+    expect(byGarage(list, undefined, new Set()).map((r) => r.mechanic.name)).toEqual(['none', 'far', 'near']);
+    expect(byGarage([person('a'), person('b', null)], 'Marikina', new Set()).every((r) => !r.group)).toBe(true);
+  });
+
+  it('shows no count to a caller who may not see loads', () => {
+    expect(mechanicDescription({ name: 'a', openCount: null, email: null }, new Set())).toBeUndefined();
   });
 });
