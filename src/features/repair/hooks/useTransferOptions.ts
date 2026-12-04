@@ -4,14 +4,14 @@ import type { ComboboxOption } from '@/components/ui/combobox';
 import type { LookupOption } from '../../../lib/api/vrmsConfigApi';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import { getTransferReasons } from '../../../lib/api/transferApi';
-import { mechanicDescription, sharedNames, sortMechanics } from '../lib/mechanicOrder';
+import { byGarage, sharedNames, sortMechanics } from '../lib/mechanicOrder';
 import { transferCandidates } from '../lib/transfer';
 
 /**
  * Spec 0034: what the transfer dialogs pick from, loaded fresh each time one opens: the roster
  * without the ticket's own mechanics (AC-2, AC-5), and the active reasons when `withReasons`.
  */
-export function useTransferOptions(open: boolean, onTicket: readonly string[], withReasons: boolean) {
+export function useTransferOptions(open: boolean, onTicket: readonly string[], withReasons: boolean, garage?: string) {
   const [roster, setRoster] = useState<MechanicOption[] | null>(null);
   const [reasons, setReasons] = useState<LookupOption[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,14 +42,15 @@ export function useTransferOptions(open: boolean, onTicket: readonly string[], w
   );
   const options = useMemo<ComboboxOption[]>(() => {
     const shared = sharedNames(candidates);
-    return sortMechanics(candidates).map((m) => ({
+    return byGarage(sortMechanics(candidates), garage, shared).map(({ mechanic: m, group, description }) => ({
       value: m.id,
       label: m.name,
-      description: mechanicDescription(m, shared),
+      group,
+      description,
       title: m.email ?? undefined,
       badge: m.busy ? createElement(Badge, { variant: 'secondary' }, 'Occupied') : undefined,
     }));
-  }, [candidates]);
+  }, [candidates, garage]);
 
   return {
     loading: roster === null && !failed,

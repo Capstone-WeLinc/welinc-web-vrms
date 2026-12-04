@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,9 +24,10 @@ import {
   issueSchema,
   type IssueFormValues,
 } from '../../lib/ticketEdits';
+import { knownFixOptions } from '../../lib/knownFixOptions';
 import { EditReasonField } from './EditReasonField';
 
-/** No known fix picked; Radix Select needs a non empty value for the item. */
+/** The picker's value for no known fix picked. */
 const NO_FIX = 'none';
 
 export type IssueSave =
@@ -84,7 +86,13 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
     };
   }, [mode, knowledgeOn]);
 
-  const fixes = useMemo(() => entries.filter((e) => e.categoryId === categoryId), [entries, categoryId]);
+  const fixes = useMemo(() => knownFixOptions(entries, categoryId), [entries, categoryId]);
+
+  /** A fix from another system moves the System field to it (spec 0040, AC-1). */
+  const pickFix = (value: string) => {
+    const system = entries.find((e) => e.id === value)?.categoryId;
+    if (system && categories?.some((c) => c.id === system)) setValue('categoryId', system, { shouldDirty: true, shouldValidate: true });
+  };
   const losesFix = mode === 'edit' && clearsKnownFix(issue, categoryId);
   const changeOpen = guardedClose(isDirty, isSubmitting, onOpenChange);
 
@@ -190,26 +198,27 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
                 </Select>
               )}
             />
-            {knowledgeOn && fixes.length > 0 && (
+            {knowledgeOn && categoryId && fixes.length > 0 && (
               <FormField
                 control={control}
                 name="knowledgeEntryId"
                 label="Known fix"
                 description="Optional. Its steps are copied to the issue."
                 render={({ field, controlProps }) => (
-                  <Select name={field.name} value={field.value || NO_FIX} onValueChange={(value) => field.onChange(value === NO_FIX ? '' : value)}>
-                    <SelectTrigger {...controlProps} ref={field.ref} onBlur={field.onBlur} className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_FIX}>No known fix</SelectItem>
-                      {fixes.map((e) => (
-                        <SelectItem key={e.id} value={e.id}>
-                          {e.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Combobox
+                    {...controlProps}
+                    ref={field.ref}
+                    options={fixes}
+                    pinnedOption={{ value: NO_FIX, label: 'No known fix' }}
+                    value={field.value || NO_FIX}
+                    onValueChange={(value) => {
+                      field.onChange(value === NO_FIX ? '' : value);
+                      pickFix(value);
+                    }}
+                    onBlur={field.onBlur}
+                    searchPlaceholder="Search by name or symptom"
+                    emptyText="No known fix matches."
+                  />
                 )}
               />
             )}

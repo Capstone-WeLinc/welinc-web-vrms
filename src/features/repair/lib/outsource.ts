@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CloseShopJobBody, SendToShopBody } from '../../../lib/api/outsourceApi';
+import type { CloseShopJobBody, OutsourceContext, SendToShopBody } from '../../../lib/api/outsourceApi';
 import { formatPesoExact } from '../../../lib/utils/format';
 import type { ApprovalRule, OutsourceApprovalPolicy, RepairTicket } from '../../../types';
 import { localToIso } from './dueDateEdit';
@@ -202,4 +202,21 @@ export const RETURN_REASON_MIN = 5;
 /** 0002 AC-29 and 0038 AC-7: Bring back in house while the truck is at the shop, or with no open job (old data). */
 export function canBringBack(ticket: Pick<RepairTicket, 'can' | 'outsourceJob'>): boolean {
   return !!ticket.can.bringBack && (!ticket.outsourceJob || ticket.outsourceJob.state === 'AT_SHOP');
+}
+
+/**
+ * Spec 0040, AC-2: shops near the ticket's garage first under "Near <garage>", the rest under
+ * "Other shops". With none near, one plain list.
+ */
+export function shopOptions(context: Pick<OutsourceContext, 'shops' | 'garageName'> | null) {
+  const shops = context?.shops ?? [];
+  const near = shops.filter((shop) => shop.near);
+  const grouped = near.length > 0 && !!context?.garageName;
+  const ordered = grouped ? [...near, ...shops.filter((shop) => !shop.near)] : shops;
+  return ordered.map((shop) => ({
+    value: shop.id,
+    label: shop.name,
+    description: shop.address ?? undefined,
+    group: grouped ? (shop.near ? `Near ${context.garageName}` : 'Other shops') : undefined,
+  }));
 }

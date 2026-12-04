@@ -661,6 +661,7 @@ export function RepairDetailPage() {
           open
           onOpenChange={(open) => !open && setTransfer(null)}
           repairNumber={rep}
+          garage={ticket.garageLocation}
           onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
           onSubmit={sendTransferRequest}
         />
@@ -670,6 +671,7 @@ export function RepairDetailPage() {
           open
           onOpenChange={(open) => !open && setTransfer(null)}
           repairNumber={rep}
+          garage={ticket.garageLocation}
           request={ticket.transferRequest}
           onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
           onSubmit={(replacementId) => {
@@ -1010,6 +1012,7 @@ export function RepairDetailPage() {
           open={dialog === 'primary'}
           onOpenChange={(open) => setDialog(open ? 'primary' : null)}
           repairNumber={rep}
+          garage={ticket.garageLocation}
           status={ticket.status}
           onSubmit={assign}
         />
@@ -1021,6 +1024,7 @@ export function RepairDetailPage() {
           open={edits.session.open}
           onOpenChange={(open) => !open && edits.close()}
           repairNumber={rep}
+          garage={edits.session.ticket.garageLocation}
           status={edits.session.ticket.status}
           current={edits.session.ticket.mechanics ?? []}
           needsReason={editNeedsReason(edits.session.ticket)}

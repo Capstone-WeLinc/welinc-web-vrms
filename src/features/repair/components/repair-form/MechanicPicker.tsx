@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react';
-import { Controller, useFormState, type UseFormClearErrors } from 'react-hook-form';
+import { Controller, useFormState, useWatch, type UseFormClearErrors } from 'react-hook-form';
 import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type { MechanicOption } from '../../../../lib/api/vrmsConfigApi';
 import type { OptionList } from '../../hooks/useRepairFormOptions';
 import type { RepairFormControl, RepairFormInput } from '../../lib/repairFormSchema';
-import { mechanicDescription, sharedNames, sortMechanics } from '../../lib/mechanicOrder';
+import { byGarage, sharedNames, sortMechanics } from '../../lib/mechanicOrder';
 import { ListError } from './RepairFormParts';
 
 interface MechanicPickerProps {
@@ -27,6 +27,8 @@ interface MechanicPickerProps {
 export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPickerProps) {
   const id = useId();
   const { errors } = useFormState({ control, name: 'mechanics' });
+  // Spec 0040: the chosen garage's mechanics lead
+  const garage = useWatch({ control, name: 'garageLocation' });
   const sorted = useMemo(() => sortMechanics(mechanics.data ?? []), [mechanics.data]);
   const shared = useMemo(() => sharedNames(mechanics.data ?? []), [mechanics.data]);
   const noneInHouse = mechanics.data?.length === 0;
@@ -38,13 +40,12 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
       render={({ field }) => {
         const chips = field.value;
         // Picks are by Mechanic id, so two people with one name stay apart (spec 0009, AC-27)
-        const options: ComboboxOption[] = sorted
-          .filter((m) => !chips.some((chip) => chip.id === m.id))
-          .map((m) => ({
+        const free = sorted.filter((m) => !chips.some((chip) => chip.id === m.id));
+        const options: ComboboxOption[] = byGarage(free, garage, shared).map(({ mechanic: m, group, description }) => ({
             value: m.id,
             label: m.name,
-            group: 'In house',
-            description: mechanicDescription(m, shared),
+            group: group ?? 'In house',
+            description,
             title: m.email ?? undefined,
             badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
           }));

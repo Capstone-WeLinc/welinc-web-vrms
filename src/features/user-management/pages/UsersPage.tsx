@@ -163,6 +163,7 @@ export function UsersPage() {
         finalFocusRef={dialogFocus}
         onWorkChanged={reloadWorkload}
         onRoster={dialog.user ? onMechanicRoster(dialog.user, workload) : false}
+        garage={dialog.user ? workload?.get(dialog.user.id)?.garage : undefined}
       />
     </div>
   );

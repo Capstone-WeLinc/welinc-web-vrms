@@ -139,6 +139,15 @@ function changeDetail(event: AuditEvent): ReactNode {
       </p>
     );
   }
+  if (event.type === 'MECHANIC_GARAGE_CHANGED') {
+    const garage = changeOf(event, 'mechanicGarage');
+    if (!garage) return null;
+    return (
+      <p className="text-body text-muted-foreground">
+        {garage.before ?? 'No garage'} → {garage.after ?? 'No garage'}
+      </p>
+    );
+  }
   if (event.type === 'ISSUE_REVIEWED') {
     // Before the ISSUE_ branch below, which would read it as an issue edit
     const [mark, ...note] = issueReviewLines(event);

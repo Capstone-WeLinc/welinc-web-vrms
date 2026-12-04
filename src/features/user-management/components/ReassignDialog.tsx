@@ -6,7 +6,7 @@ import { FormAlert } from '../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../components/shared/ResponsiveDialog';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getAvailableMechanics, type MechanicOpenTicket, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
-import { mechanicDescription, sharedNames } from '../../repair/lib/mechanicOrder';
+import { byGarage, sharedNames } from '../../repair/lib/mechanicOrder';
 import { reassignCandidates } from '../lib/workload';
 
 interface ReassignDialogProps {
@@ -63,15 +63,15 @@ export function ReassignDialog({ ticket, fromName, finalFocusRef, onOpenChange, 
   const options = useMemo<ComboboxOption[]>(() => {
     // The email sits in the row only where two candidates share a name; otherwise it is the hover title
     const shared = sharedNames(candidates);
-    return candidates.map((m) => ({
+    return byGarage(candidates, ticket?.garageName, shared).map(({ mechanic: m, group, description }) => ({
       value: m.id,
       label: m.name,
-      group: 'In house',
-      description: mechanicDescription(m, shared),
+      group: group ?? 'In house',
+      description,
       title: m.email ?? undefined,
       badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
     }));
-  }, [candidates]);
+  }, [candidates, ticket?.garageName]);
   const picked = candidates.find((m) => m.id === pickedId) ?? null;
 
   const close = (next: boolean) => {

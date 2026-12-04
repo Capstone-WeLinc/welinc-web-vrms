@@ -20,6 +20,7 @@ import {
   type RepairFormControl,
   type RepairFormInput,
 } from '../../lib/repairFormSchema';
+import { knownFixOptions } from '../../lib/knownFixOptions';
 import { FieldSkeleton, ListError } from './RepairFormParts';
 import { useModuleOn } from '../../../../lib/permissions/usePermissions';
 
@@ -52,18 +53,13 @@ const PRIORITY_ORDER: RepairPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 const OTHER_OPTION: ComboboxOption = { value: OTHER_ISSUE, label: 'Other (describe it yourself)' };
 
-/** Grouped by category in category order, most seen first inside each group (AC-24). */
-function entryOptions(entries: EntryOption[], categories: IssueCategory[]): ComboboxOption[] {
+/** Category order, most seen first inside each (AC-24); the chosen system's fixes lead (spec 0040). */
+function entryOptions(entries: EntryOption[], categories: IssueCategory[], categoryId: string): ComboboxOption[] {
   const rank = new Map(categories.map((c, index) => [c.id, index]));
-  return [...entries]
-    .sort((a, b) => (rank.get(a.categoryId) ?? 999) - (rank.get(b.categoryId) ?? 999) || b.seenCount - a.seenCount)
-    .map((entry) => ({
-      value: entry.id,
-      label: entry.name,
-      description: `Seen ${entry.seenCount}×`,
-      keywords: [entry.symptoms],
-      group: entry.categoryName,
-    }));
+  const sorted = [...entries].sort(
+    (a, b) => (rank.get(a.categoryId) ?? 999) - (rank.get(b.categoryId) ?? 999) || b.seenCount - a.seenCount,
+  );
+  return knownFixOptions(sorted, categoryId);
 }
 
 /** "Usually 2 h of work · about ₱3,450" (AC-25); the estimate stands in until there is a median. */
@@ -87,7 +83,10 @@ interface IssueCardProps {
 
 function IssueCard({ control, index, canRemove, onRemove, categories, entries, setValue, getValues }: IssueCardProps) {
   const { rootCauses } = getRepairFormOptions();
-  const [description, entryId] = useWatch({ control, name: [`issues.${index}.description`, `issues.${index}.knowledgeEntryId`] });
+  const [description, entryId, categoryId] = useWatch({
+    control,
+    name: [`issues.${index}.description`, `issues.${index}.knowledgeEntryId`, `issues.${index}.categoryId`],
+  });
   const length = description?.length ?? 0;
   const number = index + 1;
   const activeCategories = categories.data ?? [];
@@ -146,7 +145,7 @@ function IssueCard({ control, index, canRemove, onRemove, categories, entries, s
                 <Combobox
                   {...controlProps}
                   ref={field.ref}
-                  options={entryOptions(entries.data ?? [], activeCategories)}
+                  options={entryOptions(entries.data ?? [], activeCategories, categoryId)}
                   pinnedOption={OTHER_OPTION}
                   value={field.value}
                   onValueChange={pick}

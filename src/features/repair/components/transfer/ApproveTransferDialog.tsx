@@ -12,6 +12,8 @@ interface ApproveTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
+  garage?: string;
   request: TransferRequest;
   /** The ticket's mechanics as the page shows them, the requester among them. */
   onTicket: readonly string[];
@@ -24,9 +26,9 @@ interface ApproveTransferDialogProps {
  * in one save, and the status stays. The suggested mechanic starts picked while still allowed. A
  * replacement is needed only when the requester is alone on the ticket.
  */
-export function ApproveTransferDialog({ open, onOpenChange, repairNumber, request, onTicket, onSubmit }: ApproveTransferDialogProps) {
+export function ApproveTransferDialog({ open, onOpenChange, repairNumber, garage, request, onTicket, onSubmit }: ApproveTransferDialogProps) {
   const pickerId = useId();
-  const { loading, failed, retry, candidates, options } = useTransferOptions(open, onTicket, false);
+  const { loading, failed, retry, candidates, options } = useTransferOptions(open, onTicket, false, garage);
   // Null until someone picks; until then the suggestion stands in when it is still allowed
   const [picked, setPicked] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

@@ -4,7 +4,7 @@ import { BookOpen, Link2, Pencil, Trash2 } from 'lucide-react';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -15,11 +15,11 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { useClamped } from '../../../hooks/useClamped';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
-import type { EntryOption } from '../../../lib/api/knowledgeApi';
 import { linkIssueKnowledge } from '../../../lib/api/repairApi';
 import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
+import { knownFixOptions } from '../lib/knownFixOptions';
 import { relinkLossMessage, STEP_TAG_TOOLTIP, stepTag } from '../lib/checklist';
 import {
   issueAnchor,
@@ -35,16 +35,6 @@ import { hasSavedResolution } from '../lib/resolutionForm';
 import { SuggestDialog } from '../../knowledge-base/components/SuggestDialog';
 
 /** Same option shape as the repair form picker (spec 0007, AC-24, AC-27). */
-function linkOptions(entries: EntryOption[]): ComboboxOption[] {
-  return entries.map((entry) => ({
-    value: entry.id,
-    label: entry.name,
-    description: `Seen ${entry.seenCount}×`,
-    keywords: [entry.symptoms],
-    group: entry.categoryName,
-  }));
-}
-
 interface ProgressProps {
   state: IssueState;
   ticked: number;
@@ -326,7 +316,7 @@ export function IssueRow(props: IssueRowProps) {
     <div className="flex flex-col gap-1.5">
       <Combobox
         aria-label={entry ? `Replace the known fix for issue ${n}` : `Link a known fix to issue ${n}`}
-        options={linkOptions(entries.options ?? [])}
+        options={knownFixOptions(entries.options ?? [], issue.categoryId ?? '')}
         value={entry?.id ?? ''}
         onValueChange={(value) => void link(value)}
         placeholder={entries.options ? 'Link a known fix' : 'Loading known fixes…'}
