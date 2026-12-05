@@ -16,6 +16,7 @@ import type { UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { DraftBanner } from '../components/DraftBanner';
 import { GuideMainCard, GuideSideCard } from '../components/GuideOverview';
 import { SuggestDialog } from '../components/SuggestDialog';
+import { MarkReviewedButton } from '../components/MarkReviewedButton';
 import { UsageTab } from '../components/UsageTab';
 import { formatDay, workTime } from '../lib/entryFormat';
 import { useEntry } from '../hooks/useKnowledgeData';
@@ -30,6 +31,7 @@ export function KnowledgeEntryPage() {
   const { entryId = '' } = useParams<{ entryId: string }>();
   const location = useLocation();
   const isEditor = useCan('knowledge.edit');
+  const canPublish = useCan('knowledge.publish');
   const suggests = useCan('knowledge.suggest') && !isEditor;
   const entry = useEntry(entryId);
   const back = backTo((location.state as { from?: unknown } | null)?.from);
@@ -123,6 +125,7 @@ export function KnowledgeEntryPage() {
                     </span>
                   )}
                 </p>
+                {canPublish && <MarkReviewedButton entry={data} onDone={entry.retry} onStale={entry.retry} />}
               </div>
             )}
           </div>
@@ -156,7 +159,7 @@ export function KnowledgeEntryPage() {
         </section>
       )}
       {tab === 'usage' ? (
-        <UsageTab entryId={data.id} period={period} onPeriod={setPeriod} />
+        <UsageTab entryId={data.id} period={period} onPeriod={setPeriod} canDecide={canPublish} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
           <div className="min-w-0 lg:col-span-2">

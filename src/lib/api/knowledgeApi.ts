@@ -431,8 +431,74 @@ export interface EntryUsage {
   repeatRepairs: { count: number; links: { fromTicketId: string; fromNumber: string; laterTicketId: string; laterNumber: string }[] };
   returnedAtVerify: { count: number; of: number };
   trend: { month: string; uses: number; fixedFirstTime: number }[];
+  /** Every group on this guide's tickets; `inReview` once it reached the threshold. */
+  ticketChanges: (TicketChangeGroup & { decided: boolean; inReview: boolean })[];
 }
 
 export async function getEntryUsage(id: string, period: UsagePeriod): Promise<EntryUsage> {
   return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params: { period } })).data;
+}
+
+// ── To review (spec 0044, AC-27 to AC-30) ─────────────────────────────────
+
+export type ReviewType = 'NEEDS_REVIEW' | 'FROM_MECHANICS' | 'TICKET_CHANGES' | 'RECURRING' | 'AI_FLAGS' | 'AI_DRAFTS';
+
+export interface ReviewRow {
+  type: ReviewType;
+  key: string;
+  entryId: string | null;
+  title: string;
+  reason: string;
+  count: number;
+  since: string;
+  unsafe: boolean;
+  /** Per type: Needs review `{ reasons, unsafeFlags }`, a mechanic suggestion, a ticket change group or a recurring problem group. */
+  payload: unknown;
+}
+
+export interface ReviewList {
+  total: number;
+  page: number;
+  types: { type: ReviewType; label: string }[];
+  rows: ReviewRow[];
+}
+
+/** `type` left out is All (Recurring problems excluded). */
+export async function getReview(type: ReviewType | undefined, page: number): Promise<ReviewList> {
+  return (await api.get<ReviewList>('/vrms/knowledge/review', { params: { type, page } })).data;
+}
+
+export interface ReviewedResult {
+  reviewBy: string;
+  lastReviewedAt: string;
+  updatedAt: string;
+  cleared: { reasons: string[]; feedbackRows: number };
+  stillWaiting: { unsafeFlags: number; suggestedChanges: number; ticketChanges: number };
+}
+
+export async function markReviewed(id: string, lastUpdatedAt: string): Promise<ReviewedResult> {
+  const result = (await api.post<ReviewedResult>(`/vrms/knowledge/entries/${id}/reviewed`, { lastUpdatedAt })).data;
+  refreshNavCounts();
+  return result;
+}
+
+export interface TicketChangeGroup {
+  entryId: string;
+  kind: 'ADDED' | 'REWORDED';
+  textKey: string;
+  label: string;
+  was: string | null;
+  tickets: number;
+  lastAt: string;
+}
+
+export async function decideTicketChange(body: {
+  entryId: string;
+  kind: 'ADDED' | 'REWORDED';
+  textKey: string;
+  decision: 'ADDED_TO_DRAFT' | 'IGNORED';
+}): Promise<{ decision: string; draft: { baseVersion: number; highlightStep: number | null } | null; appendedFallback: boolean }> {
+  const result = (await api.post('/vrms/knowledge/ticket-changes/decide', body)).data;
+  refreshNavCounts();
+  return result;
 }

@@ -9,7 +9,7 @@ import { getNavSections, withCounts } from './navItems';
 const CHIEF: PermissionKey[] = ['ticket.view', 'ticket.view_all', 'ticket.verify', 'knowledge.view', 'knowledge.edit'];
 const sections = withCounts(
   getNavSections((key) => CHIEF.includes(key), { inRoster: true }),
-  { open: 12, signoff: 3, mine: 0, suggestions: 140 },
+  { open: 12, signoff: 3, mine: 0, knowledgeReview: 140 },
 );
 
 const render = (url: string) =>

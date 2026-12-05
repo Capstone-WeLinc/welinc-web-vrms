@@ -19,7 +19,7 @@ export interface NavCounts {
   mine?: number;
   active?: number;
   sentBack?: number;
-  suggestions?: number;
+  knowledgeReview?: number;
 }
 
 export interface NavItem {
@@ -88,7 +88,7 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
   const knowledgePages: NavItem[] | undefined = editsKnowledge
     ? [
         { to: '/knowledge-base', label: 'Guides', icon: BookOpen },
-        { to: '/knowledge-base/suggestions', label: 'Suggestions', icon: BookOpen, countKey: 'suggestions', hot: true },
+        { to: '/knowledge-base/suggestions', label: 'Suggestions', icon: BookOpen, countKey: 'knowledgeReview', hot: true },
       ]
     : undefined;
 
@@ -211,7 +211,7 @@ const COUNT_PHRASES: Record<keyof NavCounts, string> = {
   mine: 'assigned to you',
   active: 'in progress',
   sentBack: 'sent back to you',
-  suggestions: 'suggestions to review',
+  knowledgeReview: 'guides to review',
 };
 
 export function countName(key: keyof NavCounts, count: number) {
