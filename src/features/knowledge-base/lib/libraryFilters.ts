@@ -1,32 +1,33 @@
 import type { EntryListParams, EntrySort, EntryStatusFilter } from '../../../lib/api/knowledgeApi';
 
-// Spec 0007, AC-8: the library's search, filters and page live in the URL. Defaults are left out
-// of it, and an unknown or malformed value reads as its default. A mechanic always gets Active
-// entries sorted by Most seen, whatever the URL says.
+// Spec 0044, AC-6 and AC-8: the library's search, filters and page live in the URL. Defaults are
+// left out of it, and an unknown or malformed value reads as its default. A mechanic always gets
+// Active guides sorted by Most seen, whatever the URL says.
 
-export const STATUS_FILTERS: { value: EntryStatusFilter; label: string }[] = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'INACTIVE', label: 'Inactive' },
-  { value: 'ALL', label: 'All' },
+/** The rail's "To look at" views. `active` is the default and never written to the URL. */
+export type LibraryView = 'active' | 'drafts' | 'inactive';
+
+export const LOOK_AT_VIEWS: { value: Exclude<LibraryView, 'active'>; label: string; status: EntryStatusFilter }[] = [
+  { value: 'drafts', label: 'Drafts', status: 'DRAFT' },
+  { value: 'inactive', label: 'Inactive', status: 'INACTIVE' },
 ];
 
 export const SORTS: { value: EntrySort; label: string }[] = [
   { value: 'seen', label: 'Most seen' },
-  { value: 'updated', label: 'Recently updated' },
-  { value: 'name', label: 'A to Z' },
+  { value: 'updated', label: 'Recently changed' },
+  { value: 'name', label: 'Name, A to Z' },
 ];
 
 export type LibraryFilterValues = {
   /** The search already sent (debounced), not the text still being typed. */
   q: string;
-  /** A category id, or 'all'. */
-  categoryId: string;
-  status: EntryStatusFilter;
+  /** A system (category) id, or 'all'. */
+  system: string;
+  view: LibraryView;
   sort: EntrySort;
 };
 
-export const DEFAULT_LIBRARY_FILTERS: LibraryFilterValues = { q: '', categoryId: 'all', status: 'ACTIVE', sort: 'seen' };
+export const DEFAULT_LIBRARY_FILTERS: LibraryFilterValues = { q: '', system: 'all', view: 'active', sort: 'seen' };
 
 export const LIBRARY_PAGE_SIZE = 20;
 
@@ -41,13 +42,13 @@ function readPage(value: string | null) {
 
 export function readLibraryState(params: URLSearchParams, isEditor: boolean) {
   const q = params.get('q')?.trim() ?? '';
-  const category = params.get('category');
-  const status = STATUS_FILTERS.find((s) => s.value === params.get('status'))?.value;
+  const system = params.get('system');
+  const view = LOOK_AT_VIEWS.find((v) => v.value === params.get('view'))?.value;
   const sort = SORTS.find((s) => s.value === params.get('sort'))?.value;
   const filters: LibraryFilterValues = {
     q: q.length <= SEARCH_MAX_LENGTH ? q : '',
-    categoryId: category && UUID.test(category) ? category : 'all',
-    status: isEditor ? (status ?? DEFAULT_LIBRARY_FILTERS.status) : 'ACTIVE',
+    system: system && UUID.test(system) ? system : 'all',
+    view: isEditor ? (view ?? 'active') : 'active',
     sort: isEditor ? (sort ?? DEFAULT_LIBRARY_FILTERS.sort) : 'seen',
   };
   return { filters, page: readPage(params.get('page')) };
@@ -57,28 +58,29 @@ export function readLibraryState(params: URLSearchParams, isEditor: boolean) {
 export function writeLibraryState(filters: LibraryFilterValues, page: number) {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
-  if (filters.categoryId !== 'all') params.set('category', filters.categoryId);
-  if (filters.status !== DEFAULT_LIBRARY_FILTERS.status) params.set('status', filters.status);
+  if (filters.system !== 'all') params.set('system', filters.system);
+  if (filters.view !== 'active') params.set('view', filters.view);
   if (filters.sort !== DEFAULT_LIBRARY_FILTERS.sort) params.set('sort', filters.sort);
   if (page > 1) params.set('page', String(page));
   return params;
 }
 
-export function hasActiveFilters(filters: LibraryFilterValues) {
-  return (
-    filters.q !== '' ||
-    filters.categoryId !== 'all' ||
-    filters.status !== DEFAULT_LIBRARY_FILTERS.status ||
-    filters.sort !== DEFAULT_LIBRARY_FILTERS.sort
-  );
+export function viewStatus(view: LibraryView): EntryStatusFilter {
+  return LOOK_AT_VIEWS.find((v) => v.value === view)?.status ?? 'ACTIVE';
 }
 
 export function libraryParams(filters: LibraryFilterValues, page: number): EntryListParams {
   return {
     q: filters.q || undefined,
-    categoryId: filters.categoryId === 'all' ? undefined : filters.categoryId,
-    status: filters.status,
+    categoryId: filters.system === 'all' ? undefined : filters.system,
+    status: viewStatus(filters.view),
     sort: filters.sort,
     page,
   };
+}
+
+/** The first sentence of the symptoms, for the quick look (AC-7a). */
+export function firstSentence(text: string) {
+  const line = text.trim().split('\n')[0] ?? '';
+  return /^.*?[.!?](?=\s|$)/.exec(line)?.[0] ?? line;
 }

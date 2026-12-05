@@ -6,8 +6,8 @@ const fetchCategories = (key: string) => getCategories(key === 'all');
 const fetchEntry = (key: string) => getEntry(key);
 
 /** One page of library results (AC-9). A string key, so equal params never refetch. */
-export function useEntryList(params: EntryListParams) {
-  return useLoad(JSON.stringify(params), fetchEntries, 'The knowledge base didn’t load.');
+export function useEntryList(params: EntryListParams | null) {
+  return useLoad(params && JSON.stringify(params), fetchEntries, 'The knowledge base didn’t load.');
 }
 
 /** Active categories, or every category for an editor who asks for inactive ones too. */

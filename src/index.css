@@ -1230,3 +1230,8 @@
     transition: none;
   }
 }
+
+/* A page that fits one screen: the viewport less the 64px top bar and the page's 24px padding. */
+@utility h-below-topbar {
+  height: calc(100dvh - --spacing(28));
+}
