@@ -11,6 +11,7 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { EntryActions } from '../components/EntryActions';
 import { EntryDetailSkeleton } from '../components/EntryDetailSkeleton';
+import { DraftBanner } from '../components/DraftBanner';
 import { GuideMainCard, GuideSideCard } from '../components/GuideOverview';
 import { SuggestDialog } from '../components/SuggestDialog';
 import { formatDay, workTime } from '../lib/entryFormat';
@@ -63,6 +64,7 @@ export function KnowledgeEntryPage() {
   return (
     <div key={data.id}>
       <BackLink to={back} label="Guides" />
+      {isEditor && <DraftBanner entry={data} onDiscarded={entry.retry} />}
       <Card className="mb-4 gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-2">
