@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react';
 import { useFieldArray, useWatch, type ControllerRenderProps, type UseFormGetValues, type UseFormSetValue } from 'react-hook-form';
 import { Info, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { FieldRow, FormSection } from '../../../../components/shared/FormSection';
 import type { EntryOption, IssueCategory, RepairPriority } from '../../../../lib/api/knowledgeApi';
-import { getRepairFormOptions } from '../../../../lib/repairOptions';
+import { rootCausesFor } from '../../../../lib/repairOptions';
 import { formatHours, formatPeso } from '../../../../lib/utils/format';
 import type { OptionList } from '../../hooks/useRepairFormOptions';
 import {
@@ -82,14 +83,24 @@ interface IssueCardProps {
 }
 
 function IssueCard({ control, index, canRemove, onRemove, categories, entries, setValue, getValues }: IssueCardProps) {
-  const { rootCauses } = getRepairFormOptions();
-  const [description, entryId, categoryId] = useWatch({
+  const [description, entryId, categoryId, rootCause] = useWatch({
     control,
-    name: [`issues.${index}.description`, `issues.${index}.knowledgeEntryId`, `issues.${index}.categoryId`],
+    name: [
+      `issues.${index}.description`,
+      `issues.${index}.knowledgeEntryId`,
+      `issues.${index}.categoryId`,
+      `issues.${index}.rootCause`,
+    ],
   });
   const length = description?.length ?? 0;
   const number = index + 1;
   const activeCategories = categories.data ?? [];
+  // The causes follow the vehicle system; a cause that doesn't fit a newly picked system is cleared
+  const systemName = activeCategories.find((c) => c.id === categoryId)?.name;
+  const rootCauses = useMemo(() => rootCausesFor(systemName), [systemName]);
+  useEffect(() => {
+    if (rootCause && !rootCauses.includes(rootCause)) setValue(`issues.${index}.rootCause`, '', { shouldDirty: true });
+  }, [rootCauses, rootCause, index, setValue]);
   const picked = entries.data?.find((e) => e.id === entryId);
   const template = picked?.descriptionTemplate ?? null;
   const canUseTemplate = !!template && description.trim() !== '' && description !== template;

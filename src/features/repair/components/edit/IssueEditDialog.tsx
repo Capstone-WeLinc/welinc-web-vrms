@@ -11,7 +11,7 @@ import { FormAlert } from '../../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getCategories, getEntryOptions, type EntryOption, type IssueCategory } from '../../../../lib/api/knowledgeApi';
-import { getRepairFormOptions } from '../../../../lib/repairOptions';
+import { rootCausesFor } from '../../../../lib/repairOptions';
 import { useModuleOn } from '../../../../lib/permissions/usePermissions';
 import type { RepairIssue, RepairTicket } from '../../../../types';
 import { guardedClose } from '../../hooks/useEditSession';
@@ -87,6 +87,13 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
   }, [mode, knowledgeOn]);
 
   const fixes = useMemo(() => knownFixOptions(entries, categoryId), [entries, categoryId]);
+  // The causes follow the system; a cause that doesn't fit a newly picked system is cleared
+  const systemName = categories?.find((c) => c.id === categoryId)?.name ?? (issue?.categoryId === categoryId ? issue?.categoryName : undefined);
+  const rootCauses = useMemo(() => rootCausesFor(systemName ?? undefined), [systemName]);
+  const rootCause = useWatch({ control, name: 'rootCause' });
+  useEffect(() => {
+    if (mode === 'add' && rootCause && !rootCauses.includes(rootCause)) setValue('rootCause', '', { shouldDirty: true });
+  }, [mode, rootCauses, rootCause, setValue]);
 
   /** A fix from another system moves the System field to it (spec 0040, AC-1). */
   const pickFix = (value: string) => {
@@ -189,7 +196,7 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
                     <SelectValue placeholder="Choose a root cause" />
                   </SelectTrigger>
                   <SelectContent>
-                    {getRepairFormOptions().rootCauses.map((cause) => (
+                    {rootCauses.map((cause) => (
                       <SelectItem key={cause} value={cause}>
                         {cause}
                       </SelectItem>
