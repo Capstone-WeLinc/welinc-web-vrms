@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWatch, type UseFormClearErrors, type UseFormSetValue } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
@@ -45,9 +45,15 @@ export function VehicleSection({
   driverOptional,
 }: VehicleSectionProps) {
 
+  // A truck already in repair has its open ticket, so it shows only when searched for by plate or
+  // model; the list itself offers the trucks that can take a new ticket
+  const [vehicleSearch, setVehicleSearch] = useState('');
+  const plate = useWatch({ control, name: 'vehiclePlate' });
   const vehicleOptions = useMemo<ComboboxOption[]>(
     () =>
-      (vehicles.data ?? []).map((v) => ({
+      (vehicles.data ?? [])
+        .filter((v) => v.status !== 'UNDER_REPAIR' || vehicleSearch.trim() !== '' || v.plateNumber === plate)
+        .map((v) => ({
         value: v.plateNumber,
         label: v.plateNumber,
         description: v.model,
@@ -62,7 +68,7 @@ export function VehicleSection({
             <StatusBadge status={v.status} />
           ) : undefined,
       })),
-    [vehicles.data],
+    [vehicles.data, vehicleSearch, plate],
   );
 
   // Spec 0029 (child 0005), AC-31: an empty reading starts at VMMS's, once per picked truck
@@ -99,6 +105,7 @@ export function VehicleSection({
                   value={field.value}
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
+                  onSearchChange={setVehicleSearch}
                   placeholder="Choose a vehicle"
                   searchPlaceholder="Search by plate or model"
                   emptyText={NOT_IN_VMMS}
@@ -109,12 +116,12 @@ export function VehicleSection({
           {vehicles.failed && (
             <ListError message="Couldn’t load vehicles." retrying={vehicles.retrying} onRetry={vehicles.retry} />
           )}
-          {/* Spec 0029 (child 0005), AC-32 */}
-          <RegisterRequests
+          {/* Spec 0029 (child 0005), AC-32: only while no truck is picked */}
+          {!plate && <RegisterRequests
             garages={garages.data ?? []}
             plates={(vehicles.data ?? []).map((v) => v.plateNumber)}
-            onUse={(plate) => setValue('vehiclePlate', plate, { shouldDirty: true, shouldValidate: true })}
-          />
+            onUse={(next) => setValue('vehiclePlate', next, { shouldDirty: true, shouldValidate: true })}
+          />}
         </div>
 
         <VehicleCard state={summary} />

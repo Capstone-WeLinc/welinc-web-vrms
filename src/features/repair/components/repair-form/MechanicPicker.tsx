@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Controller, useFormState, useWatch, type UseFormClearErrors } from 'react-hook-form';
 import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +32,9 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
   const sorted = useMemo(() => sortMechanics(mechanics.data ?? []), [mechanics.data]);
   const shared = useMemo(() => sharedNames(mechanics.data ?? []), [mechanics.data]);
   const noneInHouse = mechanics.data?.length === 0;
+  // The chosen garage's mechanics are the list; the rest show once you search
+  const [search, setSearch] = useState('');
+  const scoped = !!garage && (mechanics.data ?? []).some((m) => m.garage?.name === garage);
 
   return (
     <Controller
@@ -41,7 +44,8 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
         const chips = field.value;
         // Picks are by Mechanic id, so two people with one name stay apart (spec 0009, AC-27)
         const free = sorted.filter((m) => !chips.some((chip) => chip.id === m.id));
-        const options: ComboboxOption[] = byGarage(free, garage, shared).map(({ mechanic: m, group, description }) => ({
+        const visible = scoped && search.trim() === '' ? free.filter((m) => m.garage?.name === garage) : free;
+        const options: ComboboxOption[] = byGarage(visible, garage, shared).map(({ mechanic: m, group, description }) => ({
             value: m.id,
             label: m.name,
             group: group ?? 'In house',
@@ -80,6 +84,7 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
                 const picked = sorted.find((m) => m.id === mechanicId);
                 if (picked) add({ id: picked.id, name: picked.name });
               }}
+              onSearchChange={setSearch}
               placeholder="Add a mechanic"
               searchPlaceholder="Search mechanics"
               emptyText="No mechanic matches."
@@ -87,7 +92,9 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
             <FieldDescription id={`${id}-help`}>
               {noneInHouse
                 ? 'No in house mechanics are set up yet. Give someone a mechanic role on the Users page.'
-                : 'Pick everyone working on this repair.'}
+                : scoped
+                  ? `Showing ${garage} mechanics. Search to add someone from another garage.`
+                  : 'Pick everyone working on this repair.'}
             </FieldDescription>
             {mechanics.failed && (
               <ListError message="Couldn’t load mechanics." retrying={mechanics.retrying} onRetry={mechanics.retry} />
