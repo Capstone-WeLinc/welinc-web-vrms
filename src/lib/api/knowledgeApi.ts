@@ -502,3 +502,8 @@ export async function decideTicketChange(body: {
   refreshNavCounts();
   return result;
 }
+
+/** Rows under All, for the Suggestions tab badge (the sidebar reads `knowledgeReview`). */
+export async function getReviewCount(): Promise<number> {
+  return (await api.get<{ count: number }>('/vrms/knowledge/review/count')).data.count;
+}

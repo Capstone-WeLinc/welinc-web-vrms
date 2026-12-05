@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 
 import { cn } from '@/lib/utils';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { getSuggestionCount } from '../../../lib/api/knowledgeApi';
+import { getReviewCount } from '../../../lib/api/knowledgeApi';
 import { useLoad } from '../hooks/useLoad';
 
 interface KnowledgeHeaderProps {
@@ -13,7 +13,7 @@ interface KnowledgeHeaderProps {
   action?: ReactNode;
 }
 
-const fetchCount = () => getSuggestionCount();
+const fetchCount = () => getReviewCount();
 
 const TABS = [
   { to: '/knowledge-base', label: 'Library', end: true },
