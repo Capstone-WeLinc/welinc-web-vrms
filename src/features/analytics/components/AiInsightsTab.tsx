@@ -1,10 +1,7 @@
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import type { AnalyticsData } from '../hooks/useAnalyticsData';
 import { ChartCard, EmptyState, KpiCard, SectionGate } from './ChartPrimitives';
-import { legendText } from './legendText';
-import { IssueFrequencyChart } from './IssueFrequencyChart';
-import { PALETTE, chartTooltipProps, getAiFeedbackStats, modelDisplayName } from '../utils';
+import { getAiFeedbackStats } from '../utils';
 
 function FeedbackStat({ count, label, color, icon: Icon }: { count: number; label: string; color: string; icon: typeof ThumbsUp }) {
   return (
@@ -19,16 +16,8 @@ function FeedbackStat({ count, label, color, icon: Icon }: { count: number; labe
   );
 }
 
-export function AiInsightsTab({ aiStats, issueFreq, sections, retry }: AnalyticsData) {
+export function AiInsightsTab({ aiStats, sections, retry }: AnalyticsData) {
   const { totalFb, helpful, notHelpful, satRate, avgRating } = getAiFeedbackStats(aiStats);
-
-  // Merge raw model ids that share a display name
-  const deduped: Record<string, number> = {};
-  Object.entries(aiStats?.models_used ?? {}).forEach(([model, count]) => {
-    const name = modelDisplayName(model);
-    deduped[name] = (deduped[name] || 0) + count;
-  });
-  const modelData = Object.entries(deduped).map(([name, value]) => ({ name, value }));
 
   const satColor = satRate >= 80 ? 'var(--success)' : satRate >= 50 ? 'var(--warning)' : 'var(--danger)';
 
@@ -43,26 +32,7 @@ export function AiInsightsTab({ aiStats, issueFreq, sections, retry }: Analytics
         <KpiCard label="Feedback Received" value={totalFb} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 *:min-w-0 lg:grid-cols-2">
-        <ChartCard title="AI Model Usage Distribution">
-          {modelData.length === 0
-            ? <EmptyState label="No AI interaction data yet" />
-            : (
-              <div style={{ height: 240 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={modelData} dataKey="value" nameKey="name" cx="40%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={4} strokeWidth={0}>
-                      {modelData.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
-                    </Pie>
-                    <Tooltip {...chartTooltipProps} formatter={(v, name) => [v, name]} />
-                    <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 12, paddingLeft: 16 }} formatter={legendText} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-        </ChartCard>
-
-        <ChartCard title="Mechanic Feedback Summary">
+      <ChartCard title="Mechanic Feedback Summary">
           {totalFb === 0 ? <EmptyState label="No ratings yet" /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
             <div style={{ display: 'flex', gap: 16 }}>
@@ -93,18 +63,9 @@ export function AiInsightsTab({ aiStats, issueFreq, sections, retry }: Analytics
             </div>
           </div>
           )}
-        </ChartCard>
-      </div>
+      </ChartCard>
       </div>
       </SectionGate>
-
-      <ChartCard title="Top Recurring Repair Issues (AI Knowledge Base)">
-        <SectionGate state={sections.issueFreq} onRetry={() => retry('issueFreq')} height={220}>
-        {issueFreq.length === 0
-          ? <EmptyState label="No issue frequency data" />
-          : <IssueFrequencyChart data={issueFreq.slice(0, 8)} gradientId="gradAiIssueBar" />}
-        </SectionGate>
-      </ChartCard>
     </div>
   );
 }

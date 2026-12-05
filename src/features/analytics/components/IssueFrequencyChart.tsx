@@ -22,9 +22,9 @@ export function IssueFrequencyChart({ data, gradientId }: { data: IssueFreq[]; g
               tick={{ fill: 'var(--text)', fontSize: 11, fontWeight: 500 }}
               tickFormatter={(v: string) => {
                 const cleaned = cleanIssueLabel(v);
-                return cleaned.length > 30 ? `${cleaned.substring(0, 30)}…` : cleaned;
+                return cleaned.length > 40 ? `${cleaned.substring(0, 40)}…` : cleaned;
               }}
-              width={220}
+              width={240}
               axisLine={false}
               tickLine={false}
             />

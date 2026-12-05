@@ -74,13 +74,6 @@ export function getAiFeedbackStats(aiStats: AiStats | null) {
   };
 }
 
-export function modelDisplayName(model: string) {
-  if (model.includes('2.0-flash')) return 'Gemini 2.0 Flash';
-  if (model.includes('1.5-pro')) return 'Gemini 1.5 Pro';
-  if (model.includes('1.5-flash')) return 'Gemini 1.5 Flash';
-  return model;
-}
-
 export const tooltipStyle: CSSProperties = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',
