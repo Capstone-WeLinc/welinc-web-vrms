@@ -507,3 +507,58 @@ export async function decideTicketChange(body: {
 export async function getReviewCount(): Promise<number> {
   return (await api.get<{ count: number }>('/vrms/knowledge/review/count')).data.count;
 }
+
+// ── History (spec 0044, AC-18) ────────────────────────────────────────────
+
+export interface VersionRow {
+  number: number;
+  note: string | null;
+  publishedByName: string | null;
+  publishedByEmail: string;
+  publishedAt: string;
+}
+
+export interface StatusChange {
+  id: string;
+  from: KnowledgeEntryStatus | null;
+  to: KnowledgeEntryStatus | 'REVIEWED' | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+export interface EntryVersions {
+  current: number | null;
+  versions: (VersionRow & { current: boolean })[];
+  statusChanges: StatusChange[];
+  /** Open tickets whose issue still follows an older version. */
+  olderTickets: { issueId: string; ticketId: string; repairNumber: string; status: RepairStatus; version: number }[];
+}
+
+export interface ListChange {
+  type: 'same' | 'added' | 'removed' | 'reworded';
+  from: string | null;
+  to: string | null;
+}
+
+export interface VersionDetail extends VersionRow {
+  content: EntryContent;
+  /** Only when compared: `before` is this version, `after` the live guide. */
+  diff?: { fields: { field: string; before: string | null; after: string | null }[]; steps: ListChange[]; parts: ListChange[] };
+}
+
+export async function getVersions(id: string): Promise<EntryVersions> {
+  return (await api.get<EntryVersions>(`/vrms/knowledge/entries/${id}/versions`)).data;
+}
+
+export async function getVersion(id: string, number: number, compare: boolean): Promise<VersionDetail> {
+  const params = compare ? { compare: 'current' } : undefined;
+  return (await api.get<VersionDetail>(`/vrms/knowledge/entries/${id}/versions/${number}`, { params })).data;
+}
+
+/** Publishes a new version copying an old one. */
+export async function restoreVersion(id: string, number: number, note: string) {
+  const response = await api.post<{ id: string; version: number }>(`/vrms/knowledge/entries/${id}/restore`, { number, note });
+  refreshNavCounts();
+  return response.data;
+}

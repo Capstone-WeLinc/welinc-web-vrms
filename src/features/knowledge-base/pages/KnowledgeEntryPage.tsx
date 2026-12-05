@@ -15,6 +15,7 @@ import { EntryDetailSkeleton } from '../components/EntryDetailSkeleton';
 import type { UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { DraftBanner } from '../components/DraftBanner';
 import { GuideMainCard, GuideSideCard } from '../components/GuideOverview';
+import { HistoryTab } from '../components/HistoryTab';
 import { SuggestDialog } from '../components/SuggestDialog';
 import { MarkReviewedButton } from '../components/MarkReviewedButton';
 import { UsageTab } from '../components/UsageTab';
@@ -25,6 +26,12 @@ import { useEntry } from '../hooks/useKnowledgeData';
 function backTo(from: unknown) {
   return typeof from === 'string' && from.startsWith('/knowledge-base') ? from : '/knowledge-base';
 }
+
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'usage', label: 'Usage' },
+  { id: 'history', label: 'History' },
+] as const;
 
 /** One knowledge entry (spec 0007, AC-12 to AC-16). */
 export function KnowledgeEntryPage() {
@@ -68,7 +75,8 @@ export function KnowledgeEntryPage() {
 
   const data = entry.data;
   const work = workTime(data.stats);
-  const tab = isEditor && params.get('tab') === 'usage' ? 'usage' : 'overview';
+  const asked = params.get('tab');
+  const tab = isEditor ? (TABS.find((t) => t.id === asked)?.id ?? 'overview') : 'overview';
   return (
     <div key={data.id}>
       <BackLink to={back} label="Guides" />
@@ -132,7 +140,7 @@ export function KnowledgeEntryPage() {
         )}
         {isEditor && (
           <nav aria-label="Guide sections" className="-mb-5 flex gap-1 border-t border-divider">
-            {(['overview', 'usage'] as const).map((t) => (
+            {TABS.map(({ id: t, label }) => (
               <button
                 key={t}
                 type="button"
@@ -143,7 +151,7 @@ export function KnowledgeEntryPage() {
                   tab === t ? 'font-semibold text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary' : 'text-muted-foreground',
                 )}
               >
-                {t === 'overview' ? 'Overview' : 'Usage'}
+                {label}
               </button>
             ))}
           </nav>
@@ -160,6 +168,8 @@ export function KnowledgeEntryPage() {
       )}
       {tab === 'usage' ? (
         <UsageTab entryId={data.id} period={period} onPeriod={setPeriod} canDecide={canPublish} />
+      ) : tab === 'history' ? (
+        <HistoryTab entry={data} canRestore={canPublish} onRestored={entry.retry} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
           <div className="min-w-0 lg:col-span-2">

@@ -61,7 +61,14 @@ function SafetyStrip({ text }: { text: string }) {
 }
 
 /** The left card of Overview: what you see, applies to, then the steps (AC-16). */
-export function GuideMainCard({ entry, isEditor }: { entry: KnowledgeEntryDetail; isEditor: boolean }) {
+export function GuideMainCard({
+  entry,
+  isEditor,
+}: {
+  /** The live guide, or one version of it. */
+  entry: Pick<KnowledgeEntryDetail, 'symptoms' | 'appliesTo' | 'descriptionTemplate' | 'safetyNotes' | 'steps'>;
+  isEditor: boolean;
+}) {
   return (
     <Card className="gap-5 p-5">
       <dl className="flex flex-col gap-3">
