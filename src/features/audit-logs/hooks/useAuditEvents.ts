@@ -20,7 +20,9 @@ function toParams(filters: AuditFilterValues, repairNumber: string): AuditEventP
   if (range.status !== 'ready') return null;
   const search = repairNumber.trim();
   return {
-    type: filters.type === 'all' ? undefined : filters.type,
+    // Reports is a category of several types, not one type
+    type: filters.type === 'all' || filters.type === 'REPORTS' ? undefined : filters.type,
+    categories: filters.type === 'REPORTS' ? 'REPORTS' : undefined,
     actorId: filters.actorId === 'all' ? undefined : filters.actorId,
     from: range.from,
     to: range.to,

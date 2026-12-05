@@ -1,10 +1,10 @@
-import { Calendar, Clock, Download } from 'lucide-react';
+import { Calendar, Clock, Download, FileText, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ExportFormat, ReportInfo } from '@/lib/api/reportsApi';
+import type { ExportFormat, ReportInfo, SavedReport } from '@/lib/api/reportsApi';
 import { useCan } from '@/lib/permissions/usePermissions';
 import { FORMAT_LABELS } from '../hooks/useReportExport';
 import { useReportSample } from '../hooks/useReportSample';
@@ -12,6 +12,7 @@ import { DATE_BASIS, emptyText, exportBlocked, formatCell } from '../lib/reports
 import { FavoriteButton } from './FavoriteButton';
 import { REPORT_ICONS } from './reportIcons';
 import { ReportSample } from './ReportSample';
+import { SubscribedChip } from './SubscribedChip';
 
 const FORMATS: ExportFormat[] = ['csv', 'xlsx', 'pdf'];
 
@@ -21,9 +22,13 @@ interface Props {
   onToggleFavorite: () => void;
   busy: string | null;
   onExport: (format: ExportFormat) => void;
+  saved: SavedReport[];
+  /** "Daily" when the caller already subscribes */
+  subscribed: string | undefined;
+  onSubscribe: () => void;
 }
 
-export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport }: Props) {
+export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSubscribe }: Props) {
   const { data, error, retry } = useReportSample(report.key);
   const canExport = useCan('reports.export');
   const Icon = REPORT_ICONS[report.key];
@@ -43,6 +48,7 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
             <BasisIcon aria-hidden="true" className="size-3.5" />
             {DATE_BASIS[report.dateBasis]}
           </p>
+          {subscribed && <SubscribedChip frequency={subscribed} className="ml-2" />}
         </div>
         <FavoriteButton title={report.title} on={favorite} onToggle={onToggleFavorite} />
       </div>
@@ -66,6 +72,26 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
           <h3 className="text-caption font-semibold text-muted-foreground">What it looks like</h3>
           {data.rows.length > 0 ? <ReportSample data={data} /> : <p className="text-body text-muted-foreground">{emptyText(report.key)}</p>}
         </>
+      )}
+
+      <h3 className="text-caption font-semibold text-muted-foreground">Your saved versions</h3>
+      {saved.length === 0 ? (
+        <p className="text-small text-muted-foreground">None yet. Open the report, set it up, then choose Save.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {saved.map((item) => (
+            <li key={item.id}>
+              <Link
+                to={`/reports/${report.key}?saved=${item.id}`}
+                className="flex items-center gap-2.5 rounded-lg bg-muted px-3 py-2 outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">{item.name}</span>
+                <span className="text-caption text-muted-foreground">{item.shared ? 'Shared' : 'Only you'}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div className="mt-auto flex gap-2 pt-2">
@@ -94,6 +120,12 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+        )}
+        {!subscribed && (
+          <Button variant="outline" onClick={onSubscribe}>
+            <Mail aria-hidden="true" className="size-4" />
+            Subscribe
+          </Button>
         )}
       </div>
     </div>

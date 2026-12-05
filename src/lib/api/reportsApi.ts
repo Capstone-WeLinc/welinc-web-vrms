@@ -14,6 +14,36 @@ export interface ReportInfo {
   description: string;
   group: ReportGroup;
   dateBasis: 'created' | 'closed' | 'due' | 'sent' | 'none';
+  frequencies: Frequency[];
+}
+
+export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+
+export interface SavedReport {
+  id: string;
+  name: string;
+  description: string | null;
+  reportKey: string;
+  reportTitle: string;
+  ownerName: string;
+  mine: boolean;
+  shared: boolean;
+  updatedAt: string;
+  canEdit: boolean;
+}
+
+export interface Subscription {
+  id: string;
+  reportKey: string;
+  savedReportId: string | null;
+  name: string;
+  frequency: Frequency;
+  frequencies: Frequency[];
+  /** In words, without the period; empty when there are none */
+  filters: string;
+  skipWhenEmpty: boolean;
+  nextRunAt: string;
+  pausedReason: 'NO_ACCESS' | 'DEACTIVATED' | null;
 }
 
 export interface ReportPreview {
@@ -57,3 +87,28 @@ export async function fetchReportFile(key: string, format: ExportFormat, query =
   const named = /filename="([^"]+)"/.exec(String(response.headers['content-disposition'] ?? ''));
   return { blob: response.data, fileName: named?.[1] ?? `vrms_${key}.${format}` };
 }
+
+export const getSavedReports = async () => (await api.get<SavedReport[]>('/vrms/reports/saved')).data;
+
+export const updateSavedReport = async (
+  id: string,
+  change: { lastUpdatedAt: string; name?: string; description?: string | null; shared?: boolean },
+) => (await api.patch<SavedReport>(`/vrms/reports/saved/${id}`, change)).data;
+
+export const copySavedReport = async (id: string) => (await api.post<SavedReport>(`/vrms/reports/saved/${id}/copy`, {})).data;
+
+export const deleteSavedReport = async (id: string) => {
+  await api.delete(`/vrms/reports/saved/${id}`);
+};
+
+export const getSubscriptions = async () => (await api.get<Subscription[]>('/vrms/reports/subscriptions')).data;
+
+export const subscribeToReport = async (body: { reportKey: string; frequency: Frequency; skipWhenEmpty: boolean }) =>
+  (await api.post<Subscription>('/vrms/reports/subscriptions', body)).data;
+
+export const updateSubscription = async (id: string, change: { frequency?: Frequency; skipWhenEmpty?: boolean }) =>
+  (await api.patch<Subscription>(`/vrms/reports/subscriptions/${id}`, change)).data;
+
+export const unsubscribe = async (id: string) => {
+  await api.delete(`/vrms/reports/subscriptions/${id}`);
+};

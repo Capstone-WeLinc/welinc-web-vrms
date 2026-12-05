@@ -138,6 +138,14 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                     />
                   ))}
                 </ul>
+                {/* Spec 0041, AC-40: which reports come to you is managed on the Reports page */}
+                {group === 'Reports' && (
+                  <Button variant="link" size="sm" asChild className="mx-1">
+                    <Link to="/reports#subscriptions" onClick={() => onNavigate(null)}>
+                      Manage your report subscriptions
+                    </Link>
+                  </Button>
+                )}
               </div>
             ))}
             {view.types.length > 0 && <DesktopPopupsRow />}

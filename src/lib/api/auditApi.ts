@@ -4,6 +4,8 @@ import type { AuditActor, AuditEvent } from '../../types';
 export interface AuditEventParams {
   /** One stored action, such as `STATUS_CHANGE`. */
   type?: string;
+  /** Comma separated categories, such as `REPORTS` (spec 0041, AC-26). */
+  categories?: string;
   /** A VRMS user id from `getAuditActors()`. */
   actorId?: string;
   /** ISO instant, inclusive. */

@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, Download, Layers, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { Banknote, CalendarDays, Download, FileText, Layers, Mail, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
 import type { ReportInfo } from '@/lib/api/reportsApi';
 import { cn } from '@/lib/utils';
 import { GROUPS, type View } from '../lib/reports';
@@ -11,9 +11,11 @@ interface Props {
   onView: (view: View) => void;
   favoriteCount: number;
   exportCount: number;
+  savedCount: number;
+  subscriptionCount: number;
 }
 
-export function ReportRail({ reports, view, onView, favoriteCount, exportCount }: Props) {
+export function ReportRail({ reports, view, onView, favoriteCount, exportCount, savedCount, subscriptionCount }: Props) {
   const item = (id: View, label: string, Icon: LucideIcon, count: number) => (
     <button
       key={id}
@@ -42,6 +44,8 @@ export function ReportRail({ reports, view, onView, favoriteCount, exportCount }
         return count > 0 && item(group, group, GROUP_ICONS[group] ?? Layers, count);
       })}
       {heading('Yours')}
+      {item('saved', 'Saved reports', FileText, savedCount)}
+      {item('subscriptions', 'Sent to you', Mail, subscriptionCount)}
       {item('exports', 'Recent exports', Download, exportCount)}
     </nav>
   );

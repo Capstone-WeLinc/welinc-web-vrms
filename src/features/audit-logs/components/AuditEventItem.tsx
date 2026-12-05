@@ -23,6 +23,7 @@ import {
   OUTSOURCE_EVENTS,
   outsourceLine,
   photoMoveLine,
+  reportLine,
   stepLine,
   ticketEditLines,
   ticketTextLines,
@@ -250,6 +251,8 @@ function changeDetail(event: AuditEvent): ReactNode {
       </div>
     );
   }
+  const report = reportLine(event);
+  if (report) return <p className="text-body break-words text-muted-foreground">{report}</p>;
   if (event.type === 'GARAGE_CHANGE') {
     const garage = changeOf(event, 'garage');
     if (!garage) return null;

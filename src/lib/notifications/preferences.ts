@@ -2,7 +2,7 @@ import type { NotificationPreference, NotificationPreferences, PreferenceChange 
 
 // Spec 0031, AC-18 and AC-19: the bell's settings view as pure functions, so Vitest can run them.
 
-export const PREFERENCE_GROUPS: NotificationPreference['group'][] = ['Your work', 'Requests', 'Verification', 'Deadlines', 'Other systems'];
+export const PREFERENCE_GROUPS: NotificationPreference['group'][] = ['Your work', 'Requests', 'Verification', 'Deadlines', 'Other systems', 'Reports'];
 
 /** The types by settings group, in the catalog's order, skipping empty groups. */
 export function groupPreferences(types: NotificationPreference[]) {

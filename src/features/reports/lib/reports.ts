@@ -1,10 +1,30 @@
-import type { CellValue, ColumnType, ReportGroup, ReportInfo } from '@/lib/api/reportsApi';
+import type { CellValue, ColumnType, Frequency, ReportGroup, ReportInfo, Subscription } from '@/lib/api/reportsApi';
 
 // Spec 0041, AC-2 and AC-44 to AC-47: the pure rules of the /reports landing.
 
 export const GROUPS: ReportGroup[] = ['Daily operations', 'Repairs', 'Costs', 'People'];
 
-export type View = 'all' | 'favorites' | 'exports' | ReportGroup;
+export type View = 'all' | 'favorites' | 'saved' | 'subscriptions' | 'exports' | ReportGroup;
+
+export const FREQUENCY_LABELS: Record<Frequency, string> = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' };
+
+/** AC-36: what each send covers, said before subscribing. */
+export const FREQUENCY_COVERS: Record<Frequency, string> = {
+  DAILY: 'Sent every day, as of that morning.',
+  WEEKLY: 'Sent every Monday. Covers the previous week.',
+  MONTHLY: 'Sent on the 1st. Covers the previous month.',
+  YEARLY: 'Sent on January 1. Covers the previous year.',
+};
+
+const slot = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Manila' });
+
+export const sendTime = (iso: string) => slot.format(new Date(iso));
+
+/** The line under a subscription: when it sends next, or why it doesn't. */
+export function subscriptionLine(item: Pick<Subscription, 'nextRunAt' | 'filters' | 'pausedReason' | 'skipWhenEmpty'>): string {
+  const when = item.pausedReason ? 'Paused: you no longer have access' : `Next ${sendTime(item.nextRunAt)}`;
+  return [when, item.filters, item.skipWhenEmpty ? 'skips empty' : ''].filter(Boolean).join(', ');
+}
 
 export const PDF_ROW_CAP = 2000;
 export const EXPORT_ROW_CAP = 100_000;
@@ -37,14 +57,15 @@ export function emptyText(key: string): string {
 }
 
 /** AC-47: by name and description, ignoring case. */
-export function searchReports<T extends { title: string; description: string }>(reports: T[], search: string): T[] {
+export function searchReports<T extends { title?: string; name?: string; description: string | null }>(reports: T[], search: string): T[] {
   const needle = search.trim().toLowerCase();
   if (!needle) return reports;
-  return reports.filter((r) => `${r.title} ${r.description}`.toLowerCase().includes(needle));
+  return reports.filter((r) => `${r.title ?? r.name} ${r.description ?? ''}`.toLowerCase().includes(needle));
 }
 
 export function inView(reports: ReportInfo[], view: View, favorites: string[]): ReportInfo[] {
-  if (view === 'all') return reports;
+  // The Yours views list their own rows; the panel keeps following the whole library
+  if (view === 'all' || view === 'saved' || view === 'subscriptions' || view === 'exports') return reports;
   if (view === 'favorites') return reports.filter((r) => favorites.includes(r.key));
   return reports.filter((r) => r.group === view);
 }

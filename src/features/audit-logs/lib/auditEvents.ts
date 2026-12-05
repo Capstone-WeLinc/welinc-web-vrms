@@ -50,7 +50,8 @@ export type EventTypeFilter =
   | 'TICKET_EDITED'
   | 'ISSUE_ADDED'
   | 'ISSUE_EDITED'
-  | 'ISSUE_REMOVED';
+  | 'ISSUE_REMOVED'
+  | 'REPORTS';
 
 export const TYPE_CHIPS: { value: EventTypeFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -64,6 +65,7 @@ export const TYPE_CHIPS: { value: EventTypeFilter; label: string }[] = [
   { value: 'ISSUE_ADDED', label: 'Issue added' },
   { value: 'ISSUE_EDITED', label: 'Issue edited' },
   { value: 'ISSUE_REMOVED', label: 'Issue removed' },
+  { value: 'REPORTS', label: 'Reports' },
 ];
 
 export type AuditFilterValues = {
@@ -181,6 +183,14 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
   MECHANIC_GARAGE_CHANGED: { verb: 'changed the garage of', passive: ['The garage of ', ' was changed'] },
+  // Spec 0041, AC-26: rows about no ticket, named after the report
+  REPORT_EXPORTED: { verb: 'exported', passive: ['', ' was exported'] },
+  REPORT_SENT: { verb: 'sent', passive: ['', ' was sent'] },
+  SAVED_REPORT_CREATED: { verb: 'saved the report', passive: ['The report ', ' was saved'] },
+  SAVED_REPORT_UPDATED: { verb: 'updated the saved report', passive: ['The saved report ', ' was updated'] },
+  SAVED_REPORT_SHARED: { verb: 'shared the saved report', passive: ['The saved report ', ' was shared'] },
+  SAVED_REPORT_UNSHARED: { verb: 'stopped sharing the saved report', passive: ['The saved report ', ' is no longer shared'] },
+  SAVED_REPORT_DELETED: { verb: 'deleted the saved report', passive: ['The saved report ', ' was deleted'] },
   ATTACHMENT_ADDED: { verb: 'added a file to', passive: ['A file was added to ', ''] },
   ATTACHMENT_REMOVED: { verb: 'removed a file from', passive: ['A file was removed from ', ''] },
   ATTACHMENT_MOVED: { verb: 'moved a photo on', passive: ['A photo was moved on ', ''] },
@@ -235,11 +245,34 @@ export function outsourceLine(event: Pick<AuditEvent, 'changes'>): string | null
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
+/** Spec 0041: the saved report's name, else the report key in words. */
+function reportSubject(event: Pick<AuditEvent, 'changes'>): string | null {
+  const saved = changeOf(event, 'savedReportName')?.after;
+  if (saved) return saved;
+  const key = changeOf(event, 'report')?.after;
+  if (!key) return null;
+  const words = key.split('-').join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Spec 0041, AC-25 and AC-39: how a report left: its format or cadence, rows and any failure. */
+export function reportLine(event: Pick<AuditEvent, 'type' | 'changes'>): string | null {
+  if (event.type !== 'REPORT_EXPORTED' && event.type !== 'REPORT_SENT') return null;
+  const value = (field: string) => changeOf(event, field)?.after;
+  const how = value('format')?.toUpperCase() ?? value('frequency')?.toLowerCase();
+  const rows = value('rows');
+  const outcome = value('outcome');
+  const parts = [how, value('period'), rows && `${rows} rows`, outcome && outcome !== 'ok' && outcome];
+  return parts.filter(Boolean).join(', ') || null;
+}
+
 /**
  * Spec 0029: what a row about no ticket is about, in place of the repair number: the VMMS
  * referral's work order ("VMMS referral WO-2026-0042"), or "a VMMS referral" for a message.
  */
 export function ticketlessSubject(event: Pick<AuditEvent, 'changes'>): string {
+  const report = reportSubject(event);
+  if (report) return report;
   // Spec 0040: a garage change is about a mechanic
   const mechanic = changeOf(event, 'mechanicGarage') && changeOf(event, 'mechanic')?.after;
   if (mechanic) return mechanic;

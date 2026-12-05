@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportInfo } from '@/lib/api/reportsApi';
-import { exportBlocked, failureReason, formatCell, inView, searchReports } from './reports';
+import { targetPath } from '@/lib/notifications/notificationDisplay';
+import { exportBlocked, failureReason, formatCell, inView, searchReports, subscriptionLine } from './reports';
 
 const report = (key: string, title: string, group: ReportInfo['group']): ReportInfo => ({
   key,
@@ -8,10 +9,25 @@ const report = (key: string, title: string, group: ReportInfo['group']): ReportI
   group,
   description: `${title} list`,
   dateBasis: 'none',
+  frequencies: ['DAILY'],
 });
 const reports = [report('overdue-tickets', 'Overdue tickets', 'Daily operations'), report('repair-costs', 'Repair costs', 'Costs')];
 
 describe('reports landing rules (spec 0041)', () => {
+  it('says when a subscription sends next, or why it is paused (AC-40)', () => {
+    const item = { nextRunAt: '2026-12-05T23:00:00Z', filters: '', skipWhenEmpty: false, pausedReason: null };
+    expect(subscriptionLine(item)).toMatch(/^Next .*07:00/);
+    expect(subscriptionLine({ ...item, pausedReason: 'NO_ACCESS' })).toMatch(/^Paused/);
+  });
+
+  it('links a report notice to the report and its period (AC-37)', () => {
+    const target = { type: 'REPORT', id: 's1' };
+    expect(targetPath(target, { reportKey: 'repair-costs', from: '2026-11-01', to: '2026-12-01' })).toBe(
+      '/reports/repair-costs?period=custom&from=2026-11-01&to=2026-12-01',
+    );
+    expect(targetPath({ type: 'REPORT_SUBSCRIPTIONS', id: 's1' })).toBe('/reports#subscriptions');
+  });
+
   it('searches names and descriptions, ignoring case (AC-47)', () => {
     expect(searchReports(reports, 'COSTS').map((r) => r.key)).toEqual(['repair-costs']);
     expect(searchReports(reports, ' ')).toHaveLength(2);

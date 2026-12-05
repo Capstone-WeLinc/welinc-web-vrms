@@ -6,19 +6,22 @@ import { cn } from '@/lib/utils';
 import { GROUPS } from '../lib/reports';
 import { FavoriteButton } from './FavoriteButton';
 import { REPORT_ICONS } from './reportIcons';
+import { SubscribedChip } from './SubscribedChip';
 
 interface Props {
   reports: ReportInfo[];
   selected: string | null;
   onSelect: (key: string) => void;
   favorites: string[];
+  /** "Daily" for a report the caller subscribes to (AC-2) */
+  subscribed: Record<string, string>;
   onToggleFavorite: (key: string) => void;
   /** Set when a search is on, so an empty list can offer to clear it */
   search: string;
   onClearSearch: () => void;
 }
 
-export function ReportList({ reports, selected, onSelect, favorites, onToggleFavorite, search, onClearSearch }: Props) {
+export function ReportList({ reports, selected, onSelect, favorites, subscribed, onToggleFavorite, search, onClearSearch }: Props) {
   if (reports.length === 0) {
     return search.trim() ? (
       <EmptyState
@@ -61,6 +64,7 @@ export function ReportList({ reports, selected, onSelect, favorites, onToggleFav
                         <span className="block truncate text-small text-muted-foreground">{report.description}</span>
                       </span>
                     </button>
+                    {subscribed[report.key] && <SubscribedChip frequency={subscribed[report.key]} />}
                     <FavoriteButton title={report.title} on={favorites.includes(report.key)} onToggle={() => onToggleFavorite(report.key)} />
                   </li>
                 );
