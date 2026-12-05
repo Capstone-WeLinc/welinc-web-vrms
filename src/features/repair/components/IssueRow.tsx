@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Link2, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, Flag, Link2, Pencil, Trash2 } from 'lucide-react';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,7 +32,9 @@ import {
   tickedCount,
 } from '../lib/issueRow';
 import { hasSavedResolution } from '../lib/resolutionForm';
+import { FeedbackDialog } from '../../knowledge-base/components/FeedbackDialog';
 import { SuggestDialog } from '../../knowledge-base/components/SuggestDialog';
+import { useCan } from '../../../lib/permissions/usePermissions';
 
 /** Same option shape as the repair form picker (spec 0007, AC-24, AC-27). */
 interface ProgressProps {
@@ -266,6 +268,9 @@ export function IssueRow(props: IssueRowProps) {
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
+  const [feedback, setFeedback] = useState<'FLAG' | 'NOT_FOLLOWED' | null>(null);
+  const canFlag = useCan('knowledge.suggest') && knowledgeOn;
+  const open = ticket.status !== 'CLOSED' && ticket.status !== 'CANCELLED';
   const entry = issue.knowledgeEntry;
   const text = stripSystem(issue.description);
   // AC-12: a repeated root cause shows once on the row; Suggest keeps the text as stored, prefix off
@@ -334,7 +339,8 @@ export function IssueRow(props: IssueRowProps) {
 
   // AC-7: Change known fix only when the issue may be relinked; Open known fix while the module is on
   const canChange = canLink && entry != null;
-  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn));
+  const canFlagIt = !!entry && canFlag;
+  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn) || canFlagIt);
   const resolution = hasSavedResolution(issue);
 
   // AC-7: the row menu on the header line, beside the fold button and never inside it; with no menu its
@@ -360,6 +366,12 @@ export function IssueRow(props: IssueRowProps) {
             <BookOpen aria-hidden="true" />
             Open known fix
           </Link>
+        </DropdownMenuItem>
+      )}
+      {canFlagIt && (
+        <DropdownMenuItem onSelect={() => setFeedback('FLAG')}>
+          <Flag aria-hidden="true" />
+          Flag this guide
         </DropdownMenuItem>
       )}
       {onRemove && (onEdit || canChange || (entry && knowledgeOn)) && <DropdownMenuSeparator />}
@@ -457,6 +469,14 @@ export function IssueRow(props: IssueRowProps) {
           )
         )}
 
+        {/* AC-33: the people working the issue say why they left the guide */}
+        {entry && canTick && open && knowledgeOn && (
+          <div className="-ml-2 flex">
+            <Button type="button" variant="ghost" size="sm" className={quiet} onClick={() => setFeedback('NOT_FOLLOWED')}>
+              Didn’t follow it? Say why
+            </Button>
+          </div>
+        )}
         {resolution && (
           // AC-7: one block, the label with the hours on its right, then the note
           <div className="flex flex-col gap-1 border-t border-border pt-3 text-body">
@@ -475,6 +495,10 @@ export function IssueRow(props: IssueRowProps) {
           </div>
         )}
       </AccordionContent>
+      {/* Outside the fold, so Flag from the row menu works on a closed issue too */}
+      {entry && feedback && (
+        <FeedbackDialog open onOpenChange={(next) => !next && setFeedback(null)} entryId={entry.id} entryName={entry.name} kind={feedback} issueId={issue.id} />
+      )}
     </AccordionItem>
   );
 }

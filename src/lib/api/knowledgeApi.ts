@@ -384,3 +384,24 @@ export async function dismissGroup(issueIds: string[]): Promise<number> {
   refreshNavCounts(); // spec 0027, AC-7: the sidebar counts follow your own moves
   return response.data.dismissed;
 }
+
+// ── Feedback (spec 0044, AC-31 to AC-33) ──────────────────────────────────
+
+export type FeedbackKind = 'NOT_FOLLOWED' | 'FLAG';
+export type FeedbackReason = 'WRONG_PROBLEM' | 'STEPS_DIDNT_FIT' | 'STEP_MISSING' | 'WRONG_PARTS' | 'TOO_VAGUE' | 'OUT_OF_DATE' | 'UNSAFE' | 'OTHER';
+
+/** The one reason list; Not followed has no Unsafe (Flag does). */
+export const FEEDBACK_REASONS: { value: FeedbackReason; label: string }[] = [
+  { value: 'WRONG_PROBLEM', label: 'Wrong problem' },
+  { value: 'STEPS_DIDNT_FIT', label: 'Steps didn’t fit' },
+  { value: 'STEP_MISSING', label: 'Step missing' },
+  { value: 'WRONG_PARTS', label: 'Wrong parts' },
+  { value: 'TOO_VAGUE', label: 'Too vague' },
+  { value: 'OUT_OF_DATE', label: 'Out of date' },
+  { value: 'UNSAFE', label: 'Unsafe' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export async function sendFeedback(body: { entryId: string; kind: FeedbackKind; reason: FeedbackReason; note?: string; issueId?: string }) {
+  await api.post('/vrms/knowledge/feedback', body);
+}
