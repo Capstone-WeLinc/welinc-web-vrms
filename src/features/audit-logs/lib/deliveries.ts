@@ -10,19 +10,30 @@ export function auditView(raw: string | null): AuditView {
 }
 
 export const DELIVERY_STATUSES: DeliveryStatus[] = ['FAILED', 'PENDING', 'SENT', 'DISMISSED'];
-export const DELIVERY_TARGETS: DeliveryTarget[] = ['VMMS', 'BMS', 'EMAIL'];
-export const DELIVERY_KINDS: DeliveryKind[] = ['REPAIR_EVENT', 'REFERRAL_REJECTED', 'REPAIR_UPDATE', 'EXPEDITE_ANSWER', 'NOTIFICATION_EMAIL'];
+export const DELIVERY_TARGETS: DeliveryTarget[] = ['VMMS', 'BMS', 'EMAIL', 'PUSH'];
+export const DELIVERY_KINDS: DeliveryKind[] = [
+  'REPAIR_EVENT',
+  'REFERRAL_REJECTED',
+  'RETIREMENT_REQUEST',
+  'REPEAT_REPAIR',
+  'REGISTER_REQUEST',
+  'REPAIR_UPDATE',
+  'EXPEDITE_ANSWER',
+  'NOTIFICATION_EMAIL',
+  'NOTIFICATION_PUSH',
+];
 
 /** The target filter's words (spec 0031, AC-25: email shows as target Email). */
 export const DELIVERY_TARGET_LABEL: Record<DeliveryTarget, string> = {
   VMMS: 'VMMS',
   BMS: 'BMS',
   EMAIL: 'Email',
+  PUSH: 'Phone',
 };
 
-/** Where a message went, after its kind: "to VMMS", or "by email". */
+/** Where a message went, after its kind: "to VMMS". Email and phone kinds already say it. */
 export function deliveryDestination(target: DeliveryTarget): string {
-  return target === 'EMAIL' ? 'by email' : `to ${target}`;
+  return target === 'EMAIL' || target === 'PUSH' ? '' : `to ${target}`;
 }
 
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
@@ -35,9 +46,13 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
 export const DELIVERY_KIND_LABEL: Record<DeliveryKind, string> = {
   REPAIR_EVENT: 'Repair event',
   REFERRAL_REJECTED: 'Referral rejected',
+  RETIREMENT_REQUEST: 'Retirement request',
+  REPEAT_REPAIR: 'Repeat repair',
+  REGISTER_REQUEST: 'Register request',
   REPAIR_UPDATE: 'Repair update',
   EXPEDITE_ANSWER: 'Expedite answer',
   NOTIFICATION_EMAIL: 'Notification email',
+  NOTIFICATION_PUSH: 'Phone notification',
 };
 
 /** Reads the filters from the URL; anything unknown is left out. */
