@@ -96,7 +96,7 @@ export function DeliveriesView({ filters, onFiltersChange, list }: Props) {
         </SegmentedControl>
         <div className="flex flex-col gap-1.5 lg:w-44">
           <Label htmlFor="delivery-target" className={LABEL}>
-            System
+            Sent to
           </Label>
           <Select
             value={filters.target ?? ALL}
@@ -106,7 +106,7 @@ export function DeliveriesView({ filters, onFiltersChange, list }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Both systems</SelectItem>
+              <SelectItem value={ALL}>VMMS and BMS</SelectItem>
               {DELIVERY_TARGETS.map((target) => (
                 <SelectItem key={target} value={target}>
                   {DELIVERY_TARGET_LABEL[target]}

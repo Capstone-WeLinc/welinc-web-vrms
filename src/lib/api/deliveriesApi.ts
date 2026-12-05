@@ -1,12 +1,22 @@
 import api from './axios';
 
 // Spec 0029 (child 0004), AC-22: every message VRMS sent, or is still sending, to VMMS and BMS,
-// plus notification email (spec 0031, AC-25).
+// plus notification email (spec 0031, AC-25) and phone push (spec 0035). Without a target or kind
+// filter the API leaves out email and push that did not fail.
 // Reading needs `audit.view`; Retry and Dismiss need `integration.respond`.
 
 export type DeliveryStatus = 'PENDING' | 'SENT' | 'FAILED' | 'DISMISSED';
-export type DeliveryTarget = 'VMMS' | 'BMS' | 'EMAIL';
-export type DeliveryKind = 'REPAIR_EVENT' | 'REFERRAL_REJECTED' | 'REPAIR_UPDATE' | 'EXPEDITE_ANSWER' | 'NOTIFICATION_EMAIL';
+export type DeliveryTarget = 'VMMS' | 'BMS' | 'EMAIL' | 'PUSH';
+export type DeliveryKind =
+  | 'REPAIR_EVENT'
+  | 'REFERRAL_REJECTED'
+  | 'RETIREMENT_REQUEST'
+  | 'REPEAT_REPAIR'
+  | 'REGISTER_REQUEST'
+  | 'REPAIR_UPDATE'
+  | 'EXPEDITE_ANSWER'
+  | 'NOTIFICATION_EMAIL'
+  | 'NOTIFICATION_PUSH';
 
 export interface DeliveryRow {
   id: string;

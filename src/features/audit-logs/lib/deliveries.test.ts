@@ -38,7 +38,8 @@ describe('notification email on the Deliveries tab (spec 0031, AC-25)', () => {
       target: 'EMAIL',
       kind: 'NOTIFICATION_EMAIL',
     });
-    expect(deliveryDestination('EMAIL')).toBe('by email');
+    expect(deliveryDestination('EMAIL')).toBe('');
+    expect(deliveryDestination('PUSH')).toBe('');
     expect(deliveryDestination('VMMS')).toBe('to VMMS');
   });
 
