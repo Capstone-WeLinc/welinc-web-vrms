@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -16,10 +16,16 @@ interface LookupNameDialogProps {
   initialName: string;
   /** Resolve once saved; throw to show the message under the field (a duplicate is a 409). */
   onSubmit: (name: string) => Promise<void>;
+  /** The field's label, its length limit and its own rule; a plain name by default. */
+  label?: string;
+  maxLength?: number;
+  validate?: (value: string) => string | null;
+  /** Fields shown above the name. */
+  children?: ReactNode;
 }
 
 /** One name field, for adding a value to a lookup list or renaming one (spec 0016, AC-20). Mount it keyed so it starts fresh. */
-export function LookupNameDialog({ open, onOpenChange, title, submitLabel, initialName, onSubmit }: LookupNameDialogProps) {
+export function LookupNameDialog({ open, onOpenChange, title, submitLabel, initialName, onSubmit, label = 'Name', maxLength = NAME_MAX, validate, children }: LookupNameDialogProps) {
   const formId = useId();
   const inputId = useId();
   const [name, setName] = useState(initialName);
@@ -28,8 +34,14 @@ export function LookupNameDialog({ open, onOpenChange, title, submitLabel, initi
 
   const submit = async () => {
     const trimmed = name.trim();
-    if (!trimmed) return setError('Enter a name.');
-    if (trimmed.length > NAME_MAX) return setError(`Keep the name to ${NAME_MAX} characters.`);
+    const problem = validate
+      ? validate(trimmed)
+      : !trimmed
+        ? 'Enter a name.'
+        : trimmed.length > maxLength
+          ? `Keep the name to ${maxLength} characters.`
+          : null;
+    if (problem) return setError(problem);
     if (trimmed === initialName) return onOpenChange(false);
     setSaving(true);
     setError(null);
@@ -61,13 +73,15 @@ export function LookupNameDialog({ open, onOpenChange, title, submitLabel, initi
       <form
         id={formId}
         noValidate
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
+        {children}
         <Field data-invalid={error ? true : undefined}>
-          <FieldLabel htmlFor={inputId}>Name</FieldLabel>
+          <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
           <Input
             id={inputId}
             value={name}

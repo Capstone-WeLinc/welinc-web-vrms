@@ -1,5 +1,7 @@
 import { CategoriesPanel } from '../../knowledge-base/components/CategoriesPanel';
+import { ComponentsPanel } from './ComponentsPanel';
 import { LookupListPanel } from './LookupListPanel';
+import { SynonymsPanel } from './SynonymsPanel';
 
 /**
  * Spec 0012, AC-25: issue categories, moved from the Knowledge base. Spec 0016, AC-20: vehicle
@@ -9,6 +11,9 @@ export function LookupsSection() {
   return (
     <div className="flex flex-col gap-4">
       <CategoriesPanel />
+      {/* Spec 0044, AC-42 and AC-12: knowledge base parts within a system, and words that mean the same */}
+      <ComponentsPanel />
+      <SynonymsPanel />
       <LookupListPanel
         list="vehicle_type"
         title="Vehicle types"
