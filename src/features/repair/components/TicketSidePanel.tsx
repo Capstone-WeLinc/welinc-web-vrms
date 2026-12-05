@@ -156,7 +156,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   const lockBadge =
     ticket.can.unlock && isClosed(ticket) ? (
       ticket.isUnlocked ? (
-        <BadgePill className="bg-highlight/25 text-highlight-foreground">Unlocked for editing</BadgePill>
+        <BadgePill className="bg-priority-high-bg text-highlight-foreground">Unlocked for editing</BadgePill>
       ) : (
         <BadgePill className="bg-status-cancelled-bg text-status-cancelled-fg">Locked</BadgePill>
       )

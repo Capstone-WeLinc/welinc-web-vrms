@@ -4,10 +4,10 @@ import type { DeliveryRow, DeliveryStatus } from '../../../lib/api/deliveriesApi
 import { DELIVERY_STATUS_LABEL } from '../lib/deliveries';
 
 const STATUS_CLASS: Record<DeliveryStatus, string> = {
-  FAILED: 'bg-destructive/10 text-destructive',
-  PENDING: 'bg-primary/10 text-primary',
-  SENT: 'bg-success/15 text-success',
-  DISMISSED: 'bg-muted text-muted-strong',
+  FAILED: 'bg-error-bg text-error',
+  PENDING: 'bg-info-bg text-primary',
+  SENT: 'bg-success-bg text-success',
+  DISMISSED: 'bg-pill-neutral-bg text-muted-strong',
 };
 
 export function DeliveryStatusBadge({ row }: { row: Pick<DeliveryRow, 'status' | 'warning'> }) {

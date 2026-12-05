@@ -3,8 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 // The one pill shared by StatusBadge and PriorityBadge (docs/context/vrms/design.md):
-// sentence case like the text around it, a soft tint, and a hairline ring in the pill's own text
-// colour so its edge stays crisp on white.
+// sentence case like the text around it, a flat tint with coloured text (suite spec 0022, Soft
+// square): no ring, no border, no dot.
 export function BadgePill({ className, children }: { className: string; children: ReactNode }) {
-  return <Badge className={cn('border-transparent ring-1 ring-current/20 ring-inset', className)}>{children}</Badge>;
+  return <Badge className={cn(className)}>{children}</Badge>;
 }

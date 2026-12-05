@@ -27,5 +27,5 @@ export function FromVmmsChip({ workOrderNumber, source }: { workOrderNumber?: st
  * read it as "Recurring issue"; the API keeps isRepeatRepair.
  */
 export function RecurringIssueChip() {
-  return <BadgePill className="bg-warning-bg text-warning-text">Recurring issue</BadgePill>;
+  return <BadgePill className="bg-error-bg text-error">Came back</BadgePill>;
 }

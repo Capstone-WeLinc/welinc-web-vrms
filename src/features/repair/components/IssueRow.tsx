@@ -44,7 +44,7 @@ interface ProgressProps {
 /** AC-3: the progress words, the same on phones (line 2) and from 768px (the right column). */
 function ProgressLabel({ state, ticked, total }: ProgressProps) {
   if (state === 'returned') {
-    return <BadgePill className="h-5 bg-highlight/25 px-1.5 text-highlight-foreground">Returned</BadgePill>;
+    return <BadgePill className="bg-priority-high-bg text-highlight-foreground">Returned</BadgePill>;
   }
   if (state === 'none') return <span className="text-muted-foreground">No checklist</span>;
   if (state === 'notStarted') return <span className="text-muted-foreground">Not started</span>;
