@@ -2,20 +2,25 @@ import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { EntrySort } from '../../../lib/api/knowledgeApi';
-import { SEARCH_MAX_LENGTH, SORTS } from '../lib/libraryFilters';
+import type { SearchSort, TruckModelOption } from '../../../lib/api/knowledgeApi';
+import { SEARCH_MAX_LENGTH, sortsFor } from '../lib/libraryFilters';
 
 interface LibraryToolbarProps {
   searchText: string;
-  sort: EntrySort;
+  sort: SearchSort;
+  /** The current search text sent to the server; Best match shows only while it is set. */
+  q: string;
+  model: string;
+  models: TruckModelOption[];
+  onModelChange: (model: string) => void;
   isEditor: boolean;
   onSearchTextChange: (text: string) => void;
   onClearSearch: () => void;
-  onSortChange: (sort: EntrySort) => void;
+  onSortChange: (sort: SearchSort) => void;
 }
 
 /** One large search box and the sort menu (spec 0044, AC-5 and AC-8). */
-export function LibraryToolbar({ searchText, sort, isEditor, onSearchTextChange, onClearSearch, onSortChange }: LibraryToolbarProps) {
+export function LibraryToolbar({ searchText, sort, q, model, models, onModelChange, isEditor, onSearchTextChange, onClearSearch, onSortChange }: LibraryToolbarProps) {
   return (
     <div role="search" aria-label="Search the knowledge base" className="flex min-w-0 flex-1 items-center gap-2">
       <div className="relative min-w-0 flex-1">
@@ -42,14 +47,31 @@ export function LibraryToolbar({ searchText, sort, isEditor, onSearchTextChange,
           </Button>
         )}
       </div>
-      {isEditor && (
-        <Select value={sort} onValueChange={(next) => onSortChange(next as EntrySort)}>
-          <SelectTrigger aria-label="Sort by" className="h-11 w-40 shrink-0">
+      {models.length > 0 && (
+        <Select value={model} onValueChange={onModelChange}>
+          <SelectTrigger aria-label="Truck model" className="h-11 w-40 shrink-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {SORTS.map((s) => (
+              <SelectItem value="all">All truck models</SelectItem>
+              {models.map((m) => (
+                <SelectItem key={m.key} value={m.key}>
+                  {m.label} ({m.count})
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      )}
+      {isEditor && (
+        <Select value={sort} onValueChange={(next) => onSortChange(next as SearchSort)}>
+          <SelectTrigger aria-label="Sort by" className="h-11 w-48 shrink-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {sortsFor(q).map((s) => (
                 <SelectItem key={s.value} value={s.value}>
                   {s.label}
                 </SelectItem>

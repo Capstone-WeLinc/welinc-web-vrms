@@ -9,12 +9,20 @@ describe('library URL state', () => {
     const { filters, page } = readLibraryState(url, true);
     expect(writeLibraryState(filters, page).toString()).toBe(url.toString());
     expect(libraryParams(filters, page)).toMatchObject({ categoryId: SYSTEM, status: 'DRAFT', sort: 'name', page: 2 });
+    expect(libraryParams(filters, page)).not.toHaveProperty('q');
     expect(writeLibraryState(readLibraryState(new URLSearchParams(), true).filters, 1).toString()).toBe('');
   });
 
   it('keeps a mechanic on Active guides whatever the URL says', () => {
     const { filters } = readLibraryState(new URLSearchParams('view=inactive&sort=name&system=nope'), false);
-    expect(filters).toEqual({ q: '', system: 'all', view: 'active', sort: 'seen' });
+    expect(filters).toEqual({ q: '', system: 'all', view: 'active', sort: 'used', model: 'all' });
+  });
+
+  it('starts a search on Best match and keeps defaults out of the URL', () => {
+    const { filters } = readLibraryState(new URLSearchParams('q=preno'), true);
+    expect(filters.sort).toBe('best');
+    expect(writeLibraryState(filters, 1).toString()).toBe('q=preno');
+    expect(readLibraryState(new URLSearchParams('sort=best'), true).filters.sort).toBe('used');
   });
 
   it('cuts the symptoms to one sentence', () => {

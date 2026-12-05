@@ -8,7 +8,10 @@ import { refreshNavCounts } from '../navCounts';
 export type KnowledgeEntryStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE';
 export type RepairPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
-export type EntrySort = 'seen' | 'updated' | 'name';
+export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
+/** The search adds Best match (AC-8). */
+export type SearchSort = EntrySort | 'best';
+export type EntryView = 'needs-review' | 'drafts' | 'inactive';
 
 export interface IssueCategory {
   id: string;
@@ -37,10 +40,36 @@ export interface KnowledgeEntrySummary {
   typicalHours: number | null;
   /** Editors only. */
   typicalCost?: number | null;
+  // Spec 0044 (AC-7, AC-13)
+  version: number | null;
+  component: { id: string; name: string } | null;
+  /** Up to the labels of its truck models, then the plates of pinned trucks (retired ones left out). */
+  appliesTo: { models: string[]; plates: string[] };
+  /** Whole percent fixed first time, or null below the minimum number of uses. */
+  fixedFirstTime: number | null;
+  usualHours: number | null;
+  symptom: string;
+  partNames: string[];
+  /** Search only: the symptoms with matched words in <mark>, everything else HTML escaped. */
+  highlight?: string | null;
+  /** Editors only: the first reason in words. */
+  needsReview?: string | null;
+  hasDraft?: boolean;
+}
+
+export interface TruckModelOption {
+  key: string;
+  make: string;
+  model: string;
+  label: string;
+  count: number;
 }
 
 export interface KnowledgeEntryList {
   data: KnowledgeEntrySummary[];
+  /** Editors only. */
+  viewCounts?: { needsReview: number; drafts: number; inactive: number };
+  truckModels: TruckModelOption[];
   total: number;
   /** Entries in any status (Active only for a mechanic), to tell an empty library from no match. */
   libraryTotal: number;
@@ -126,7 +155,33 @@ export interface EntryListParams {
   categoryId?: string;
   status?: EntryStatusFilter;
   sort?: EntrySort;
+  /** "make|model", lowercased: a key from `truckModels`. */
+  model?: string;
+  view?: EntryView;
   page?: number;
+}
+
+export interface SearchParams {
+  q: string;
+  system?: string;
+  model?: string;
+  view?: EntryView;
+  sort?: SearchSort;
+  limit?: number;
+  page?: number;
+}
+
+export interface KnowledgeSearchResult {
+  data: KnowledgeEntrySummary[];
+  total: number;
+  /** True when spec 0042's meaning rank is merged in. */
+  meaning: boolean;
+}
+
+/** Typed search over the library (spec 0044, AC-13). */
+export async function searchEntries(params: SearchParams): Promise<KnowledgeSearchResult> {
+  const response = await api.get<KnowledgeSearchResult>('/vrms/knowledge/search', { params });
+  return response.data;
 }
 
 export async function getCategories(includeInactive = false): Promise<IssueCategory[]> {

@@ -12,17 +12,14 @@ import { EntryResults, EntryResultsSkeleton } from '../components/EntryResults';
 import { LibraryToolbar } from '../components/LibraryToolbar';
 import { SuggestDialog } from '../components/SuggestDialog';
 import { SystemRail } from '../components/SystemRail';
-import { useCategories, useEntryList } from '../hooks/useKnowledgeData';
+import { useCategories, useEntryList, useEntrySearch } from '../hooks/useKnowledgeData';
 import { useLibraryFilters } from '../hooks/useLibraryFilters';
-import { LIBRARY_PAGE_SIZE, libraryParams } from '../lib/libraryFilters';
+import { LIBRARY_PAGE_SIZE, libraryParams, searchParams } from '../lib/libraryFilters';
 
 // The old page kept made up SOPs in the browser; nothing reads them any more (AC-11).
 const OLD_ARTICLES_KEY = 'welinc_kb_articles';
 
 const PANEL = 'rounded-2xl border border-transparent bg-card shadow-card';
-// Only the total is read; one call per "To look at" row.
-const DRAFTS = { status: 'DRAFT' } as const;
-const INACTIVE = { status: 'INACTIVE' } as const;
 
 /** The guides library (spec 0044, AC-5 to AC-9): one laptop screen, the list scrolls inside it. */
 export function KnowledgeLibraryPage() {
@@ -31,10 +28,15 @@ export function KnowledgeLibraryPage() {
   const suggests = useCan('knowledge.suggest') && !isEditor;
   const location = useLocation();
   const { filters, page, searchText, setSearchText, clearSearch, setFilters, setPage, clearFilters } = useLibraryFilters(isEditor);
-  const list = useEntryList(libraryParams(filters, page));
+  // The list call (never with q) feeds the rail's counts and the model list; while a search is
+  // typed, the rows come from the search call instead (AC-13).
+  const base = useEntryList(libraryParams(filters, page));
+  const found = useEntrySearch(searchParams(filters, page));
+  const searching = filters.q !== '';
+  const list = searching
+    ? { ...found, data: found.data && base.data ? { ...base.data, data: found.data.data, total: found.data.total } : undefined }
+    : base;
   const categories = useCategories();
-  const drafts = useEntryList(isEditor ? DRAFTS : null);
-  const inactive = useEntryList(isEditor ? INACTIVE : null);
   const [suggesting, setSuggesting] = useState(false);
   const [filtering, setFiltering] = useState(false);
 
@@ -70,7 +72,7 @@ export function KnowledgeLibraryPage() {
     );
   } else if (list.state === 'loading' || pastEnd || !list.data) {
     body = <EntryResultsSkeleton />;
-  } else if (list.data.libraryTotal === 0) {
+  } else if (base.data?.libraryTotal === 0) {
     body = (
       <div className="flex flex-1 items-center justify-center p-6">
         {isEditor ? (
@@ -123,13 +125,17 @@ export function KnowledgeLibraryPage() {
     );
   }
 
-  const filterCount = (filters.system !== 'all' ? 1 : 0) + (filters.view !== 'active' ? 1 : 0);
+  const filterCount = (filters.system !== 'all' ? 1 : 0) + (filters.view !== 'active' ? 1 : 0) + (filters.model !== 'all' ? 1 : 0);
   const rail = (onChange: typeof setFilters) => (
     <SystemRail
       value={filters}
       systems={categories.data ?? []}
-      counts={list.data?.categoryCounts ?? null}
-      viewCounts={{ drafts: drafts.data?.total, inactive: inactive.data?.total }}
+      counts={base.data?.categoryCounts ?? null}
+      viewCounts={{
+        'needs-review': base.data?.viewCounts?.needsReview,
+        drafts: base.data?.viewCounts?.drafts,
+        inactive: base.data?.viewCounts?.inactive,
+      }}
       isEditor={isEditor}
       onChange={onChange}
     />
@@ -151,6 +157,10 @@ export function KnowledgeLibraryPage() {
             <LibraryToolbar
               searchText={searchText}
               sort={filters.sort}
+              q={filters.q}
+              model={filters.model}
+              models={base.data?.truckModels ?? []}
+              onModelChange={(model) => setFilters({ model })}
               isEditor={isEditor}
               onSearchTextChange={setSearchText}
               onClearSearch={clearSearch}

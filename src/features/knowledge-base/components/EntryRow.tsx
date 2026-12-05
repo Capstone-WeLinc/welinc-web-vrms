@@ -10,10 +10,12 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import type { KnowledgeEntrySummary } from '../../../lib/api/knowledgeApi';
 import { formatHours } from '../../../lib/utils/format';
 import { firstSentence } from '../lib/libraryFilters';
+import { appliesLabel, ROW_GRID } from '../lib/rowLayout';
 
 const HOVER_OPEN_MS = 300;
 const HOVER_CLOSE_MS = 150;
 const LONG_PRESS_MS = 500;
+
 
 interface EntryRowProps {
   entry: KnowledgeEntrySummary;
@@ -92,7 +94,7 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
             ref={link}
             to={`/knowledge-base/${entry.id}`}
             state={{ from }}
-            className="flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-2.5 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex min-h-14 min-w-0 flex-1 flex-col justify-center px-4 py-2.5 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             onKeyDown={onKeyDown}
             onClick={(e) => {
               if (longPressed.current) e.preventDefault();
@@ -103,11 +105,30 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
             }}
             {...press}
           >
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-body font-semibold text-foreground">{entry.name}</span>
-              {isEditor && entry.status !== 'ACTIVE' && <StatusBadge status={entry.status} />}
+            <span className={ROW_GRID}>
+              <span className="flex min-w-0 flex-col gap-0.5 lg:col-span-5">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-body font-semibold text-foreground">{entry.name}</span>
+                  {isEditor && entry.status !== 'ACTIVE' && <StatusBadge status={entry.status} />}
+                </span>
+                <span className="text-caption text-muted-foreground">{entry.component?.name ?? entry.category.name}</span>
+                {entry.highlight && (
+                  <span className="text-caption text-muted-foreground">
+                    Matches <Highlighted html={entry.highlight} />
+                  </span>
+                )}
+                {isEditor && entry.needsReview && (
+                  <span className="flex items-center gap-2 text-caption text-muted-foreground">
+                    <span className="rounded-md bg-warning-bg px-2 py-0.5 font-semibold text-warning-text">Needs review</span>
+                    <span className="min-w-0 truncate">{entry.needsReview}</span>
+                  </span>
+                )}
+              </span>
+              <span className="hidden text-body text-foreground lg:col-span-3 lg:block">{appliesLabel(entry.appliesTo)}</span>
+              <span className="text-caption text-muted-foreground tabular-nums lg:col-span-2 lg:text-body lg:text-foreground">
+                <FixedFirstTime value={entry.fixedFirstTime} />
+              </span>
             </span>
-            <span className="text-caption text-muted-foreground">{entry.category.name}</span>
           </Link>
           <Button
             type="button"
@@ -154,13 +175,21 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
 }
 
 function QuickLook({ entry, from }: { entry: KnowledgeEntrySummary; from: string }) {
-  const hours = entry.typicalHours ?? entry.estimatedHours;
+  const hours = entry.usualHours;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body text-foreground">{firstSentence(entry.symptoms)}</p>
+      <p className="text-body text-foreground">{entry.symptom || firstSentence(entry.symptoms)}</p>
+      {entry.partNames.length > 0 && (
+        <p className="text-caption text-muted-foreground">Parts: {entry.partNames.slice(0, 5).join(', ')}</p>
+      )}
+      {entry.appliesTo.plates.length > 0 && (
+        <p className="text-caption text-muted-foreground">
+          Pinned: <span className="text-small font-semibold text-foreground">{entry.appliesTo.plates.join(', ')}</span>
+        </p>
+      )}
       {hours != null && (
         <p className="text-caption text-muted-foreground">
-          {entry.typicalHours != null ? 'Usually' : 'Estimated'} <span className="font-mono">{formatHours(hours)}</span>
+          Usually <span className="font-mono">{formatHours(hours)}</span>
         </p>
       )}
       <Button asChild variant="outline">
@@ -169,5 +198,30 @@ function QuickLook({ entry, from }: { entry: KnowledgeEntrySummary; from: string
         </Link>
       </Button>
     </div>
+  );
+}
+
+export function FixedFirstTime({ value }: { value: number | null }) {
+  return value == null ? <span>Not enough uses yet</span> : <span>{value}% fixed first time</span>;
+}
+
+const UNESCAPE: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
+const unescape = (text: string) => text.replace(/&(amp|lt|gt);/g, (m) => UNESCAPE[m] ?? m);
+
+/** The server's headline: escaped text with matches in <mark>. Parsed here, never set as HTML. */
+function Highlighted({ html }: { html: string }) {
+  const parts = html.split(/(<mark>.*?<\/mark>)/s);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith('<mark>') ? (
+          <mark key={i} className="rounded-sm bg-highlight/40 px-0.5 text-foreground">
+            {unescape(part.slice(6, -7))}
+          </mark>
+        ) : (
+          <span key={i}>{unescape(part)}</span>
+        ),
+      )}
+    </>
   );
 }
