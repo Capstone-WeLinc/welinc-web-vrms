@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { MessageSquarePlus } from 'lucide-react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { MessageSquarePlus, ShieldAlert } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BackLink } from '../../../components/shared/BackLink';
@@ -11,9 +12,11 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { EntryActions } from '../components/EntryActions';
 import { EntryDetailSkeleton } from '../components/EntryDetailSkeleton';
+import type { UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { DraftBanner } from '../components/DraftBanner';
 import { GuideMainCard, GuideSideCard } from '../components/GuideOverview';
 import { SuggestDialog } from '../components/SuggestDialog';
+import { UsageTab } from '../components/UsageTab';
 import { formatDay, workTime } from '../lib/entryFormat';
 import { useEntry } from '../hooks/useKnowledgeData';
 
@@ -31,6 +34,8 @@ export function KnowledgeEntryPage() {
   const entry = useEntry(entryId);
   const back = backTo((location.state as { from?: unknown } | null)?.from);
   const [suggesting, setSuggesting] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [period, setPeriod] = useState<UsagePeriod>('12m');
 
   if (entry.state === 'loading') return <EntryDetailSkeleton />;
 
@@ -61,6 +66,7 @@ export function KnowledgeEntryPage() {
 
   const data = entry.data;
   const work = workTime(data.stats);
+  const tab = isEditor && params.get('tab') === 'usage' ? 'usage' : 'overview';
   return (
     <div key={data.id}>
       <BackLink to={back} label="Guides" />
@@ -90,16 +96,75 @@ export function KnowledgeEntryPage() {
             </Button>
           ) : undefined}
         </div>
-        {work && (
-          <p className="border-t border-divider pt-3 text-caption text-muted-foreground tabular-nums">
-            Usually <span className="font-semibold text-foreground">{work.value}</span>, {work.label.toLowerCase()}
-          </p>
+        {data.headline && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-divider pt-4">
+            <div className="flex items-center gap-3">
+              {data.headline.percent != null ? (
+                <span className="text-display leading-none font-semibold tracking-tight text-foreground tabular-nums">{data.headline.percent}%</span>
+              ) : null}
+              <div className="flex flex-col">
+                <span className="text-body font-semibold text-foreground">
+                  {data.headline.percent != null ? 'fixed first time' : 'Not enough uses yet'}
+                </span>
+                <span className="text-caption text-muted-foreground tabular-nums">
+                  {work ? `Usually ${work.value}, ${work.label.toLowerCase()}` : `${data.headline.uses} of ${data.headline.minUses} uses needed`}
+                </span>
+              </div>
+            </div>
+            {isEditor && data.needsReview && data.needsReview.length > 0 && (
+              <div className="flex min-w-0 flex-1 items-center gap-3 border-l border-divider pl-6">
+                <span className="shrink-0 rounded-md bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text">Needs review</span>
+                <p className="min-w-0 text-body text-foreground">
+                  {data.needsReview.map((r) => r.text).join('. ')}
+                  {data.alsoWaiting && data.alsoWaiting.suggestedChanges + data.alsoWaiting.feedbackRows > 0 && (
+                    <span className="block text-caption text-muted-foreground">
+                      Also waiting: {data.alsoWaiting.suggestedChanges} suggested {data.alsoWaiting.suggestedChanges === 1 ? 'change' : 'changes'}, {data.alsoWaiting.feedbackRows} not followed or flag{' '}
+                      {data.alsoWaiting.feedbackRows === 1 ? 'row' : 'rows'}
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+        {isEditor && (
+          <nav aria-label="Guide sections" className="-mb-5 flex gap-1 border-t border-divider">
+            {(['overview', 'usage'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-current={tab === t ? 'page' : undefined}
+                onClick={() => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })}
+                className={cn(
+                  'relative h-11 px-3 text-body font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                  tab === t ? 'font-semibold text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary' : 'text-muted-foreground',
+                )}
+              >
+                {t === 'overview' ? 'Overview' : 'Usage'}
+              </button>
+            ))}
+          </nav>
         )}
       </Card>
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <div className="min-w-0 lg:col-span-2"><GuideMainCard entry={data} isEditor={isEditor} /></div>
-        <GuideSideCard entry={data} />
-      </div>
+      {data.openUnsafe && (
+        <section aria-label="Flagged unsafe" className="mb-4 flex items-start gap-2.5 rounded-lg border border-error bg-error-bg px-3 py-2">
+          <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
+          <p className="text-body text-foreground">
+            <span className="font-semibold">Flagged unsafe on {formatDay(data.openUnsafe.flaggedAt)}: under review.</span>
+            {data.openUnsafe.note && <> {data.openUnsafe.note}</>}
+          </p>
+        </section>
+      )}
+      {tab === 'usage' ? (
+        <UsageTab entryId={data.id} period={period} onPeriod={setPeriod} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+          <div className="min-w-0 lg:col-span-2">
+            <GuideMainCard entry={data} isEditor={isEditor} />
+          </div>
+          <GuideSideCard entry={data} />
+        </div>
+      )}
       {suggests && <SuggestDialog open={suggesting} onOpenChange={setSuggesting} kind="CHANGE" entryId={data.id} />}
     </div>
   );

@@ -1,4 +1,4 @@
-import { getCategories, getEntries, getEntry, searchEntries, type EntryListParams, type SearchParams } from '../../../lib/api/knowledgeApi';
+import { getCategories, getEntries, getEntry, getEntryUsage, searchEntries, type EntryListParams, type SearchParams, type UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { useLoad } from './useLoad';
 
 const fetchEntries = (key: string) => getEntries(JSON.parse(key) as EntryListParams);
@@ -24,4 +24,14 @@ export function useCategories(includeInactive = false) {
 /** Null loads nothing (the new entry editor). */
 export function useEntry(id: string | null) {
   return useLoad(id, fetchEntry, 'This entry didn’t load.');
+}
+
+const fetchUsage = (key: string) => {
+  const [id, period] = key.split('|');
+  return getEntryUsage(id!, period as UsagePeriod);
+};
+
+/** The Usage tab's numbers; null loads nothing (the tab isn't open). */
+export function useEntryUsage(id: string | null, period: UsagePeriod) {
+  return useLoad(id && `${id}|${period}`, fetchUsage, 'Usage didn’t load.');
 }

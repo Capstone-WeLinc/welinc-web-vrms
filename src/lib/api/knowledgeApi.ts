@@ -11,6 +11,7 @@ export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
 export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
 /** The search adds Best match (AC-8). */
 export type SearchSort = EntrySort | 'best';
+export type UsagePeriod = '90d' | '12m' | 'all';
 export type EntryView = 'needs-review' | 'drafts' | 'inactive';
 
 export interface IssueCategory {
@@ -140,6 +141,14 @@ export interface KnowledgeEntryDetail {
   appliesTo: AppliesTo;
   /** Editors only: the open draft of the next version. */
   draft?: EntryDraftSummary | null;
+  /** Spec 0044, AC-20: the one plain result. */
+  headline?: { percent: number | null; uses: number; fixedFirstTime: number; minUses: number; period: UsagePeriod; label: string };
+  /** The red strip while an Unsafe flag is open, for everyone. */
+  openUnsafe?: { flaggedAt: string; note: string | null } | null;
+  /** Editors only: warnings in words (AC-27). */
+  needsReview?: { code: string; text: string; count: number; since: string }[];
+  /** Editors only: what Mark reviewed leaves alone. */
+  alsoWaiting?: { suggestedChanges: number; feedbackRows: number; unsafeFlags: number } | null;
   stats: EntryStats;
   repeatVehicles: { plate: string; count: number; lastAt: string }[];
   /** Editors only. */
@@ -404,4 +413,26 @@ export const FEEDBACK_REASONS: { value: FeedbackReason; label: string }[] = [
 
 export async function sendFeedback(body: { entryId: string; kind: FeedbackKind; reason: FeedbackReason; note?: string; issueId?: string }) {
   await api.post('/vrms/knowledge/feedback', body);
+}
+
+// ── Usage (spec 0044, AC-17) ──────────────────────────────────────────────
+
+export interface EntryUsage {
+  period: UsagePeriod;
+  headline: number | null;
+  uses: number;
+  suggested: number;
+  picked: number;
+  skipped: number;
+  skipShare: number | null;
+  followed: { count: number; of: number; share: number | null };
+  notFollowed: { reason: string; count: number }[];
+  flags: { reason: string; count: number }[];
+  repeatRepairs: { count: number; links: { fromTicketId: string; fromNumber: string; laterTicketId: string; laterNumber: string }[] };
+  returnedAtVerify: { count: number; of: number };
+  trend: { month: string; uses: number; fixedFirstTime: number }[];
+}
+
+export async function getEntryUsage(id: string, period: UsagePeriod): Promise<EntryUsage> {
+  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params: { period } })).data;
 }
