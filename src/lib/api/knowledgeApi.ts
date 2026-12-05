@@ -1,5 +1,6 @@
 import type { AuditChange, RepairStatus } from '../../types';
 import api from './axios';
+import { getApiErrorStatus } from './errors';
 import { refreshNavCounts } from '../navCounts';
 
 // Spec 0007: the knowledge base in welinc-backend-vrms (/vrms/knowledge).
@@ -58,6 +59,40 @@ export interface EntryStats {
   typicalCost?: number | null;
 }
 
+export interface EntryPartLine {
+  id: string;
+  position: number;
+  name: string;
+  quantity: number;
+  partNumber: string | null;
+  /** Editors and cost holders only. */
+  estimatedUnitCost?: number | null;
+}
+
+export interface AppliesTo {
+  truckModels: { make: string; model: string; label: string }[];
+  trucks: { vehicleId: string; plate: string; model: string; retired: boolean }[];
+}
+
+export interface EntryDraftSummary {
+  baseVersion: number;
+  updatedByName: string | null;
+  updatedByEmail: string;
+  updatedAt: string;
+}
+
+/** What a draft or a version holds: the editable part of a guide. */
+export type EntryContent = Pick<
+  KnowledgeEntryDetail,
+  'name' | 'category' | 'component' | 'suggestedPriority' | 'estimatedHours' | 'safetyNotes' | 'symptoms' | 'descriptionTemplate' | 'steps' | 'parts' | 'appliesTo'
+>;
+
+export interface EntryDraft extends EntryDraftSummary {
+  entryId: string;
+  highlightStep: number | null;
+  content: EntryContent;
+}
+
 export interface KnowledgeEntryDetail {
   id: string;
   name: string;
@@ -69,7 +104,13 @@ export interface KnowledgeEntryDetail {
   estimatedHours: number | null;
   safetyNotes: string | null;
   steps: { position: number; text: string }[];
-  parts: { position: number; name: string }[];
+  parts: EntryPartLine[];
+  /** Null while never published (spec 0044). */
+  version: number | null;
+  component: { id: string; name: string; isActive: boolean } | null;
+  appliesTo: AppliesTo;
+  /** Editors only: the open draft of the next version. */
+  draft?: EntryDraftSummary | null;
   stats: EntryStats;
   repeatVehicles: { plate: string; count: number; lastAt: string }[];
   /** Editors only. */
@@ -139,7 +180,12 @@ export interface EntryFields {
   descriptionTemplate: string | null;
   safetyNotes: string | null;
   steps: string[];
-  parts: string[];
+  /** Each kept line sends its id back, so tickets stay linked to it (AC-22). */
+  parts: { id?: string; name: string; quantity: number; partNumber: string | null; estimatedUnitCost: number | null }[];
+  /** Left out, the server keeps what is there. */
+  componentId?: string | null;
+  truckModels?: { make: string; model: string }[];
+  vehicleIds?: string[];
 }
 
 /** One save on an entry, with every field it changed (spec 0010, the audit log shape). */
@@ -157,7 +203,7 @@ export interface EntryChange {
 
 /** linkIssueIds and suggestionId come from Suggestions (AC-33, AC-35). */
 export async function createEntry(
-  fields: EntryFields & { status: 'DRAFT' | 'ACTIVE'; linkIssueIds?: string[]; suggestionId?: string },
+  fields: EntryFields & { publish: boolean; linkIssueIds?: string[]; suggestionId?: string },
 ) {
   const response = await api.post<{ entry: KnowledgeEntryDetail; linked: number; skipped: number }>(
     '/vrms/knowledge/entries',
@@ -168,6 +214,34 @@ export async function createEntry(
 
 export async function updateEntry(id: string, fields: EntryFields, lastUpdatedAt: string) {
   const response = await api.patch<KnowledgeEntryDetail>(`/vrms/knowledge/entries/${id}`, { ...fields, lastUpdatedAt });
+  return response.data;
+}
+
+/** The published guide's open draft, or null when there is none. */
+export async function getDraft(id: string): Promise<EntryDraft | null> {
+  try {
+    return (await api.get<EntryDraft>(`/vrms/knowledge/entries/${id}/draft`)).data;
+  } catch (err) {
+    if (getApiErrorStatus(err) === 404) return null;
+    throw err;
+  }
+}
+
+/** `lastUpdatedAt` is the draft's own stamp; left out while there is no draft yet. */
+export async function saveDraft(id: string, fields: EntryFields, baseVersion: number, lastUpdatedAt?: string) {
+  return (await api.put<EntryDraft>(`/vrms/knowledge/entries/${id}/draft`, { ...fields, baseVersion, lastUpdatedAt })).data;
+}
+
+export async function discardDraft(id: string) {
+  await api.delete(`/vrms/knowledge/entries/${id}/draft`);
+}
+
+export async function publishEntry(id: string, lastUpdatedAt: string, note?: string) {
+  const response = await api.post<{ id: string; version: number; switchedIssues: number }>(
+    `/vrms/knowledge/entries/${id}/publish`,
+    { lastUpdatedAt, note },
+  );
+  refreshNavCounts();
   return response.data;
 }
 

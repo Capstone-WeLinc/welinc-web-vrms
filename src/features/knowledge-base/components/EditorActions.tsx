@@ -1,45 +1,47 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+export type SaveIntent = 'SAVE' | 'PUBLISH';
+
 interface EditorActionsProps {
-  isNew: boolean;
   /** Which save is running, so only its button spins. */
-  saving: 'DRAFT' | 'ACTIVE' | 'EDIT' | null;
+  saving: SaveIntent | null;
+  /** "Publish" or "Publish v4"; null for editors without the publish right. */
+  publishLabel: string | null;
+  saveLabel: string;
   onCancel: () => void;
-  onSave: (intent: 'DRAFT' | 'ACTIVE' | 'EDIT') => void;
+  onPreview: () => void;
+  onSave: (intent: SaveIntent) => void;
   /** Everyone but admins has the bottom tab bar below 768px; the bar sits on top of it. */
   aboveTabBar: boolean;
 }
 
-// Narrower padding below 768px, so three buttons fit side by side at 375px.
-const SIZE = 'min-w-0 flex-1 px-3 md:flex-none md:px-5 lg:h-10 lg:text-body';
+// Narrower padding below 768px, so the buttons fit side by side at 375px.
+const SIZE = 'min-w-0 flex-1 px-2 md:flex-none md:px-5 lg:h-10 lg:text-body';
 
-function Actions({ isNew, saving, onCancel, onSave, className }: Omit<EditorActionsProps, 'aboveTabBar'> & { className?: string }) {
+function Actions({ saving, publishLabel, saveLabel, onCancel, onPreview, onSave, className }: Omit<EditorActionsProps, 'aboveTabBar'> & { className?: string }) {
   const busy = saving !== null;
   return (
-    <div className={cn('flex gap-3 md:justify-end', className)}>
-      <Button type="button" variant="outline" size="touch" className={SIZE} disabled={busy} onClick={onCancel}>
+    <div className={cn('flex gap-2 md:justify-end md:gap-3', className)}>
+      <Button type="button" variant="ghost" size="touch" className={SIZE} disabled={busy} onClick={onCancel}>
         Cancel
       </Button>
-      {isNew ? (
-        <>
-          <Button type="button" variant="outline" size="touch" className={SIZE} disabled={busy} loading={saving === 'DRAFT'} onClick={() => onSave('DRAFT')}>
-            Save as draft
-          </Button>
-          <Button type="button" size="touch" className={SIZE} disabled={busy} loading={saving === 'ACTIVE'} onClick={() => onSave('ACTIVE')}>
-            Publish
-          </Button>
-        </>
-      ) : (
-        <Button type="button" size="touch" className={SIZE} disabled={busy} loading={saving === 'EDIT'} onClick={() => onSave('EDIT')}>
-          Save changes
+      <Button type="button" variant="outline" size="touch" className={SIZE} disabled={busy} onClick={onPreview}>
+        Preview
+      </Button>
+      <Button type="button" variant={publishLabel ? 'outline' : 'default'} size="touch" className={SIZE} disabled={busy} loading={saving === 'SAVE'} onClick={() => onSave('SAVE')}>
+        {saveLabel}
+      </Button>
+      {publishLabel && (
+        <Button type="button" size="touch" className={SIZE} disabled={busy} loading={saving === 'PUBLISH'} onClick={() => onSave('PUBLISH')}>
+          {publishLabel}
         </Button>
       )}
     </div>
   );
 }
 
-/** A bar fixed to the bottom below 1024px, inline at the end of the form from 1024px (AC-19). */
+/** A bar fixed to the bottom below 1024px, inline at the end of the form from 1024px (AC-41). */
 export function EditorActions({ aboveTabBar, ...props }: EditorActionsProps) {
   return (
     <>

@@ -13,6 +13,7 @@ import {
 import { confirm } from '../../../components/shared/confirm/confirm';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getConflictCode } from '../../../lib/api/errors';
+import { useCan } from '../../../lib/permissions/usePermissions';
 import { setEntryStatus, type KnowledgeEntryDetail, type KnowledgeEntryStatus } from '../../../lib/api/knowledgeApi';
 import { ChangeHistoryDialog } from './ChangeHistoryDialog';
 
@@ -23,24 +24,24 @@ const MOVES: Record<KnowledgeEntryStatus, StatusMove> = {
   DRAFT: {
     label: 'Publish',
     to: 'ACTIVE',
-    title: 'Publish this entry?',
+    title: 'Publish this guide?',
     description: 'It shows in the library for mechanics and in the repair form picker.',
-    done: 'Entry published',
+    done: 'Guide published',
   },
   ACTIVE: {
     label: 'Deactivate',
     to: 'INACTIVE',
-    title: 'Deactivate this entry?',
+    title: 'Deactivate this guide?',
     description: 'It leaves the repair form picker. Tickets already linked keep it.',
-    done: 'Entry deactivated',
+    done: 'Guide deactivated',
     destructive: true,
   },
   INACTIVE: {
     label: 'Reactivate',
     to: 'ACTIVE',
-    title: 'Reactivate this entry?',
+    title: 'Reactivate this guide?',
     description: 'It shows in the library and the repair form picker again.',
-    done: 'Entry reactivated',
+    done: 'Guide reactivated',
   },
 };
 
@@ -54,6 +55,7 @@ interface EntryActionsProps {
 export function EntryActions({ entry, onChanged, onStale }: EntryActionsProps) {
   const { showToast } = useToast();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const canPublish = useCan('knowledge.publish');
   const move = MOVES[entry.status];
 
   const runMove = async () => {
@@ -69,11 +71,11 @@ export function EntryActions({ entry, onChanged, onStale }: EntryActionsProps) {
       showToast(move.done, 'success');
     } catch (err) {
       if (getConflictCode(err) === 'STALE') {
-        showToast('Someone else changed this entry. Showing the latest version.', 'error');
+        showToast('Someone else changed this guide. Showing the latest version.', 'error');
         onStale();
         return;
       }
-      showToast(getApiErrorMessage(err, 'Couldn’t change the entry’s status.'), 'error');
+      showToast(getApiErrorMessage(err, 'Couldn’t change the guide’s status.'), 'error');
     }
   };
 
@@ -82,22 +84,26 @@ export function EntryActions({ entry, onChanged, onStale }: EntryActionsProps) {
       <Button asChild size="touch" className="flex-1 md:h-10 md:flex-none md:text-body">
         <Link to={`/knowledge-base/${entry.id}/edit`}>
           <Pencil aria-hidden="true" />
-          Edit
+          {entry.version != null && !canPublish ? 'Edit draft' : 'Edit'}
         </Link>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon-touch" className="md:size-10" aria-label="More actions for this entry">
+          <Button variant="outline" size="icon-touch" className="md:size-10" aria-label="More actions for this guide">
             <MoreVertical />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            <DropdownMenuItem variant={move.destructive ? 'destructive' : 'default'} onSelect={() => void runMove()}>
-              {move.label}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
+          {canPublish && (
+            <>
+              <DropdownMenuGroup>
+                <DropdownMenuItem variant={move.destructive ? 'destructive' : 'default'} onSelect={() => void runMove()}>
+                  {move.label}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuGroup>
             <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>Change history</DropdownMenuItem>
           </DropdownMenuGroup>
