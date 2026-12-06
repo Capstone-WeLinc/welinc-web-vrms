@@ -100,7 +100,10 @@ export interface EntryPartLine {
 }
 
 export interface AppliesTo {
-  truckModels: { make: string; model: string; label: string }[];
+  /** `years` is a ready phrase such as "2016 to 2022"; older servers leave it out. */
+  truckModels: { make: string; model: string; label: string; years?: string | null }[];
+  /** How many trucks of the fleet match, when the server counts them. */
+  counts?: { models: number; fleetTrucks: number };
   trucks: { vehicleId: string; plate: string; model: string; retired: boolean }[];
 }
 
