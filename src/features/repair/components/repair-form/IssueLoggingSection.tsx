@@ -22,6 +22,7 @@ import {
   type RepairFormInput,
 } from '../../lib/repairFormSchema';
 import { knownFixOptions } from '../../lib/knownFixOptions';
+import { IssueHints } from '../IssueHints';
 import { FieldSkeleton, ListError } from './RepairFormParts';
 import { useModuleOn } from '../../../../lib/permissions/usePermissions';
 
@@ -80,9 +81,10 @@ interface IssueCardProps {
   entries: OptionList<EntryOption>;
   setValue: UseFormSetValue<RepairFormInput>;
   getValues: UseFormGetValues<RepairFormInput>;
+  vehicleId?: string;
 }
 
-function IssueCard({ control, index, canRemove, onRemove, categories, entries, setValue, getValues }: IssueCardProps) {
+function IssueCard({ control, index, canRemove, onRemove, categories, entries, setValue, getValues, vehicleId }: IssueCardProps) {
   const [description, entryId, categoryId, rootCause] = useWatch({
     control,
     name: [
@@ -92,6 +94,11 @@ function IssueCard({ control, index, canRemove, onRemove, categories, entries, s
       `issues.${index}.rootCause`,
     ],
   });
+  const allIssues = useWatch({ control, name: 'issues' });
+  // A blank issue goes by its guide's name; the numbers stay in step with the cards
+  const issuesAbove = allIssues
+    .slice(0, index)
+    .map((issue) => issue.description.trim() || entries.data?.find((e) => e.id === issue.knowledgeEntryId)?.name || 'Issue');
   const length = description?.length ?? 0;
   const number = index + 1;
   const activeCategories = categories.data ?? [];
@@ -239,6 +246,13 @@ function IssueCard({ control, index, canRemove, onRemove, categories, entries, s
             {length} / {DESCRIPTION_LIMIT}
           </p>
         </div>
+        <IssueHints
+          text={description ?? ''}
+          vehicleId={vehicleId || undefined}
+          draftIssues={issuesAbove}
+          onPick={pick}
+          onOffers={(offers) => setValue(`issues.${index}.offers`, offers)}
+        />
       </div>
     </li>
   );
@@ -250,9 +264,11 @@ interface IssueLoggingSectionProps {
   entries: OptionList<EntryOption>;
   setValue: UseFormSetValue<RepairFormInput>;
   getValues: UseFormGetValues<RepairFormInput>;
+  /** The picked truck, for the repeat repair hint. */
+  vehicleId?: string;
 }
 
-export function IssueLoggingSection({ control, categories, entries, setValue, getValues }: IssueLoggingSectionProps) {
+export function IssueLoggingSection({ control, categories, entries, setValue, getValues, vehicleId }: IssueLoggingSectionProps) {
   const { fields, append, remove } = useFieldArray({ control, name: 'issues' });
   const atLimit = fields.length >= MAX_ISSUES;
   const firstField = useModuleOn('knowledge') ? 'knowledgeEntryId' : 'categoryId';
@@ -271,6 +287,7 @@ export function IssueLoggingSection({ control, categories, entries, setValue, ge
             entries={entries}
             setValue={setValue}
             getValues={getValues}
+            vehicleId={vehicleId}
           />
         ))}
       </ol>

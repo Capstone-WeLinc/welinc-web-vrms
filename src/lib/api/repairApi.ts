@@ -11,6 +11,7 @@ import type {
   RepairStatus,
   RepairTicket,
 } from '../../types';
+import type { FixOffer } from './aiApi';
 import type { RepairView } from '../../features/repair/lib/repairViews';
 
 export interface RepairListParams {
@@ -241,6 +242,7 @@ export interface AddIssuePayload extends TicketEditBase {
   /** Left out when blank and a known fix is picked: the server uses its name. */
   description?: string;
   knowledgeEntryId?: string;
+  offers?: FixOffer[];
 }
 
 export async function addTicketIssue(repairId: string, payload: AddIssuePayload): Promise<RepairTicket> {
@@ -253,7 +255,7 @@ export async function addTicketIssue(repairId: string, payload: AddIssuePayload)
 export async function editTicketIssue(
   repairId: string,
   issueId: string,
-  payload: TicketEditBase & { categoryId: string; text: string },
+  payload: TicketEditBase & { categoryId: string; text: string; offers?: FixOffer[] },
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/issues/${issueId}`, payload);
   return response.data;

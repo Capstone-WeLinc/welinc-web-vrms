@@ -1,3 +1,4 @@
+import type { FixOffer } from './aiApi';
 import api from './axios';
 import type { RepairTicket } from '../../types';
 
@@ -79,6 +80,7 @@ export async function getReferral(id: string) {
 export interface ReferralIssueLine {
   description: string;
   categoryId: string;
+  offers?: FixOffer[];
 }
 
 /** AC-9: the findings join the truck's open ticket; `updatedAt` is that ticket as loaded. */

@@ -109,3 +109,44 @@ export async function getDraftSources(entryId: string) {
 export async function getAiStatus() {
   return (await api.get<{ aiUsable: boolean; pausedUntil: string | null }>('/vrms/ai/status', { quiet: true })).data;
 }
+
+// ── Typing hints and warnings (spec 0042, AC-15, AC-16) ───────────────────
+
+export const HINT_MIN_CHARS = 12;
+export const HINT_TEXT_MAX = 500;
+
+export interface HintsRequest {
+  text: string;
+  vehicleId?: string;
+  ticketId?: string;
+  issueId?: string;
+  /** The issues above this one on an unsaved form, in order. */
+  draftIssues?: string[];
+}
+
+interface HintedIssue {
+  ticketId: string;
+  repairNumber: string;
+  issue: number;
+}
+
+export interface IssueHintsResult {
+  /** False when the guides were matched by words, with no percentage. */
+  meaning: boolean;
+  knownFixes: { entryId: string; name: string; match: number | null }[];
+  alreadyListed: number[];
+  alreadyOpen: HintedIssue[];
+  repeat: (HintedIssue & { daysAgo: number })[];
+}
+
+/** A guide the hints showed, sent with the save (spec 0044, AC-38). */
+export interface FixOffer {
+  entryId: string;
+  rank: number;
+  source: 'AI' | 'WORD_SEARCH';
+  surface: 'AI_TYPING';
+}
+
+export async function getIssueHints(body: HintsRequest, signal?: AbortSignal) {
+  return (await api.post<IssueHintsResult>('/vrms/ai/hints', body, { quiet: true, signal })).data;
+}

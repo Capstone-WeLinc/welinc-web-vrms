@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Callout } from '../../../../components/shared/Callout';
 import { FormAlert } from '../../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
+import type { FixOffer } from '../../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getCategories, getEntryOptions, type EntryOption, type IssueCategory } from '../../../../lib/api/knowledgeApi';
 import { rootCausesFor } from '../../../../lib/repairOptions';
@@ -25,14 +26,15 @@ import {
   type IssueFormValues,
 } from '../../lib/ticketEdits';
 import { knownFixOptions } from '../../lib/knownFixOptions';
+import { IssueHints } from '../IssueHints';
 import { EditReasonField } from './EditReasonField';
 
 /** The picker's value for no known fix picked. */
 const NO_FIX = 'none';
 
 export type IssueSave =
-  | { mode: 'add'; categoryId: string; rootCause: string; description?: string; knowledgeEntryId?: string; reason?: string }
-  | { mode: 'edit'; categoryId: string; text: string; reason?: string };
+  | { mode: 'add'; categoryId: string; rootCause: string; description?: string; knowledgeEntryId?: string; offers?: FixOffer[]; reason?: string }
+  | { mode: 'edit'; categoryId: string; text: string; offers?: FixOffer[]; reason?: string };
 
 interface IssueEditDialogProps {
   open: boolean;
@@ -95,6 +97,9 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
     if (mode === 'add' && rootCause && !rootCauses.includes(rootCause)) setValue('rootCause', '', { shouldDirty: true });
   }, [mode, rootCauses, rootCause, setValue]);
 
+  const offers = useRef<FixOffer[] | undefined>(undefined);
+  const typed = useWatch({ control, name: 'text' });
+
   /** A fix from another system moves the System field to it (spec 0040, AC-1). */
   const pickFix = (value: string) => {
     const system = entries.find((e) => e.id === value)?.categoryId;
@@ -116,9 +121,10 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
               rootCause: values.rootCause.trim(),
               description: text || undefined,
               knowledgeEntryId: values.knowledgeEntryId || undefined,
+              offers: offers.current,
               reason,
             }
-          : { mode, categoryId: values.categoryId, text, reason },
+          : { mode, categoryId: values.categoryId, text, offers: offers.current, reason },
       );
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'That didn’t save. Try again.'));
@@ -142,7 +148,7 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
         </>
       }
     >
-      <form id={formId} noValidate onSubmit={handleSubmit(submit)} className="flex flex-col gap-5">
+      <form id={formId} noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="flex flex-col gap-5">
         <FormField
           control={control}
           name="categoryId"
@@ -245,6 +251,22 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
               : `The root cause and description, up to ${ISSUE_TEXT_MAX} characters. The system goes in front.`
           }
           render={({ field, controlProps }) => <Textarea {...field} {...controlProps} rows={3} />}
+        />
+        <IssueHints
+          text={issue && typed === issueDefaults(issue).text ? '' : (typed ?? '')}
+          ticketId={ticket.id}
+          issueId={issue?.id}
+          onPick={
+            mode === 'add'
+              ? (value) => {
+                  setValue('knowledgeEntryId', value, { shouldDirty: true });
+                  pickFix(value);
+                }
+              : undefined
+          }
+          onOffers={(shown) => {
+            offers.current = shown;
+          }}
         />
 
         {needsReason && <EditReasonField control={control} />}

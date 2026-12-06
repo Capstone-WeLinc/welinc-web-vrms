@@ -200,6 +200,8 @@ export interface CreateRepairIssue {
   description?: string;
   /** The picked common issue; left out for Other. */
   knowledgeEntryId?: string;
+  /** The guides the typing hints showed (spec 0042, AC-15). */
+  offers?: import('../lib/api/aiApi').FixOffer[];
 }
 
 export interface RepairPart {

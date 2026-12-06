@@ -553,8 +553,9 @@ export function RepairDetailPage() {
               rootCause: save.rootCause,
               description: save.description,
               knowledgeEntryId: save.knowledgeEntryId,
+              offers: save.offers,
             })
-          : await editTicketIssue(ticket.id, issueId!, { ...base, categoryId: save.categoryId, text: save.text });
+          : await editTicketIssue(ticket.id, issueId!, { ...base, categoryId: save.categoryId, text: save.text, offers: save.offers });
       edits.close();
       replace(updated);
       showToast(save.mode === 'add' ? `Issue added to ${rep}.` : `Issue on ${rep} is updated.`, 'success');
