@@ -176,7 +176,7 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   COST_UPDATE: { verb: 'updated the costs of', passive: ['The costs of ', ' were updated'] },
   UNLOCK: { verb: 'unlocked', passive: ['', ' was unlocked'] },
   GARAGE_CHANGE: { verb: 'moved', tail: ' to a different garage', passive: ['', ' was moved to a different garage'] },
-  KNOWLEDGE_LINK: { verb: 'changed a known fix on', passive: ['A known fix on ', ' was changed'] },
+  KNOWLEDGE_LINK: { verb: 'changed a guide on', passive: ['A guide on ', ' was changed'] },
   ISSUE_REVIEWED: { verb: 'checked an issue on', passive: ['An issue on ', ' was checked'] },
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
@@ -449,7 +449,7 @@ export function issueEventLines(event: Pick<AuditEvent, 'type' | 'changes'>): st
     const system = changeOf(event, 'system');
     if (system) lines.push(`System: ${system.before ?? 'None'} → ${system.after ?? 'None'}`);
     const fix = changeOf(event, 'knowledgeEntry');
-    if (fix?.before && !fix.after) lines.push(`Known fix removed: ${fix.before}`);
+    if (fix?.before && !fix.after) lines.push(`Guide removed: ${fix.before}`);
     return lines;
   }
   if (event.type === 'ISSUE_REMOVED') {

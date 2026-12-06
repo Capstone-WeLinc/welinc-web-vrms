@@ -28,7 +28,7 @@ export function ResolutionFields({ control, issues }: { control: Control<NoteFor
                 render={({ field }) => (
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-foreground">
                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} onBlur={field.onBlur} className="size-5" />
-                    Followed the known fix ({issue.knowledgeEntry!.name})
+                    Followed the guide ({issue.knowledgeEntry!.name})
                   </label>
                 )}
               />
@@ -40,7 +40,7 @@ export function ResolutionFields({ control, issues }: { control: Control<NoteFor
               required={!linked}
               description={
                 linked && followed
-                  ? 'Optional. Add anything that differed from the known fix.'
+                  ? 'Optional. Add anything that differed from the guide.'
                   : 'A few words is enough, like ‘replaced front pads, rotors fine’.'
               }
               render={({ field, controlProps }) => <Textarea {...field} {...controlProps} rows={2} maxLength={500} />}

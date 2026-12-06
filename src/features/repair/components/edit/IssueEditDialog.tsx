@@ -179,7 +179,7 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
         />
         {losesFix && issue?.knowledgeEntry && (
           <Callout tone="warning" className="animate-in fade-in-0 duration-150">
-            Saving under another system removes the known fix “{issue.knowledgeEntry.name}” and its steps from this issue.
+            Saving under another system removes the guide “{issue.knowledgeEntry.name}” and its steps from this issue.
           </Callout>
         )}
 
@@ -209,14 +209,14 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
               <FormField
                 control={control}
                 name="knowledgeEntryId"
-                label="Known fix"
+                label="Guide"
                 description="Optional. Its steps are copied to the issue."
                 render={({ field, controlProps }) => (
                   <Combobox
                     {...controlProps}
                     ref={field.ref}
                     options={fixes}
-                    pinnedOption={{ value: NO_FIX, label: 'No known fix' }}
+                    pinnedOption={{ value: NO_FIX, label: 'No guide' }}
                     value={field.value || NO_FIX}
                     onValueChange={(value) => {
                       field.onChange(value === NO_FIX ? '' : value);
@@ -224,7 +224,7 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
                     }}
                     onBlur={field.onBlur}
                     searchPlaceholder="Search by name or symptom"
-                    emptyText="No known fix matches."
+                    emptyText="No guide matches."
                   />
                 )}
               />
@@ -240,7 +240,7 @@ export function IssueEditDialog({ open, onOpenChange, ticket, issue, onSave }: I
           description={
             mode === 'add'
               ? entryId
-                ? 'Optional. Left blank, the known fix’s name is used.'
+                ? 'Optional. Left blank, the guide’s name is used.'
                 : `Up to ${ISSUE_DESCRIPTION_MAX} characters.`
               : `The root cause and description, up to ${ISSUE_TEXT_MAX} characters. The system goes in front.`
           }

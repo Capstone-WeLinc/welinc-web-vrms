@@ -44,7 +44,7 @@ describe('resolutionDefaults (AC-18)', () => {
     ]);
   });
 
-  it('still ticks "Followed the known fix" on a linked issue with no saved choice', () => {
+  it('still ticks "Followed the guide" on a linked issue with no saved choice', () => {
     expect(resolutionDefaults([issue({ knowledgeEntry: LINKED })])[0].followedKnownFix).toBe(true);
   });
 });

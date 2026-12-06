@@ -561,7 +561,7 @@ export function IssueRow(props: IssueRowProps) {
               )}
             </p>
             {(issue.resolutionNote || issue.followedKnownFix) && (
-              <p className="break-words whitespace-pre-line text-foreground">{issue.resolutionNote ?? 'Followed the known fix'}</p>
+              <p className="break-words whitespace-pre-line text-foreground">{issue.resolutionNote ?? 'Followed the guide'}</p>
             )}
           </div>
         )}

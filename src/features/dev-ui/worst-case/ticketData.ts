@@ -70,7 +70,7 @@ function worst(t: RepairTicket): RepairTicket {
         hoursSpent: 200,
         followedKnownFix: false,
       }),
-      // Followed the known fix, no note, resolved
+      // Followed the guide, no note, resolved
       issue(first, 2, { description: '[Engine] Fault: oil leak', followedKnownFix: true, resolvedAt: ago(86_400_000) }),
       // Nothing saved yet
       issue(first, 3, { description: '[Transmission] X' }),

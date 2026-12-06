@@ -156,11 +156,11 @@ describe('line 2 of a closed row (AC-2)', () => {
     expect(safetyNote(issue({ knowledgeEntry: entry('   ') }))).toBeNull();
     expect(safetyNote(issue())).toBeNull();
   });
-  it('shows What fixed it: the note, else Followed the known fix, with the hours', () => {
+  it('shows What fixed it: the note, else Followed the guide, with the hours', () => {
     expect(resolutionLine(issue())).toBeNull();
     expect(resolutionLine(issue({ resolutionNote: 'New pads', hoursSpent: 2.5 }))).toEqual({ text: 'New pads', hours: '2.5 h' });
     expect(resolutionLine(issue({ followedKnownFix: true, resolvedAt: '2026-11-06T00:00:00.000Z' }))).toEqual({
-      text: 'Followed the known fix',
+      text: 'Followed the guide',
       hours: null,
     });
   });

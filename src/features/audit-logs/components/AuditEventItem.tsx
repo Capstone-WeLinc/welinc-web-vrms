@@ -134,7 +134,7 @@ function changeDetail(event: AuditEvent): ReactNode {
     if (!entry) return null;
     return (
       <p className="text-body text-muted-foreground">
-        {entry.after ? `Linked known fix: ${entry.after}` : 'Removed known fix'}
+        {entry.after ? `Linked guide: ${entry.after}` : 'Removed guide'}
         {entry.before && entry.after && ` (was ${entry.before})`}
       </p>
     );

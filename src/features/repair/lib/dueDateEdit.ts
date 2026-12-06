@@ -45,7 +45,7 @@ export function hoursLabel(hours: number): string {
 
 const FROM_TEXT = {
   KNOWLEDGE: 'from past repairs',
-  ESTIMATE: 'the known fix’s estimate',
+  ESTIMATE: 'the guide’s estimate',
   CATEGORY: 'the system’s fix time',
   NONE: 'no time set',
 } as const;
