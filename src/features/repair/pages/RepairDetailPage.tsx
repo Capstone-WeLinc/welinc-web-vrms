@@ -71,7 +71,6 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import type { ExpediteRequest, IssueResolution, RepairIssue, RepairStatus, RepairTicket } from '../../../types';
 import { ActivitySection } from '../components/ActivitySection';
-import { AiDiagnosisSection } from '../components/AiDiagnosisSection';
 import { Callout } from '../../../components/shared/Callout';
 import { CostsSection } from '../components/CostsSection';
 import { AssignMechanicDialog } from '../components/AssignMechanicDialog';
@@ -135,9 +134,6 @@ export function RepairDetailPage() {
   // Page level keys; what this caller may do on this ticket comes from ticket.can (spec 0011, AC-22)
   const seesCosts = useCan('ticket.costs.view');
   const holdsVerify = useCan('ticket.verify');
-  // Spec 0012: ai.use shows the AI panel (its key leaves while AI is off, AC-13). Whether the
-  // "What fixed it" step runs comes from the move's `needs` (spec 0014, AC-13)
-  const usesAi = useCan('ai.use');
   // Spec 0029 (child 0003), AC-11 and AC-19: who may answer BMS's expedite requests
   const respondsToSystems = useCan('integration.respond');
   // Spec 0033, AC-1: Change status… in the Status card's ⋮ menu
@@ -903,7 +899,6 @@ export function RepairDetailPage() {
                   />
                   ))}
                   <PhotosCard ticket={ticket} blockedBy={shown.blockedBy} />
-                  {usesAi && <AiDiagnosisSection ticket={ticket} />}
                   {seesCosts &&
                     flash(
                       [ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum],
