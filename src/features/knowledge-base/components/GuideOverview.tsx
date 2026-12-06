@@ -175,7 +175,7 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
       <Card key="recent" aria-label="Recent tickets" className="gap-2 p-5">
         <div className="flex items-baseline justify-between gap-3">
           <SideHeading>Recent tickets</SideHeading>
-          {entry.headline && entry.headline.uses > recent.length && <span className="text-caption text-muted-foreground tabular-nums">{entry.headline.uses} in total</span>}
+          {entry.headline && entry.headline.uses > recent.length && <span className="text-caption text-muted-foreground tabular-nums">All {entry.headline.uses}</span>}
         </div>
         <ul className="flex flex-col divide-y divide-divider">
           {recent.map((t) => (

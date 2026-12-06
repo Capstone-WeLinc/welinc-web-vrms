@@ -183,6 +183,8 @@ export interface KnowledgeEntryDetail {
   recentTickets?: { id: string; repairNumber: string; status: RepairStatus; plate: string; createdAt: string; make?: string | null; model?: string | null; garage?: string | null }[];
   createdByEmail: string;
   updatedByEmail: string;
+  /** Who published the latest version; null for a guide never published by a named person. */
+  publishedByName?: string | null;
   createdAt: string;
   updatedAt: string;
 }
