@@ -1,3 +1,5 @@
+import { formatShortDate } from '../../../lib/utils/format';
+import { PlateText } from '../../../components/shared/PlateText';
 import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import type { AnalyticsData } from '../hooks/useAnalyticsData';
@@ -25,19 +27,19 @@ export function VehiclesTab({ vehicles, issueFreq, sections, retry, costsHidden 
       {/* Vehicle Reliability Table */}
       <div className="premium-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text)' }}>Vehicle Reliability Scorecard</span>
-          <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{vehicles.length} vehicles tracked</span>
+          <span className="text-heading" style={{ fontWeight: 700, color: 'var(--text)' }}>Vehicle Reliability Scorecard</span>
+          <span className="text-caption" style={{ color: 'var(--muted-foreground)' }}>{vehicles.length} vehicles tracked</span>
         </div>
         <SectionGate state={sections.vehicles} onRetry={() => retry('vehicles')} height={240}>
         {vehicles.length === 0
           ? <EmptyState label="No vehicle data" />
           : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <table className="text-body" style={{ width: '100%', borderCollapse: 'collapse',  }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)' }}>
                     {headers.map(h => (
-                      <th key={h} style={{ padding: '9px 12px', textAlign: 'left', color: 'var(--muted-foreground)', fontWeight: 700, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{h}</th>
+                      <th key={h} className="text-caption" style={{ padding: '9px 12px', textAlign: 'left', color: 'var(--muted-foreground)', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -49,7 +51,7 @@ export function VehiclesTab({ vehicles, issueFreq, sections, retry, costsHidden 
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-alt)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <td style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace', letterSpacing: '0.03em' }}>{v.vehicle_plate}</td>
+                        <td style={{ padding: '10px 12px' }}><PlateText plate={v.vehicle_plate} /></td>
                         <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}>{v.vehicle_model || '—'}</td>
                         <td style={{ padding: '10px 12px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -59,11 +61,11 @@ export function VehiclesTab({ vehicles, issueFreq, sections, retry, costsHidden 
                             </div>
                           </div>
                         </td>
-                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--text)' }}>{fmt(v.total_parts_cost)}</td>}
-                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}>{fmt(v.avg_repair_cost)}</td>}
-                        <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{v.latest_repair_date ? new Date(v.latest_repair_date).toLocaleDateString('en-PH') : '—'}</td>
+                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--text)' }}><span className="font-mono">{fmt(v.total_parts_cost)}</span></td>}
+                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(v.avg_repair_cost)}</span></td>}
+                        <td className="text-small" style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}>{v.latest_repair_date ? formatShortDate(v.latest_repair_date) : '—'}</td>
                         <td style={{ padding: '10px 12px' }}>
-                          <span style={{ background: risk.bg, color: risk.color, padding: '3px 9px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.04em' }}>
+                          <span className="text-caption" style={{ background: risk.bg, color: risk.color, padding: '3px 9px', borderRadius: 6, fontWeight: 600 }}>
                             {risk.label}
                           </span>
                         </td>
@@ -106,7 +108,7 @@ export function VehiclesTab({ vehicles, issueFreq, sections, retry, costsHidden 
                       <YAxis type="category" dataKey="vehicle_plate" tick={axisTick} width={80} axisLine={false} tickLine={false} />
                       <Tooltip {...chartTooltipProps} formatter={(v) => [fmt(Number(v)), 'Total Spend']} labelFormatter={(l) => `Plate: ${l}`} />
                       <Bar dataKey="total_parts_cost" name="Parts Cost" fill="var(--primary)" radius={[0, 6, 6, 0]}
-                        label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 10, formatter: (v: unknown) => fmtThousands(v, 1) }} />
+                        label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 12, formatter: (v: unknown) => fmtThousands(v, 1) }} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

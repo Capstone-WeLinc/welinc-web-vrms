@@ -1,50 +1,32 @@
 import type { ActivityCatalog, ActivityEvent } from '../api/activityApi';
 import type { SystemView } from '../../types';
+import { dayKey, formatClockTime, formatDayHeading } from '../utils/format';
 
 // Spec 0011, AC-19 and AC-20: how an account event reads. Pure, so Vitest covers it.
 
 /** Activity days and times are Asia/Manila whatever the device's zone (spec 0011, value sourcing). */
-const MANILA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' });
-const MANILA_HEADING = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' });
-const MANILA_YEAR = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', year: 'numeric' });
-const MANILA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', hour12: true });
-const MANILA_FULL = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Manila',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: true,
-});
+const MANILA_SECONDS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
 const valid = (value: string | Date) => Number.isFinite(new Date(value).getTime());
 
 /** `2026-11-12`, the Manila calendar day. */
 export function manilaDayKey(value: string | Date): string {
-  return valid(value) ? MANILA_DAY.format(new Date(value)) : '';
+  return valid(value) ? dayKey(value) : '';
 }
 
 /** "Today", "Yesterday", else `Mon, Nov 10`, plus `, 2025` outside this year; all in Manila days. */
 export function manilaDayHeading(value: string | Date, now: Date = new Date()): string {
-  if (!valid(value)) return '—';
-  const key = manilaDayKey(value);
-  if (key === manilaDayKey(now)) return 'Today';
-  if (key === manilaDayKey(new Date(now.getTime() - 86_400_000))) return 'Yesterday';
-  const date = new Date(value);
-  const text = MANILA_HEADING.format(date);
-  return MANILA_YEAR.format(date) === MANILA_YEAR.format(now) ? text : `${text}, ${MANILA_YEAR.format(date)}`;
+  return valid(value) ? formatDayHeading(value, now) : '—';
 }
 
-/** `10:42 AM` in Manila. */
+/** `10:42` in Manila. */
 export function manilaTime(value: string | Date): string {
-  return valid(value) ? MANILA_TIME.format(new Date(value)) : '—';
+  return formatClockTime(value);
 }
 
-/** `Nov 12, 2026, 10:42:05 AM` in Manila, for the time's tooltip. */
+/** `2026-11-12 10:42:05` in Manila, for the time's tooltip. */
 export function manilaFull(value: string | Date): string {
-  return valid(value) ? `${MANILA_FULL.format(new Date(value))} (Manila time)` : '—';
+  return valid(value) ? `${dayKey(value)} ${MANILA_SECONDS.format(new Date(value))} (Manila time)` : '—';
 }
 
 export interface ActivityDay {

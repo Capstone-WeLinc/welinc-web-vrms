@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { ErrorState } from '../../../components/shared/ErrorState';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { ResponsiveDialog } from '../../../components/shared/ResponsiveDialog';
 import type { MechanicRosterRow } from '../../../lib/api/vrmsConfigApi';
 import { useRoleLabel } from '../../../lib/roles';
@@ -32,7 +32,7 @@ function TruckLine({ chip }: { chip: TeamChip }) {
         to={`/repairs/${chip.ticket.id}`}
         className="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none md:min-h-9"
       >
-        <PlateChip plate={chip.ticket.vehiclePlate} />
+        <PlateText plate={chip.ticket.vehiclePlate} />
         <span className="min-w-0 flex-1 truncate text-body text-foreground">{chip.status}</span>
         <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
           {chip.overdue ? <span className="font-medium text-destructive">{chip.overdue}</span> : chip.time}
@@ -111,7 +111,7 @@ function PersonRow({
       key: 'on',
       node: (
         <>
-          On <span className="font-mono font-medium text-foreground uppercase">{person.onNow[0]}</span>
+          On <PlateText plate={person.onNow[0]} />
           {person.onNow.length > 1 && ` +${person.onNow.length - 1}`}
         </>
       ),

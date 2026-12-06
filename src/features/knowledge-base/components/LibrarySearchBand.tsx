@@ -37,7 +37,7 @@ export function LibrarySearchBand({
   const allCount = categoryCounts ? Object.values(categoryCounts).reduce((sum, n) => sum + n, 0) : null;
 
   return (
-    <section role="search" aria-label="Search the knowledge base" className="mb-4 flex flex-col gap-4 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5">
+    <section role="search" aria-label="Search the knowledge base" className="mb-4 flex flex-col gap-4 rounded-xl border border-transparent bg-card p-4 shadow-card md:p-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <Label htmlFor={LIBRARY_SEARCH_ID} className={LABEL}>
@@ -130,7 +130,7 @@ function CategoryChip({ value, label, count }: { value: string; label: string; c
   return (
     <SegmentedControlItem value={value}>
       {label}
-      {count != null && <span className="font-mono text-caption">{count}</span>}
+      {count != null && <span className="tabular-nums text-caption">{count}</span>}
     </SegmentedControlItem>
   );
 }

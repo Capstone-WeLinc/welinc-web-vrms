@@ -1,3 +1,4 @@
+import { formatClockTime } from '../../../lib/utils/format';
 import type { RepairStatus, RepairTicket } from '../../../types';
 import { hasNoMechanic } from '../../../lib/mechanicProblem';
 import { dayCount, type DueLabel, isDueSoon, isOpen, isOverdue, overdueText, toTime, wholeDays } from '../../../lib/utils/due';
@@ -199,7 +200,7 @@ export function spendFor(tickets: SpendTicket[], timeframe: SpendTimeframe, now:
 }
 
 export function formatTime(time: number) {
-  return new Date(time).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return formatClockTime(new Date(time));
 }
 
 export function greeting(name: string | null | undefined) {

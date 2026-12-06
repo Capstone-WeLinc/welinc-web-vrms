@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { KpiCard } from '../../../components/shared/KpiCard';
-import { formatPeso } from '../../../lib/utils/format';
+import { formatPesoCompact } from '../../../lib/utils/format';
 import type { RepairHistorySummary } from '../../../types';
 
 interface HistorySummaryProps {
@@ -42,7 +42,7 @@ export function HistorySummary({ summary, showSpend }: HistorySummaryProps) {
       <KpiCard caption="Cancelled" value={summary.cancelled.toLocaleString('en-US')} />
       {showSpend && summary.spend !== null && (
         <div className="col-span-2 *:h-full sm:col-span-1">
-          <KpiCard caption="Total spend" value={formatPeso(summary.spend)} />
+          <KpiCard caption="Total spend" value={formatPesoCompact(summary.spend)} />
         </div>
       )}
     </section>

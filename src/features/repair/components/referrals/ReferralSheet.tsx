@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '../../../../components/shared/ErrorState';
-import { PlateChip } from '../../../../components/shared/PlateChip';
+import { PlateText } from '../../../../components/shared/PlateText';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
 import { addReferralToTicket, referralLabel, rejectReferral } from '../../../../lib/api/referralsApi';
@@ -96,16 +96,16 @@ function ReferralBody({ referral }: { referral: Ready }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label="Truck">
           <span className="flex flex-wrap items-center gap-2">
-            <PlateChip plate={vehicle.plateNumber} />
+            <PlateText plate={vehicle.plateNumber} />
             <span className="text-muted-strong">{vehicle.model}</span>
           </span>
         </Fact>
         <Fact label="Garage">{vehicle.garage?.name ?? <span className="text-muted-foreground">—</span>}</Fact>
         <Fact label="Odometer">
-          <span className="font-mono">{referral.odometerReading.toLocaleString()} km</span>
+          <span className="tabular-nums">{referral.odometerReading.toLocaleString()} km</span>
         </Fact>
         <Fact label="Received">
-          <span className="font-mono">{formatDateTime(referral.receivedAt)}</span>
+          <span className="tabular-nums">{formatDateTime(referral.receivedAt)}</span>
         </Fact>
         <Fact label="Status">{REFERRAL_STATUS_LABEL[referral.status]}</Fact>
         {referral.repairTicket && (
@@ -119,7 +119,7 @@ function ReferralBody({ referral }: { referral: Ready }) {
 
       <section aria-labelledby="referral-findings" className="flex flex-col gap-2">
         <h3 id="referral-findings" className="text-group text-foreground">
-          Findings <span className="font-mono text-muted-foreground">{referral.findings.length}</span>
+          Findings <span className="tabular-nums text-muted-foreground">{referral.findings.length}</span>
         </h3>
         <ul className="flex flex-col divide-y divide-divider">
           {referral.findings.map((finding, index) => (

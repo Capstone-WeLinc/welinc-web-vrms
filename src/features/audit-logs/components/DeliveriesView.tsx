@@ -49,21 +49,21 @@ const columns: Column<DeliveryRow>[] = [
     ),
   },
   { id: 'status', header: 'Status', mobile: 'badge', cell: (r) => <DeliveryStatusBadge row={r} /> },
-  { id: 'attempts', header: 'Attempts', mobile: 'field', align: 'end', cell: (r) => <span className="font-mono">{r.attempts}</span> },
+  { id: 'attempts', header: 'Attempts', mobile: 'field', align: 'end', cell: (r) => <span className="tabular-nums">{r.attempts}</span> },
   {
     id: 'error',
     header: 'Last error',
     mobile: 'field',
     cell: (r) => {
       const text = lastErrorText(r);
-      return text ? <span className="font-mono text-small break-all">{text}</span> : <span className="text-muted-foreground">—</span>;
+      return text ? <span className="tabular-nums text-small break-all">{text}</span> : <span className="text-muted-foreground">—</span>;
     },
   },
   {
     id: 'created',
     header: 'Created',
     mobile: 'field',
-    cell: (r) => <span className="font-mono whitespace-nowrap">{formatDateTime(r.createdAt)}</span>,
+    cell: (r) => <span className="tabular-nums whitespace-nowrap">{formatDateTime(r.createdAt)}</span>,
   },
 ];
 

@@ -1,3 +1,4 @@
+import { formatClockTime } from '../../../lib/utils/format';
 import { useState, useEffect, useCallback } from 'react';
 import {
   getAging, getAiStats, getAnalyticsSummary, getCostTrends, getGarageCosts,
@@ -75,7 +76,7 @@ function loadSection(key: SectionKey, aiOn: boolean): Promise<Loaded> {
 }
 
 function timeNow() {
-  return new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+  return formatClockTime(new Date());
 }
 
 export function useAnalyticsData(aiOn: boolean) {

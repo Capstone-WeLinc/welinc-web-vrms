@@ -4,7 +4,7 @@ import { ArrowRight, CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ErrorState } from '../../../components/shared/ErrorState';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { useAuthStore } from '../../../store/authStore';
 import { dueLabel } from '../../../lib/utils/due';
@@ -32,7 +32,7 @@ import { NewRepairAction } from '../../../components/layout/NewRepairAction';
 const VERIFY_LIMIT = 8;
 
 function todayLabel(time: number) {
-  return new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return new Date(time).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** The secondary numbers as one quiet line: said once, here, never as tiles. */
@@ -67,12 +67,12 @@ function SignOffSummary({ count, oldest, now }: { count: number; oldest: RepairT
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="flex flex-wrap items-baseline gap-x-3 text-subheading font-semibold text-foreground">
-          <span className="font-mono text-display font-semibold text-foreground">{count}</span>
+          <span className="text-stat tabular-nums text-foreground">{count}</span>
           {count === 1 ? 'repair waiting for verification' : 'repairs waiting for verification'}
         </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
           Oldest
-          <PlateChip plate={oldest.vehiclePlate} />
+          <PlateText plate={oldest.vehiclePlate} />
           <span>
             by {signOffNames(oldest.mechanics)}, waiting {timeInStatus(oldest.statusChangedAt, now)}
           </span>
@@ -106,7 +106,7 @@ function QueueRow({ ticket, now }: { ticket: RepairTicket; now: number }) {
         className="flex min-h-11 flex-col gap-1 px-4 py-3 outline-none transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none md:px-5"
       >
         <span className="flex items-center gap-3">
-          <PlateChip plate={ticket.vehiclePlate} />
+          <PlateText plate={ticket.vehiclePlate} />
           <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{signOffNames(ticket.mechanics)}</span>
           <span className={cn('shrink-0 text-caption tabular-nums', WAIT_TONE[tone])}>
             {timeInStatus(ticket.statusChangedAt, now)}
@@ -209,7 +209,7 @@ export function ChiefDashboard() {
 
           <section
             aria-label="At a glance"
-            className="flex flex-col gap-4 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5"
+            className="flex flex-col gap-4 rounded-xl border border-transparent bg-card p-4 shadow-card md:p-5"
           >
             <SignOffSummary count={derived.queueCount} oldest={derived.queue[0]} now={fetchedAt} />
             <div className="border-t border-border pt-4">

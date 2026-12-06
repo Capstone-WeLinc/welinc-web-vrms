@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { PlateChip } from '../../shared/PlateChip';
+import { PlateText } from '../../shared/PlateText';
 import { Button } from '../../ui/button';
 import { cn } from '../../../lib/utils';
 import { formatRelativeTime } from '../../../lib/utils/format';
@@ -55,7 +55,7 @@ export function NotificationGroupRow({
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             {group.ticket && (
               <span className="flex min-w-0 items-center gap-2">
-                <PlateChip plate={group.ticket.plate} />
+                <PlateText plate={group.ticket.plate} />
                 <span className="truncate font-mono text-caption text-muted-foreground">
                   {group.ticket.repairNumber}
                 </span>

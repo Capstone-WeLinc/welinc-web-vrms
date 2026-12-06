@@ -12,27 +12,12 @@ export function stepUpPriority(priority: PriorityLevel): PriorityLevel {
   return ORDER[Math.min(at + 1, ORDER.length - 1)];
 }
 
-/** A `YYYY-MM-DD` date as a local calendar day, so it never shifts a day across time zones. */
-export function calendarDay(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-/** `Sat, Nov 29` plus `, 6:30 AM` when BMS has a dispatch time. */
+/** `2026-11-29` plus ` 06:30` when BMS has a dispatch time. BMS sends calendar values, so nothing shifts zone. */
 export function tripWhen(trip: Pick<UpcomingTrip, 'serviceDate' | 'dispatchTime'>): string {
-  const day = calendarDay(trip.serviceDate).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const day = trip.serviceDate.slice(0, 10);
   if (!trip.dispatchTime) return day;
-  const [h, min] = trip.dispatchTime.split(':').map(Number);
-  const time = new Date(2000, 0, 1, h, min).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-  return `${day}, ${time}`;
+  const [h, min] = trip.dispatchTime.split(':');
+  return `${day} ${h.padStart(2, '0')}:${min.padStart(2, '0')}`;
 }
 
 /** BMS's dispatch status in words; anything new shows as BMS wrote it. */
@@ -42,10 +27,9 @@ export function tripStatusLabel(status: string): string {
   return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ');
 }
 
-/** `Dec 1`, the day BMS needs the truck by, or null when BMS gave no date. */
+/** `2026-12-01`, the day BMS needs the truck by, or null when BMS gave no date. */
 export function neededByDay(neededBy: string | null): string | null {
-  if (!neededBy) return null;
-  return calendarDay(neededBy).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return neededBy ? neededBy.slice(0, 10) : null;
 }
 
 /** A stored ISO time as the value of a `datetime-local` input, in the browser's time zone. */

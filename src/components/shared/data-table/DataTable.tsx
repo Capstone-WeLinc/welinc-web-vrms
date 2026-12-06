@@ -212,7 +212,7 @@ function MobileCards<T>({
     return (
       <ul aria-label={label} aria-busy="true" className="flex flex-col gap-3 p-3">
         {Array.from({ length: skeletonCount }, (_, index) => (
-          <li key={index} className="flex flex-col gap-3 rounded-2xl border border-transparent bg-card p-4 shadow-card">
+          <li key={index} className="flex flex-col gap-3 rounded-xl border border-transparent bg-card p-4 shadow-card">
             <div className="flex items-center justify-between gap-3">
               <Skeleton className="h-5 w-1/2" />
               <Skeleton className="h-5 w-20 rounded-full" />
@@ -230,7 +230,7 @@ function MobileCards<T>({
           key={getRowId(row)}
           data-flash={flashIds?.has(getRowId(row)) ? (phase ?? undefined) : undefined}
           className={cn(
-            'relative flex flex-col gap-3 rounded-2xl border border-transparent bg-card p-4 shadow-card',
+            'relative flex flex-col gap-3 rounded-xl border border-transparent bg-card p-4 shadow-card',
             flashIds?.has(getRowId(row)) && phase && 'live-flash',
             onRowClick && 'has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring active:bg-muted/50',
           )}
@@ -244,7 +244,7 @@ function MobileCards<T>({
                     type="button"
                     data-row-link
                     onClick={() => onRowClick(row)}
-                    className="text-left text-group font-semibold wrap-anywhere text-foreground outline-none after:absolute after:inset-0 after:rounded-2xl"
+                    className="text-left text-group font-semibold wrap-anywhere text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
                   >
                     {titleColumn.cell(row)}
                   </button>
@@ -328,7 +328,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-transparent bg-card shadow-card">
+    <div className="overflow-hidden rounded-xl border border-transparent bg-card shadow-card">
       {body}
       {pagination && state !== 'error' && pagination.total > 0 && <Pagination {...pagination} />}
     </div>

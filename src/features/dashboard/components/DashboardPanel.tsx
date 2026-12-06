@@ -20,7 +20,7 @@ type PanelProps = {
  */
 export function DashboardPanel({ id, title, count, action, danger = false, children, className }: PanelProps) {
   return (
-    <section aria-labelledby={id} className={cn('flex flex-col overflow-hidden rounded-2xl border border-transparent bg-card shadow-card', className)}>
+    <section aria-labelledby={id} className={cn('flex flex-col overflow-hidden rounded-xl border border-transparent bg-card shadow-card', className)}>
       <header className="flex min-h-12 items-center gap-3 border-b border-border px-4 py-2 md:px-5">
         <h2
           id={id}

@@ -14,17 +14,17 @@ interface KpiCardProps {
 
 /*
   A summary number with no list to link to (a total, or a filter tile on its own page). It shares
-  StatCard's look (suite spec 0016 AC-14, AC-18): an uppercase label, a large mono number and one
+  StatCard's look (suite spec 0016 AC-14, AC-18): a label, a large number and one
   context line, no icon square. A number that has a list behind it uses StatCard instead.
 */
 const SURFACE =
-  'flex min-w-0 flex-col gap-2 rounded-2xl border border-transparent bg-card p-4 text-left text-card-foreground shadow-card md:p-5';
+  'flex min-w-0 flex-col gap-2 rounded-xl border border-transparent bg-card p-4 text-left text-card-foreground shadow-card md:p-5';
 
 export function KpiCard({ caption, value, context, onSelect, selected = false }: KpiCardProps) {
   const body = (
     <>
       <span className="text-label text-muted-strong">{caption}</span>
-      <span className="font-mono text-display font-semibold text-foreground">{value}</span>
+      <span className="text-stat tabular-nums text-foreground">{value}</span>
       {context && <span className="text-small text-muted-foreground">{context}</span>}
     </>
   );

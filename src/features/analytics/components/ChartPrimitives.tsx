@@ -43,14 +43,14 @@ export function ChartCard({
   );
 }
 
-/** A summary number on the StatCard look (spec 0016 AC-14, AC-18): label, mono number, one line, no icon square. */
+/** A summary number on the StatCard look (spec 0016 AC-14, AC-18): label, number, one line, no icon square. */
 export function KpiCard({ label, value, delta, note }: {
   label: string; value: string | number; delta?: number; note?: string;
 }) {
   return (
     <div className="premium-card flex min-w-0 flex-col gap-2">
       <span className="text-label text-muted-strong">{label}</span>
-      <span className="font-mono text-display font-semibold text-foreground">{value}</span>
+      <span className="text-stat tabular-nums text-foreground">{value}</span>
       {delta !== undefined && (
         <span className={`flex items-center gap-1 text-small ${delta > 0 ? 'text-success' : delta < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
           {delta > 0 ? <ArrowUpRight aria-hidden="true" className="size-4" /> : delta < 0 ? <ArrowDownRight aria-hidden="true" className="size-4" /> : <Minus aria-hidden="true" className="size-4" />}
@@ -64,7 +64,7 @@ export function KpiCard({ label, value, delta, note }: {
 
 export function EmptyState({ label }: { label: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160, color: 'var(--muted-foreground)', fontSize: '0.875rem', flexDirection: 'column', gap: 8 }}>
+    <div className="text-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160, color: 'var(--muted-foreground)', flexDirection: 'column', gap: 8 }}>
       <ChevronDown size={24} strokeWidth={1.5} />
       {label}
     </div>

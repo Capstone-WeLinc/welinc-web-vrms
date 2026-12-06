@@ -1,27 +1,35 @@
-export function formatDate(dateString: string) {
-  const date = new Date(dateString);
-  return date.toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+// Suite spec 0022: dates show `2026-10-14`, times `10:25`, both in Asia/Manila whatever the
+// device's zone. Only day and month headings keep words.
+const ZONE = 'Asia/Manila';
+const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const TIME = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'short', month: 'short', day: 'numeric' });
+const MONTH_HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', year: 'numeric' });
+
+/** Intl throws on an invalid date, which would take the whole page down while rendering. */
+function formatWith(format: Intl.DateTimeFormat, value: string | Date) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? format.format(date) : '—';
 }
 
-// Spec 0002 and 0003 text rules. Dates and times read in the browser's local time.
+/** `2026-10-14 10:25` */
+export function formatDate(value: string | Date) {
+  return formatDateTime(value);
+}
 
-const pesoFormat = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 });
+const pesoFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** `₱7,670.00`: money always shows centavos. */
 export function formatPeso(amount: number) {
   return `₱${pesoFormat.format(amount)}`;
 }
 
-const pesoExactFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wholeFormat = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 });
+const millionFormat = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 1 });
 
-/** `₱1,250.50`: centavos kept, for cost entry on the repair detail page (spec 0004). */
-export function formatPesoExact(amount: number) {
-  return `₱${pesoExactFormat.format(amount)}`;
+/** `₱84,310` or `₱1.2M`: only for chart axes and a page's headline number. */
+export function formatPesoCompact(amount: number) {
+  return Math.abs(amount) >= 1_000_000 ? `₱${millionFormat.format(amount / 1_000_000)}M` : `₱${wholeFormat.format(amount)}`;
 }
 
 const hoursFormat = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
@@ -31,46 +39,45 @@ export function formatHours(hours: number) {
   return `${hoursFormat.format(hours)} h`;
 }
 
-/** `Oct 22, 2026` */
+/** `2026-10-14` */
 export function formatShortDate(value: string | Date) {
-  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return formatWith(DATE, value);
 }
 
-/** `10:42 AM` */
+/** `10:25` */
 export function formatClockTime(value: string | Date) {
-  return new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return formatWith(TIME, value);
 }
 
-/** `Oct 22, 2026, 10:42 AM`, for tooltips. */
+/** `2026-10-14 10:25` */
 export function formatDateTime(value: string | Date) {
-  return `${formatShortDate(value)}, ${formatClockTime(value)}`;
+  const date = formatShortDate(value);
+  return date === '—' ? date : `${date} ${formatClockTime(value)}`;
 }
 
 /** `October 2026` */
 export function formatMonthHeading(value: string | Date) {
-  return new Date(value).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return formatWith(MONTH_HEADING, value);
 }
 
-/** Local `YYYY-MM` key for grouping by month. */
+/** Manila `YYYY-MM` key for grouping by month. */
 export function monthKey(value: string | Date) {
-  const d = new Date(value);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return dayKey(value).slice(0, 7);
 }
 
-/** Local `YYYY-MM-DD` key for grouping by day. */
+/** Manila `YYYY-MM-DD` key for grouping by day. */
 export function dayKey(value: string | Date) {
-  const d = new Date(value);
-  return `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`;
+  return formatShortDate(value);
 }
 
-/** "Today", "Yesterday", else `Mon, Oct 18`, plus `, 2025` outside the current year. Calendar days, not 24 hour blocks. */
+/** "Today", "Yesterday", else `Mon, Oct 18`, plus `, 2025` outside the current year. Manila calendar days. */
 export function formatDayHeading(value: string | Date, now: Date = new Date()) {
-  const d = new Date(value);
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (dayKey(d) === dayKey(now)) return 'Today';
-  if (dayKey(d) === dayKey(yesterday)) return 'Yesterday';
-  const text = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  return d.getFullYear() === now.getFullYear() ? text : `${text}, ${d.getFullYear()}`;
+  const key = dayKey(value);
+  if (key === dayKey(now)) return 'Today';
+  // Manila has no daylight saving, so 24 hours back is always the day before
+  if (key === dayKey(new Date(now.getTime() - 86_400_000))) return 'Yesterday';
+  const text = formatWith(HEADING, value);
+  return key.slice(0, 4) === dayKey(now).slice(0, 4) ? text : `${text}, ${key.slice(0, 4)}`;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

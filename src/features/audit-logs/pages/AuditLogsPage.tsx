@@ -17,7 +17,7 @@ import { DeliveriesView } from '../components/DeliveriesView';
 import { auditView, deliveryFiltersFrom, deliveryParams, type AuditView } from '../lib/deliveries';
 import { DEFAULT_AUDIT_FILTERS, hasActiveAuditFilters, type AuditFilterValues } from '../lib/auditEvents';
 
-const PANEL = 'rounded-2xl border border-transparent bg-card shadow-card';
+const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
 
 export function AuditLogsPage() {
   // Spec 0029, AC-22: Activity (the ticket log) and Deliveries (messages to VMMS and BMS)
@@ -102,7 +102,7 @@ export function AuditLogsPage() {
         <SegmentedControlItem value="deliveries">
           Deliveries
           {deliveries.failedCount !== null && deliveries.failedCount > 0 && (
-            <span className="font-mono text-caption text-destructive">
+            <span className="tabular-nums text-caption text-destructive">
               {deliveries.failedCount.toLocaleString()}
               <span className="sr-only"> failed</span>
             </span>

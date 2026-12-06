@@ -22,7 +22,7 @@ function BandPreview({ label, children }: { label: string; children: ReactNode }
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="text-label text-muted-foreground">{label}</figcaption>
-      <div className="overflow-hidden rounded-2xl bg-sidebar pt-6">{children}</div>
+      <div className="overflow-hidden rounded-xl bg-sidebar pt-6">{children}</div>
     </figure>
   );
 }

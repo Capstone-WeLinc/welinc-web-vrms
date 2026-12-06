@@ -99,9 +99,9 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   CREATED: { icon: FilePlus2, tone: 'bg-primary/10 text-primary' },
   STATUS_CHANGE: { icon: ArrowLeftRight, tone: 'bg-primary/10 text-primary' },
   // Spec 0033, AC-4: gold, so an override never reads like a normal move
-  STATUS_OVERRIDE: { icon: Shuffle, tone: 'bg-highlight/25 text-highlight-foreground' },
+  STATUS_OVERRIDE: { icon: Shuffle, tone: 'bg-priority-high-bg text-highlight-foreground' },
   COST_UPDATE: { icon: PhilippinePeso, tone: 'bg-success/10 text-success' },
-  UNLOCK: { icon: LockOpen, tone: 'bg-highlight/25 text-highlight-foreground' },
+  UNLOCK: { icon: LockOpen, tone: 'bg-priority-high-bg text-highlight-foreground' },
   GARAGE_CHANGE: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
   KNOWLEDGE_LINK: { icon: BookOpen, tone: 'bg-primary/10 text-primary' },
   // Spec 0035, child 0002: a verifier's check of one issue
@@ -133,11 +133,11 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   DELIVERY_RETRIED: { icon: RotateCw, tone: 'bg-primary/10 text-primary' },
   DELIVERY_DISMISSED: { icon: CircleSlash, tone: 'bg-muted text-muted-strong' },
   // Spec 0029 (child 0003), AC-18 and AC-19: BMS expedite requests and their answers
-  EXPEDITE_REQUESTED: { icon: FastForward, tone: 'bg-highlight/25 text-highlight-foreground' },
+  EXPEDITE_REQUESTED: { icon: FastForward, tone: 'bg-priority-high-bg text-highlight-foreground' },
   EXPEDITE_ACCEPTED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
   EXPEDITE_DECLINED: { icon: CircleX, tone: 'bg-muted text-muted-strong' },
   // Spec 0034, AC-12: transfer requests
-  TRANSFER_REQUESTED: { icon: ArrowLeftRight, tone: 'bg-highlight/25 text-highlight-foreground' },
+  TRANSFER_REQUESTED: { icon: ArrowLeftRight, tone: 'bg-priority-high-bg text-highlight-foreground' },
   TRANSFER_APPROVED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
   TRANSFER_DECLINED: { icon: CircleX, tone: 'bg-muted text-muted-strong' },
   TRANSFER_CANCELLED: { icon: Undo2, tone: 'bg-muted text-muted-strong' },
@@ -146,7 +146,7 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   JOB_ORDER_CREATED: { icon: FileText, tone: 'bg-muted text-muted-strong' },
   OUTSOURCE_CLOSE_SUBMITTED: { icon: CircleCheck, tone: 'bg-primary/10 text-primary' },
   OUTSOURCE_APPROVED: { icon: Stamp, tone: 'bg-success/10 text-success' },
-  OUTSOURCE_RETURNED: { icon: Undo2, tone: 'bg-highlight/25 text-highlight-foreground' },
+  OUTSOURCE_RETURNED: { icon: Undo2, tone: 'bg-priority-high-bg text-highlight-foreground' },
   OUTSOURCE_BROUGHT_BACK: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
 };
 

@@ -5,5 +5,5 @@ import { BadgePill } from './BadgePill';
  * of Critical), because the ticket needs an Admin to cancel it or VMMS to add the truck back.
  */
 export function TruckRemovedChip() {
-  return <BadgePill className="bg-destructive/10 text-destructive">Truck removed in VMMS</BadgePill>;
+  return <BadgePill className="bg-error-bg text-error">Truck removed in VMMS</BadgePill>;
 }

@@ -74,7 +74,7 @@ export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCo
             <select
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
-              style={{ fontSize: '0.75rem', padding: '3px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--muted-foreground)', cursor: 'pointer' }}
+              className="text-caption" style={{ padding: '3px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--muted-foreground)', cursor: 'pointer' }}
             >
               <option value="ALL">All Statuses</option>
               {statusBreakdown.map(s => <option key={s.status} value={s.status}>{STATUS_LABELS[s.status] || s.status}</option>)}
@@ -169,7 +169,7 @@ export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCo
           </SectionGate>
           <div style={{ display: 'flex', gap: 16, marginTop: 10, justifyContent: 'center' }}>
             {AGING_LEGEND.map(({ bucket, color, note }) => (
-              <div key={bucket} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+              <div key={bucket} className="text-caption" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted-foreground)' }}>
                 <div style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
                 <span>{bucket} — <strong style={{ color }}>{note}</strong></span>
               </div>
@@ -198,7 +198,7 @@ export function OverviewTab({ trends, statusBreakdown, velocity, aging, garageCo
                     <XAxis type="number" tick={axisTick} tickFormatter={v => costsHidden ? String(v) : fmtThousands(v)} allowDecimals={false} axisLine={false} tickLine={false} />
                     <YAxis type="category" dataKey="garage" tick={axisTick} width={90} axisLine={false} tickLine={false} />
                     <Tooltip {...chartTooltipProps} formatter={(v) => costsHidden ? [v, 'Repairs'] : [fmt(Number(v)), 'Total Spend']} />
-                    <Bar dataKey={costsHidden ? 'repair_count' : 'total_spend'} fill="url(#gradGarage)" radius={[0, 6, 6, 0]} label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 10, formatter: (v: unknown) => costsHidden ? String(v) : fmtThousands(v) }} />
+                    <Bar dataKey={costsHidden ? 'repair_count' : 'total_spend'} fill="url(#gradGarage)" radius={[0, 6, 6, 0]} label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 12, formatter: (v: unknown) => costsHidden ? String(v) : fmtThousands(v) }} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

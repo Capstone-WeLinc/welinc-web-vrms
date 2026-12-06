@@ -15,7 +15,7 @@ import {
   type ShopPeriod,
 } from '../../../lib/api/outsourceApi';
 import { useCan } from '../../../lib/permissions/usePermissions';
-import { formatPesoExact, formatShortDate } from '../../../lib/utils/format';
+import { formatPeso, formatShortDate } from '../../../lib/utils/format';
 import { contactText, daysText, JOB_STATE_LABEL, onTimeText, SHOP_PERIODS } from '../lib/outsideShops';
 
 type Load = { period: ShopPeriod; attempt: number } & ({ list: OutsideShopsList } | { error: string });
@@ -108,7 +108,7 @@ function ShopList({ shops, onOpen }: { shops: ShopNumbers[]; onOpen: (shop: Shop
             <Stat label="Jobs sent" value={String(shop.jobsSent)} />
             <Stat label="Average time" value={daysText(shop)} />
             <Stat label="On time" value={onTimeText(shop.onTimeShare)} />
-            {shop.spend != null && <Stat label="Spend" value={formatPesoExact(shop.spend)} />}
+            {shop.spend != null && <Stat label="Spend" value={formatPeso(shop.spend)} />}
             <Stat label="Sent back" value={String(shop.sentBack)} />
           </dl>
         </li>
@@ -182,7 +182,7 @@ function ShopJobsDialog({ shop, onClose }: { shop: ShopNumbers; onClose: () => v
               <p className="text-caption text-muted-foreground tabular-nums">
                 Sent {formatShortDate(job.sentAt)}, expected {formatShortDate(job.expectedAt)}
                 {job.returnedAt ? `, returned ${formatShortDate(job.returnedAt)}` : ''}
-                {job.finalCost != null ? `, ${formatPesoExact(job.finalCost)}` : ''}
+                {job.finalCost != null ? `, ${formatPeso(job.finalCost)}` : ''}
               </p>
             </li>
           ))}

@@ -74,7 +74,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 const when = (value: string | null) =>
-  value ? <span className="font-mono">{formatDateTime(value)}</span> : <span className="text-muted-foreground">—</span>;
+  value ? <span className="tabular-nums">{formatDateTime(value)}</span> : <span className="text-muted-foreground">—</span>;
 
 function DeliveryBody({ delivery }: { delivery: DeliveryDetail }) {
   const error = lastErrorText(delivery);
@@ -102,12 +102,12 @@ function DeliveryBody({ delivery }: { delivery: DeliveryDetail }) {
           )}
         </Fact>
         <Fact label="Attempts">
-          <span className="font-mono">{delivery.attempts}</span>
+          <span className="tabular-nums">{delivery.attempts}</span>
           {delivery.manualRetryCount > 0 && (
             <span className="text-small text-muted-foreground"> (retried by hand {delivery.manualRetryCount}×)</span>
           )}
         </Fact>
-        <Fact label="Last error">{error ? <span className="font-mono text-small break-all">{error}</span> : <span className="text-muted-foreground">—</span>}</Fact>
+        <Fact label="Last error">{error ? <span className="tabular-nums text-small break-all">{error}</span> : <span className="text-muted-foreground">—</span>}</Fact>
         <Fact label="Created">{when(delivery.createdAt)}</Fact>
         <Fact label="First try">{when(delivery.firstAttemptAt)}</Fact>
         <Fact label="Last try">{when(delivery.lastAttemptAt)}</Fact>

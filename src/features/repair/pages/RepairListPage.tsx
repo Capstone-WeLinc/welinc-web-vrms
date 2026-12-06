@@ -13,7 +13,7 @@ import { FromVmmsChip } from '../../../components/shared/FromVmmsChip';
 import { ChangedDot } from '../../../components/shared/ChangedDot';
 import { BadgePill } from '../../../components/shared/BadgePill';
 import { TruckRemovedChip } from '../../../components/shared/TruckRemovedChip';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { PriorityBadge } from '../../../components/shared/PriorityBadge';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { getAvailableMechanics, getGarages, type GarageOption, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
@@ -59,7 +59,7 @@ function TruckCell({ ticket }: { ticket: RepairTicket }) {
   return (
     <span className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <PlateChip plate={ticket.vehiclePlate} />
+        <PlateText plate={ticket.vehiclePlate} />
         {ticket.vehicleModel && <span className="text-body font-normal text-foreground">{ticket.vehicleModel}</span>}
       </span>
       <span className="flex items-center gap-1.5">
@@ -252,7 +252,7 @@ export function RepairListPage() {
           <SegmentedControlItem value="referrals">
             Referrals
             {referrals.waitingCount !== null && referrals.waitingCount > 0 && (
-              <span className="font-mono text-caption">{referrals.waitingCount.toLocaleString()}</span>
+              <span className="tabular-nums text-caption">{referrals.waitingCount.toLocaleString()}</span>
             )}
           </SegmentedControlItem>
         </SegmentedControl>

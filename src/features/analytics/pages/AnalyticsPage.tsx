@@ -1,3 +1,4 @@
+import { formatPesoCompact } from '../../../lib/utils/format';
 import { useState } from 'react';
 import { BarChart2, Car, RefreshCw, Clock, Zap, FileText } from 'lucide-react';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -65,7 +66,7 @@ export function AnalyticsPage() {
         <SectionGate state={sections.summary} onRetry={() => retry('summary')} height={88}>
           {summary && (
             <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${costsHidden ? '' : 'xl:grid-cols-4'}`}>
-              {!costsHidden && <KpiCard label="Total Repair Spend" value={fmt(summary.total_spend)} />}
+              {!costsHidden && <KpiCard label="Total Repair Spend" value={summary.total_spend === null ? '—' : formatPesoCompact(summary.total_spend)} />}
               <KpiCard label="Total Repairs" value={summary.total_repairs} note={`${totalActiveTickets} currently active`} />
               <KpiCard label="Vehicles Tracked" value={summary.total_vehicles} note={`${completionRate}% completion rate`} />
               {!costsHidden && <KpiCard label="Avg Cost / Repair" value={fmt(summary.avg_cost_per_repair)} />}

@@ -26,7 +26,7 @@ export function UserStatusTiles({ users, loading, selected, onSelect }: UserStat
     <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
       {ACCOUNT_STATUSES.map((status) =>
         loading ? (
-          <Skeleton key={status} className="h-24 rounded-2xl" />
+          <Skeleton key={status} className="h-24 rounded-xl" />
         ) : (
           <KpiCard
             key={status}

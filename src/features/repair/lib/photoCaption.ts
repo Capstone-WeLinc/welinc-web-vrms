@@ -1,21 +1,9 @@
 import type { Attachment } from '../../../lib/api/attachmentsApi';
+import { formatDateTime } from '../../../lib/utils/format';
 
-// The app's fixed zone (spec 0017, value sourcing: viewer caption)
-const MANILA = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Manila',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-
-/** `Nov 1, 2026, 10:42 AM`, in Asia/Manila whatever the device's zone. */
+/** `2026-11-01 10:42`, in Asia/Manila whatever the device's zone. */
 export function formatManilaDateTime(value: string | Date): string {
-  const date = new Date(value);
-  // Intl throws on an invalid date, which would take the whole page down while rendering
-  return Number.isFinite(date.getTime()) ? MANILA.format(date) : '—';
+  return formatDateTime(value);
 }
 
 export interface PhotoMark {
@@ -45,7 +33,7 @@ export function photoMarks(photo: Pick<Attachment, 'takenBeforeWork' | 'returned
   return marks;
 }
 
-/** `Before photo by Jo, Nov 1, 2026, 10:42 AM`: how a photo is named to a screen reader (thumbnail and viewer). */
+/** `Before photo by Jo, 2026-11-01 10:42`: how a photo is named to a screen reader (thumbnail and viewer). */
 export function photoName(photo: Pick<Attachment, 'uploadedBy' | 'createdAt'>, groupLabel: string): string {
   return `${groupLabel} photo by ${photo.uploadedBy.name}, ${formatManilaDateTime(photo.createdAt)}`;
 }

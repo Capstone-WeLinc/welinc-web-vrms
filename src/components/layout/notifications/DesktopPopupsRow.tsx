@@ -19,7 +19,7 @@ export function DesktopPopupsRow() {
   const noteId = useId();
   return (
     <div role="group" aria-label="This browser">
-      <h3 className="px-4 pt-4 pb-1 text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="px-4 pt-4 pb-1 text-caption font-semibold text-muted-foreground">
         This browser
       </h3>
       <div className="flex items-start gap-3 px-4 py-3">

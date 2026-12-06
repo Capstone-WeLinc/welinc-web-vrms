@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { PlateChip } from '../../../../components/shared/PlateChip';
+import { PlateText } from '../../../../components/shared/PlateText';
 import { useToast } from '../../../../context/toast';
 import { createRegisterRequest, listRegisterRequests, type RegisterRequest } from '../../../../lib/api/registerRequestsApi';
 import type { GarageOption } from '../../../../lib/api/vrmsConfigApi';
@@ -61,7 +61,7 @@ export function RegisterRequests({ garages, plates, onUse }: RegisterRequestsPro
         <ul aria-label="Trucks asked from VMMS" className="flex flex-col divide-y divide-divider text-body">
           {items.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
-              <PlateChip plate={r.plateNumber} />
+              <PlateText plate={r.plateNumber} />
               <span className="text-muted-strong">{r.model}</span>
               <span className="text-caption text-muted-foreground">
                 {r.status === 'READY'

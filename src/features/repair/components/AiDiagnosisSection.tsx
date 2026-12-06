@@ -146,7 +146,7 @@ function Results({ data }: { data: Diagnosis }) {
               {diagnosis.recommendedParts.map((part, index) => (
                 <li key={index} className="flex justify-between gap-3 py-1.5">
                   <span className="min-w-0 break-words">{part.partName}</span>
-                  {part.estCostPhp != null && <span className="shrink-0 tabular-nums">{formatPeso(part.estCostPhp)}</span>}
+                  {part.estCostPhp != null && <span className="shrink-0 font-mono">{formatPeso(part.estCostPhp)}</span>}
                 </li>
               ))}
             </ul>

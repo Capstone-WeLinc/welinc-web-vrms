@@ -1,3 +1,4 @@
+import { formatClockTime } from "@/lib/utils/format"
 import { useEffect, useState } from "react"
 import { ChevronUp, Minus, Plus } from "lucide-react"
 import { create } from "zustand"
@@ -78,7 +79,7 @@ function SaveBar({
   const added = rows.filter((row) => row.kind === "added").length
   const removed = rows.length - added
   const count = `${rows.length} unsaved ${rows.length === 1 ? "change" : "changes"}`
-  const sub = keptAt ? `Kept from ${new Date(keptAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : subline
+  const sub = keptAt ? `Kept from ${formatClockTime(new Date(keptAt))}` : subline
 
   return (
     // A zero height sticky strip: the bar hangs above it, so the page never jumps when it shows.
@@ -152,7 +153,7 @@ function ChangeList({
     <>
       <div className="flex items-baseline justify-between gap-3 border-b border-divider px-4 py-3">
         <h2 className="truncate text-body font-semibold">Changes to {name}</h2>
-        <span className="shrink-0 font-mono text-caption text-muted-foreground">
+        <span className="shrink-0 tabular-nums text-caption text-muted-foreground">
           +{added} −{removed}
         </span>
       </div>

@@ -9,8 +9,8 @@ import { entryMetaLine } from '../lib/entryFormat';
 import { LIBRARY_PAGE_SIZE } from '../lib/libraryFilters';
 
 // Cards that stack on a phone, one bordered list from 1024px (AC-9).
-const LIST = 'flex flex-col gap-3 lg:gap-0 lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-2xl lg:border lg:border-transparent lg:bg-card lg:shadow-card';
-const ITEM = 'rounded-2xl border border-transparent bg-card shadow-card lg:rounded-none lg:border-0 lg:shadow-none';
+const LIST = 'flex flex-col gap-3 lg:gap-0 lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-xl lg:border lg:border-transparent lg:bg-card lg:shadow-card';
+const ITEM = 'rounded-xl border border-transparent bg-card shadow-card lg:rounded-none lg:border-0 lg:shadow-none';
 
 interface EntryResultsProps {
   entries: KnowledgeEntrySummary[];
@@ -51,7 +51,7 @@ export function EntryResults({ entries, total, page, isEditor, from, onPageChang
         ))}
       </ul>
       {total > LIBRARY_PAGE_SIZE && (
-        <div className="rounded-2xl border border-transparent bg-card shadow-card *:border-t-0 lg:mt-3">
+        <div className="rounded-xl border border-transparent bg-card shadow-card *:border-t-0 lg:mt-3">
           <Pagination page={page} pageSize={LIBRARY_PAGE_SIZE} total={total} onPageChange={onPageChange} />
         </div>
       )}

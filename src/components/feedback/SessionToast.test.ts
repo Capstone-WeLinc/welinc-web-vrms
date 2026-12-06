@@ -1,3 +1,4 @@
+import { formatClockTime } from '../../lib/utils/format';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,7 @@ describe('SessionToast', () => {
   it('asks Still there? with a hidden countdown and Stay signed in, and no close button or time bar', () => {
     const html = render(false);
     expect(html).toContain('Still there?');
-    expect(html).toContain('<span aria-hidden="true" class="font-mono font-medium text-foreground">1:50</span>');
+    expect(html).toContain('<span aria-hidden="true" class="tabular-nums font-medium text-foreground">1:50</span>');
     expect(html).toContain('for inactivity.');
     expect(html).toContain('Stay signed in');
     expect(html).not.toContain('aria-label="Close"');
@@ -38,7 +39,7 @@ describe('SessionToast', () => {
 
   it('names the end time at the 12 hour limit, with no action', () => {
     const html = render(true);
-    const local = new Date(NOW + 110_000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const local = formatClockTime(new Date(NOW + 110_000));
     expect(html).toContain(`Your session ends at ${local}`);
     expect(html).toContain('This is the 12 hour limit. Sign in again to keep working.');
     expect(html).not.toContain('Stay signed in');

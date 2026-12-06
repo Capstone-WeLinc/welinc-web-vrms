@@ -93,7 +93,7 @@ function historyColumns(showCosts: boolean, plateOpensHistory: boolean): Column<
       id: 'cost',
       header: 'Cost',
       align: 'end',
-      cell: (row) => (row.totalCost == null ? '—' : formatPeso(row.totalCost)),
+      cell: (row) => (row.totalCost == null ? '—' : <span className="font-mono text-small">{formatPeso(row.totalCost)}</span>),
     });
   }
   columns.push({

@@ -102,31 +102,32 @@ describe('spanText', () => {
 });
 
 describe('dueValue (spec 0024, AC-17; spec 0030, AC-12)', () => {
-  const now = new Date(2026, 10, 6, 12, 0).getTime();
-  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).toISOString();
+  // Manila wall times (UTC+8) built explicitly, so the test passes in any machine time zone.
+  const now = Date.UTC(2026, 10, 6, 12 - 8, 0);
+  const at = (y: number, m: number, d: number, h = 12) => new Date(Date.UTC(y, m, d, h - 8)).toISOString();
   const value = (status: RepairTicket['status'], dueAt: string | null, dueSoonAt: string | null = null) => dueValue({ status, dueAt, dueSoonAt }, now);
 
   it('reads overdue as days overdue under the date and time', () => {
-    expect(value('IN_PROGRESS', at(2026, 10, 4))).toEqual({ date: 'Nov 4, 12:00 PM', note: '2 days overdue', overdue: true, dueSoon: false });
-    expect(value('FOR_VERIFICATION', at(2026, 10, 5))).toEqual({ date: 'Nov 5, 12:00 PM', note: '1 day overdue', overdue: true, dueSoon: false });
+    expect(value('IN_PROGRESS', at(2026, 10, 4))).toEqual({ date: '2026-11-04 12:00', note: '2 days overdue', overdue: true, dueSoon: false });
+    expect(value('FOR_VERIFICATION', at(2026, 10, 5))).toEqual({ date: '2026-11-05 12:00', note: '1 day overdue', overdue: true, dueSoon: false });
   });
   it('reads hours within 24 h either side', () => {
-    expect(value('IN_PROGRESS', at(2026, 10, 6, 9))).toEqual({ date: 'Nov 6, 9:00 AM', note: '3 h overdue', overdue: true, dueSoon: false });
-    expect(value('IN_PROGRESS', at(2026, 10, 6, 18), at(2026, 10, 6, 6))).toEqual({ date: 'Nov 6, 6:00 PM', note: 'in 6 h', overdue: false, dueSoon: true });
+    expect(value('IN_PROGRESS', at(2026, 10, 6, 9))).toEqual({ date: '2026-11-06 09:00', note: '3 h overdue', overdue: true, dueSoon: false });
+    expect(value('IN_PROGRESS', at(2026, 10, 6, 18), at(2026, 10, 6, 6))).toEqual({ date: '2026-11-06 18:00', note: 'in 6 h', overdue: false, dueSoon: true });
   });
   it('reads a later date with the days left', () => {
-    expect(value('ASSIGNED', at(2026, 10, 9))).toEqual({ date: 'Nov 9, 12:00 PM', note: 'in 3 days', overdue: false, dueSoon: false });
+    expect(value('ASSIGNED', at(2026, 10, 9))).toEqual({ date: '2026-11-09 12:00', note: 'in 3 days', overdue: false, dueSoon: false });
   });
   it('uses the singular for one day either side', () => {
     expect(value('IN_PROGRESS', at(2026, 10, 5))?.note).toBe('1 day overdue');
     expect(value('ASSIGNED', at(2026, 10, 7))?.note).toBe('in 1 day');
   });
-  it('adds the year only when it differs', () => {
-    expect(value('OPEN', at(2027, 0, 5))?.date).toBe('Jan 5, 2027, 12:00 PM');
+  it('shows the full year', () => {
+    expect(value('OPEN', at(2027, 0, 5))?.date).toBe('2027-01-05 12:00');
   });
   it('shows the date alone on Closed and Cancelled', () => {
-    expect(value('CLOSED', at(2026, 10, 4))).toEqual({ date: 'Nov 4, 12:00 PM', note: null, overdue: false, dueSoon: false });
-    expect(value('CANCELLED', at(2026, 10, 4), at(2026, 10, 3))).toEqual({ date: 'Nov 4, 12:00 PM', note: null, overdue: false, dueSoon: false });
+    expect(value('CLOSED', at(2026, 10, 4))).toEqual({ date: '2026-11-04 12:00', note: null, overdue: false, dueSoon: false });
+    expect(value('CANCELLED', at(2026, 10, 4), at(2026, 10, 3))).toEqual({ date: '2026-11-04 12:00', note: null, overdue: false, dueSoon: false });
   });
   it('has no value without a due date', () => {
     expect(value('OPEN', null)).toBeNull();

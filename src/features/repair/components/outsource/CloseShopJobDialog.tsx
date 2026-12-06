@@ -12,7 +12,7 @@ import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog
 import { removeAttachment, uploadAttachment } from '../../../../lib/api/attachmentsApi';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import type { CloseShopJobBody } from '../../../../lib/api/outsourceApi';
-import { formatPesoExact } from '../../../../lib/utils/format';
+import { formatPeso } from '../../../../lib/utils/format';
 import type { OutsourceJob } from '../../../../types';
 import { useTicketFiles } from '../../hooks/ticketFiles';
 import { guardedClose } from '../../hooks/useEditSession';
@@ -186,7 +186,7 @@ export function CloseShopJobDialog({ open, onOpenChange, ticketId, job, lastUpda
             name="finalCost"
             label="Final cost (PHP)"
             required
-            description={job.authorizedAmount != null ? `Authorized up to ${formatPesoExact(job.authorizedAmount)}.` : 'No amount was authorized.'}
+            description={job.authorizedAmount != null ? `Authorized up to ${formatPeso(job.authorizedAmount)}.` : 'No amount was authorized.'}
             render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="decimal" />}
           />
           <FormField

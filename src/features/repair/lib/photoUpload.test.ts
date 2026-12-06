@@ -216,8 +216,8 @@ describe('photoGroups (spec 0018, AC-16; spec 0024, AC-13)', () => {
 describe('photoCaption (spec 0018)', () => {
   it('names the group, and still shows an older photo’s issue tag', () => {
     const tagged = { ...attachment('b1', 'VEHICLE_PHOTO'), issueId: 'i1' };
-    expect(photoCaption(tagged, new Map([['i1', 'Issue 1: Brakes']])).description).toBe('Before\nNov 1, 2026, 10:42 AM\nIssue 1: Brakes');
-    expect(photoCaption(attachment('a1', 'PROOF'), new Map()).description).toBe('After\nNov 1, 2026, 10:42 AM');
+    expect(photoCaption(tagged, new Map([['i1', 'Issue 1: Brakes']])).description).toBe('Before\n2026-11-01 10:42\nIssue 1: Brakes');
+    expect(photoCaption(attachment('a1', 'PROOF'), new Map()).description).toBe('After\n2026-11-01 10:42');
   });
 });
 
@@ -261,7 +261,7 @@ describe('typeProblem for documents (AC-4, AC-27)', () => {
 
 describe('formatManilaDateTime (AC-24 caption)', () => {
   it('shows Asia/Manila time whatever the device zone', () => {
-    expect(formatManilaDateTime('2026-11-01T02:42:00Z')).toBe('Nov 1, 2026, 10:42 AM');
+    expect(formatManilaDateTime('2026-11-01T02:42:00Z')).toBe('2026-11-01 10:42');
   });
 });
 

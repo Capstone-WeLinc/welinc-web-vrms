@@ -86,7 +86,7 @@ export function PhotoThumb({ photo, groupLabel, onOpen, onRemove, onLinkError, d
                     key={mark.id}
                     className={cn(
                       'flex size-5 items-center justify-center rounded-full',
-                      mark.id === 'takenBeforeWork' ? 'bg-status-pending-bg text-status-pending-fg' : 'bg-muted text-muted-strong',
+                      mark.id === 'takenBeforeWork' ? 'bg-status-pending-bg text-status-pending-fg' : 'bg-pill-neutral-bg text-muted-strong',
                     )}
                   >
                     <MarkIcon id={mark.id} />

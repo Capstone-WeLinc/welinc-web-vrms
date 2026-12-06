@@ -89,7 +89,7 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSave }: DueDateDia
       title="Change due date"
       description={
         ticket.dueAt
-          ? `Now due ${dueDateTime(ticket.dueAt, openedAt)}. ${ticket.dueAtSource ? SOURCE_TEXT[ticket.dueAtSource] : ''}`
+          ? `Now due ${dueDateTime(ticket.dueAt)}. ${ticket.dueAtSource ? SOURCE_TEXT[ticket.dueAtSource] : ''}`
           : undefined
       }
       footer={
@@ -132,7 +132,7 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSave }: DueDateDia
             render={({ field, controlProps }) => <Input {...field} {...controlProps} type="datetime-local" className="w-full sm:w-fit" />}
           />
         ) : (
-          <AutomaticPreview preview={preview} failed={previewError} now={openedAt} />
+          <AutomaticPreview preview={preview} failed={previewError} />
         )}
         <FormField
           control={control}
@@ -147,14 +147,14 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSave }: DueDateDia
   );
 }
 
-function AutomaticPreview({ preview, failed, now }: { preview: DueDatePreview | null; failed: boolean; now: number }) {
+function AutomaticPreview({ preview, failed }: { preview: DueDatePreview | null; failed: boolean }) {
   if (failed) return <p className="text-body text-muted-foreground">The automatic date couldn’t load. You can still save; it is worked out when you do.</p>;
   if (!preview) return <p className="text-body text-muted-foreground">Working out the automatic date…</p>;
   const counted = preview.issues.filter((issue) => issue.hours > 0);
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border p-3 text-body">
       <p>
-        About <span className="font-medium">{dueDateTime(preview.dueAt, now)}</span>
+        About <span className="font-medium">{dueDateTime(preview.dueAt)}</span>
       </p>
       <p className="text-caption text-muted-foreground">
         {preview.escalated

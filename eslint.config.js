@@ -35,7 +35,11 @@ const SWEEP_CLASSES = [
   { pattern: '^(.*:)?shadow-(xs|sm|md|lg)$', message: 'Banned shadow. Use shadow-card, shadow-pop, shadow-bar or shadow-dialog.' },
   {
     pattern: '^(.*:)?text-(xs|sm|base|lg|xl|2xl)$',
-    message: 'Old type size. Use text-caption, text-body, text-group, text-subheading, text-heading or text-title.',
+    message: 'Old type size. Use text-caption, text-small, text-body, text-heading, text-title, text-stat or text-headline.',
+  },
+  {
+    pattern: '^(.*:)?(uppercase|tracking-wide|tracking-wider|tracking-widest)$',
+    message: 'Sentence case, no wide tracking (suite spec 0022).',
   },
 ]
 
@@ -74,6 +78,13 @@ export default defineConfig([
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    // Suite spec 0022: keyboard shortcut hints and the portal brand surfaces keep their uppercase and tracking.
+    files: ['src/components/ui/command.tsx', 'src/components/ui/dropdown-menu.tsx', 'src/components/brand/scenes/SceneBand.tsx'],
+    rules: {
+      'design-sweep/no-restricted-classes': ['error', { restrict: SWEEP_CLASSES.slice(0, 2) }],
     },
   },
 ])

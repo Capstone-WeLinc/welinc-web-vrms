@@ -3,7 +3,7 @@ import { Inbox, SearchX } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { DataTable } from '../../../../components/shared/data-table/DataTable';
 import type { Column } from '../../../../components/shared/data-table/types';
-import { PlateChip } from '../../../../components/shared/PlateChip';
+import { PlateText } from '../../../../components/shared/PlateText';
 import { referralLabel, type ReferralRow, type ReferralStatus } from '../../../../lib/api/referralsApi';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { REFERRAL_STATUS_LABEL, REFERRAL_STATUSES } from '../../lib/referrals';
@@ -14,7 +14,7 @@ const baseColumns: Column<ReferralRow>[] = [
     id: 'truck',
     header: 'Truck',
     mobile: 'title',
-    cell: (r) => <PlateChip plate={r.vehiclePlate} />,
+    cell: (r) => <PlateText plate={r.vehiclePlate} />,
   },
   {
     id: 'workOrder',
@@ -31,13 +31,13 @@ const baseColumns: Column<ReferralRow>[] = [
     header: 'Findings',
     mobile: 'field',
     align: 'end',
-    cell: (r) => <span className="font-mono">{r.findingsCount}</span>,
+    cell: (r) => <span className="tabular-nums">{r.findingsCount}</span>,
   },
   {
     id: 'received',
     header: 'Received',
     mobile: 'field',
-    cell: (r) => <span className="font-mono whitespace-nowrap">{formatDateTime(r.receivedAt)}</span>,
+    cell: (r) => <span className="tabular-nums whitespace-nowrap">{formatDateTime(r.receivedAt)}</span>,
   },
 ];
 

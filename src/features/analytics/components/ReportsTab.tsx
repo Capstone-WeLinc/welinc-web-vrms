@@ -84,7 +84,7 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
           ? <EmptyState label="No monthly data available" />
           : (
             <div style={{ overflowX: 'auto', maxHeight: '380px', overflowY: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <table className="text-body" style={{ width: '100%', borderCollapse: 'collapse',  }}>
                 <thead style={{ position: 'sticky', top: 0, background: 'var(--surface)', zIndex: 1 }}>
                   <tr style={{ borderBottom: '2px solid var(--border)' }}>
                     <th style={{ padding: '9px 12px', width: 36, textAlign: 'center' }}>
@@ -100,7 +100,7 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
                       />
                     </th>
                     {(costsHidden ? COUNT_HEADERS : REPORT_HEADERS).map(h => (
-                      <th key={h} style={{ padding: '9px 14px', textAlign: 'left', color: 'var(--muted-foreground)', fontWeight: 700, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{h}</th>
+                      <th key={h} className="text-caption" style={{ padding: '9px 14px', textAlign: 'left', color: 'var(--muted-foreground)', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -139,15 +139,15 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
                           </div>
                         </td>
                         {!costsHidden && <>
-                        <td style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>{fmt(row.total_spend)}</td>
-                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(avg)}</td>
-                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(row.cumulative_spend)}</td>
+                        <td style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}><span className="font-mono">{fmt(row.total_spend)}</span></td>
+                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(avg)}</span></td>
+                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(row.cumulative_spend)}</span></td>
                         <td style={{ padding: '10px 14px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <div style={{ height: 6, width: 60, background: 'var(--border)', borderRadius: 4 }}>
                               <div style={{ height: '100%', background: 'var(--primary)', borderRadius: 4, width: `${pct}%` }} />
                             </div>
-                            <span style={{ fontSize: '0.78rem', color: 'var(--muted-foreground)', fontWeight: 600 }}>{pct}%</span>
+                            <span className="text-caption" style={{ color: 'var(--muted-foreground)', fontWeight: 600 }}>{pct}%</span>
                           </div>
                         </td>
                         </>}
@@ -158,11 +158,11 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
                 <tfoot>
                   <tr style={{ borderTop: '2px solid var(--border)', background: 'var(--surface-alt)' }}>
                     <td style={{ padding: '10px 12px' }} />
-                    <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--text)', fontSize: '0.8rem' }}>TOTAL</td>
+                    <td className="text-small" style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--text)',  }}>TOTAL</td>
                     <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--text)' }}>{totalRepairsAll}</td>
                     {!costsHidden && <>
-                    <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--foreground)' }}>{fmt(totalSpendAll)}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(totalSpendAll / Math.max(1, totalRepairsAll))}</td>
+                    <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--foreground)' }}><span className="font-mono">{fmt(totalSpendAll)}</span></td>
+                    <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(totalSpendAll / Math.max(1, totalRepairsAll))}</span></td>
                     <td colSpan={2} />
                     </>}
                   </tr>
