@@ -31,7 +31,7 @@ export function MobileTabBar({ items }: { items: NavItem[] }) {
                   {hot && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-highlight ring-2 ring-card"
+                      className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-destructive ring-2 ring-card"
                     />
                   )}
                 </span>

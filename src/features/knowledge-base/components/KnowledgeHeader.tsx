@@ -47,7 +47,7 @@ export function KnowledgeHeader({ isEditor, suggestionCount, action }: Knowledge
                 >
                   {tab.label}
                   {tab.label === 'Suggestions' && count > 0 && (
-                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-highlight px-1.5 text-caption font-semibold text-highlight-foreground tabular-nums">
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-caption font-semibold text-destructive-foreground tabular-nums">
                       <span className="sr-only">, </span>
                       {count}
                       <span className="sr-only"> open</span>

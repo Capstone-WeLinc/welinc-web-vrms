@@ -36,7 +36,7 @@ export function RepairViewChips() {
                       aria-hidden="true"
                       className={cn(
                         'rounded-full px-1.5 tabular-nums text-caption',
-                        page.hot ? 'bg-highlight text-highlight-foreground' : current ? 'bg-sidebar-count' : 'bg-muted text-muted-foreground',
+                        page.hot ? 'bg-destructive text-destructive-foreground' : current ? 'bg-sidebar-count' : 'bg-muted text-muted-foreground',
                       )}
                     >
                       {countText(page.count)}
