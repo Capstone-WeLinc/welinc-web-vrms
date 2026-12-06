@@ -91,3 +91,16 @@ export function getExistingDraft(err: unknown): string | null {
   if (!isAxiosError<{ code?: string; entryId?: string }>(err) || err.response?.data?.code !== 'DRAFT_EXISTS') return null;
   return err.response.data.entryId ?? null;
 }
+
+/** Where each step of an AI draft came from. */
+export interface AiDraftSources {
+  published: boolean;
+  usedIssueIds: string[];
+  totalWithNotes: number;
+  steps: { position: number; text: string; sources: { issueId: string; ticketId: string; repairNumber: string; issueText: string }[] }[];
+}
+
+/** 404 for a guide that was not drafted with AI. */
+export async function getDraftSources(entryId: string) {
+  return (await api.get<AiDraftSources>(`/vrms/ai/drafts/${entryId}`, { quiet: true })).data;
+}

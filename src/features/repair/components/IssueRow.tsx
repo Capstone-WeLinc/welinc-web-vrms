@@ -40,7 +40,7 @@ import {
 import { hasSavedResolution } from '../lib/resolutionForm';
 import { FeedbackDialog } from '../../knowledge-base/components/FeedbackDialog';
 import { SuggestDialog } from '../../knowledge-base/components/SuggestDialog';
-import { useCan } from '../../../lib/permissions/usePermissions';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 
 /** Same option shape as the repair form picker (spec 0007, AC-24, AC-27). */
 interface ProgressProps {
@@ -292,6 +292,9 @@ export function IssueRow(props: IssueRowProps) {
   const safety = safetyNote(issue);
 
   const newer = newerVersion(issue);
+  const editsGuides = useCan('knowledge.edit');
+  const aiOn = useModuleOn('ai');
+  const draftable = editsGuides && aiOn && ticket.status === 'CLOSED';
   const [addingParts, setAddingParts] = useState(false);
   const canAddParts = ticket.can.editCosts && open && (issue.knowledgeParts?.length ?? 0) > 0;
 
@@ -493,7 +496,7 @@ export function IssueRow(props: IssueRowProps) {
               onAiChanged={onAiChanged}
             />
           )}
-          {ai?.suggestion?.kind === 'AI_GUESS' && <AiGuess issueId={issue.id} suggestion={ai.suggestion} records={canLink} onChanged={onAiChanged} />}
+          {ai?.suggestion?.kind === 'AI_GUESS' && <AiGuess issueId={issue.id} suggestion={ai.suggestion} records={canLink} onChanged={onAiChanged} draftable={draftable} />}
         </div>
       )}
 

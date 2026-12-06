@@ -3,9 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { confirm } from '../../../components/shared/confirm/confirm';
-import { refreshNavCounts } from '../../../lib/navCounts';
 import { useToast } from '../../../context/toast';
-import { draftGuide, getExistingDraft, reviewSuggestionFlags, type AiFlagPayload } from '../../../lib/api/aiApi';
+import { reviewSuggestionFlags, type AiFlagPayload } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import {
   decideTicketChange,
@@ -18,6 +17,7 @@ import {
 } from '../../../lib/api/knowledgeApi';
 import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import { FROM_SUGGESTIONS, groupOrigin, suggestionOrigin } from '../lib/editorOrigin';
+import { useDraftWithAi } from '../hooks/useDraftWithAi';
 import { useEntry } from '../hooks/useKnowledgeData';
 import { AiDraftRow, AiFlagRow } from './AiReviewRows';
 import { MarkReviewedButton } from './MarkReviewedButton';
@@ -31,7 +31,7 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
   const canPublish = useCan('knowledge.publish');
   const [busy, setBusy] = useState(false);
   const aiOn = useModuleOn('ai');
-  const [drafting, setDrafting] = useState(false);
+  const { drafting, draft } = useDraftWithAi();
   const entry = useEntry(row.type === 'NEEDS_REVIEW' ? row.entryId : null);
 
   const run = async (work: () => Promise<unknown>, done: string, fail: string) => {
@@ -48,21 +48,6 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
     }
   };
   const openEditor = (origin: ReturnType<typeof groupOrigin>) => navigate(`/knowledge-base/new?from=${FROM_SUGGESTIONS}`, { state: { origin } });
-
-  /** Spec 0042, AC-20: one AI call, then the draft opens in the editor. */
-  const draft = async (issueIds: string[]) => {
-    setDrafting(true);
-    try {
-      const made = await draftGuide(issueIds);
-      refreshNavCounts();
-      navigate(`/knowledge-base/${made.entryId}/edit`);
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'AI is unavailable right now. Try again in a moment.'), 'error');
-      const existing = getExistingDraft(err);
-      if (existing) navigate(`/knowledge-base/${existing}/edit`);
-      else setDrafting(false);
-    }
-  };
 
   if (row.type === 'AI_FLAGS') {
     return (

@@ -6,6 +6,7 @@ import { useToast } from '../../../context/toast';
 import { AI_FLAG_REASONS, flagSuggestion, unflagSuggestion, type AiFlagReason, type AiSuggestion } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { formatHours, formatPeso } from '../../../lib/utils/format';
+import { useDraftWithAi } from '../../knowledge-base/hooks/useDraftWithAi';
 import { useShownSuggestion } from '../hooks/useAiSuggestions';
 
 /** Flag the AI part, inside the panel it sits in: a reason, and a note that Other needs (spec 0042, AC-27). */
@@ -117,7 +118,25 @@ function List({ title, rows }: { title: string; rows: string[] }) {
   );
 }
 
-function GuessBody({ issueId, suggestion, records, onChanged }: { issueId: string; suggestion: AiSuggestion; records: boolean; onChanged: () => void }) {
+interface GuessProps {
+  issueId: string;
+  suggestion: AiSuggestion;
+  records: boolean;
+  onChanged: () => void;
+  /** A closed issue, for someone who edits guides: the guess can start a draft guide (spec 0042, AC-20). */
+  draftable?: boolean;
+}
+
+function DraftFromIssue({ issueId }: { issueId: string }) {
+  const { drafting, draft } = useDraftWithAi();
+  return (
+    <Button type="button" variant="outline" size="sm" className="self-start" loading={drafting} onClick={() => void draft([issueId])}>
+      Draft with AI
+    </Button>
+  );
+}
+
+function GuessBody({ issueId, suggestion, records, onChanged, draftable }: GuessProps) {
   useShownSuggestion(issueId, suggestion, records);
   const { guess, hidden } = suggestion;
   if (hidden) return <p className="text-body text-muted-foreground">{hiddenText(hidden)}</p>;
@@ -129,13 +148,14 @@ function GuessBody({ issueId, suggestion, records, onChanged }: { issueId: strin
       <List title="Parts" rows={guess.parts.map((p) => (p.estCostPhp == null ? p.partName : `${p.partName}, about ${formatPeso(p.estCostPhp)}`))} />
       {guess.hours != null && <p className="text-body text-foreground tabular-nums">About {formatHours(guess.hours)}</p>}
       {guess.safetyNote && <p className="rounded-lg bg-warning-bg px-3 py-2 text-body whitespace-pre-line text-warning-text">{guess.safetyNote}</p>}
+      {draftable && <DraftFromIssue issueId={issueId} />}
       <AiFlag suggestion={suggestion} onChanged={onChanged} />
     </>
   );
 }
 
 /** An issue no guide covers: the AI's guess behind its own tag. It has no Use button. */
-export function AiGuess(props: { issueId: string; suggestion: AiSuggestion; records: boolean; onChanged: () => void }) {
+export function AiGuess(props: GuessProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>

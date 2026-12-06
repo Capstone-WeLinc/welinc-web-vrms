@@ -26,8 +26,9 @@ import {
   type KnowledgeEntryDetail,
 } from '../../../lib/api/knowledgeApi';
 import { getComponents } from '../../../lib/api/knowledgeLookupsApi';
-import { useCan } from '../../../lib/permissions/usePermissions';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import { AppliesToSection } from '../components/AppliesToSection';
+import { DraftSources } from '../components/DraftSources';
 import { EditorActions, type SaveIntent } from '../components/EditorActions';
 import { PartsSection, StepsSection } from '../components/EntryRowSections';
 import { PreviewSheet } from '../components/PreviewSheet';
@@ -85,6 +86,7 @@ function EntryEditor({ entry, draft, categories, onReload, origin, originLost }:
   const [saving, setSaving] = useState<SaveIntent | null>(null);
   // The route already requires knowledge.edit; publishing needs both (AC-44).
   const canPublish = useCan('knowledge.publish');
+  const aiOn = useModuleOn('ai');
   const components = useLoad('components', getComponents, '');
   const [previewing, setPreviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -239,6 +241,7 @@ function EntryEditor({ entry, draft, categories, onReload, origin, originLost }:
           <AppliesToSection control={control} setValue={setValue} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          {aiOn && entry && !published && <DraftSources entryId={entry.id} />}
           {group && (
             <LinkIssuesSection
               issues={group.issues}
