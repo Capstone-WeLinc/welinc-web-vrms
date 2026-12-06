@@ -58,7 +58,7 @@ function loader(key: SectionKey, aiOn: boolean): () => Promise<SectionData[Secti
     case 'issueFreq': return getIssueFrequency;
     case 'outsourcing': return getOutsourcing;
     // Spec 0012, AC-13: no /vrms/ai/outcomes call while AI is off
-    case 'aiOutcomes': return aiOn ? getAiOutcomes : () => Promise.resolve(null);
+    case 'aiOutcomes': return aiOn ? () => getAiOutcomes() : () => Promise.resolve(null);
   }
 }
 

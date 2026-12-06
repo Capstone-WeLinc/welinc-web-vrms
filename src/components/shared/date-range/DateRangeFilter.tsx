@@ -10,10 +10,12 @@ interface DateRangeFilterProps {
   onChange: (value: DateRangeValue) => void;
   /** The Custom range error from resolveRange, shown under the date inputs. */
   error?: string;
+  /** The presets offered; all of them by default. */
+  presets?: typeof DATE_PRESETS;
 }
 
 // A preset picker; Custom adds two inclusive date inputs in the browser's local time.
-export function DateRangeFilter({ value, onChange, error }: DateRangeFilterProps) {
+export function DateRangeFilter({ value, onChange, error, presets = DATE_PRESETS }: DateRangeFilterProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
@@ -29,7 +31,7 @@ export function DateRangeFilter({ value, onChange, error }: DateRangeFilterProps
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {DATE_PRESETS.map((preset) => (
+              {presets.map((preset) => (
                 <SelectItem key={preset.value} value={preset.value}>
                   {preset.label}
                 </SelectItem>

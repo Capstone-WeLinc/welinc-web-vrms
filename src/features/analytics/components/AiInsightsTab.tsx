@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { DateRangeFilter } from '../../../components/shared/date-range/DateRangeFilter';
+import { DATE_PRESETS, resolveRange, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import { AI_FLAG_REASONS } from '../../../lib/api/aiApi';
-import type { AiOutcomes } from '../../../lib/api/analyticsApi';
+import { getAiOutcomes, type AiOutcomes } from '../../../lib/api/analyticsApi';
+import { getApiErrorMessage } from '../../../lib/api/errors';
 import { formatDate } from '../../../lib/utils/format';
 import type { AnalyticsData } from '../hooks/useAnalyticsData';
 import { ChartCard, EmptyState, KpiCard, SectionGate } from './ChartPrimitives';
@@ -75,26 +78,78 @@ function Details({ details }: { details: AiOutcomes['details'] }) {
   );
 }
 
-/** The AI tab (spec 0042, AC-26): one headline over the last 90 days, the rest behind Details. */
+// The server reads a missing `from` as its own 90 days, so All time isn't offered
+const PRESETS = DATE_PRESETS.filter((p) => p.value !== 'all');
+const DEFAULT_RANGE: DateRangeValue = { preset: '90d', from: '', to: '' };
+
+type Picked = { key: string; data: AiOutcomes | null; error: string };
+
+/** The AI tab (spec 0042, AC-26): one headline for the picked period, the rest behind Details. */
 export function AiInsightsTab({ aiOutcomes, sections, retry }: AnalyticsData) {
   const [open, setOpen] = useState(false);
+  const [range, setRange] = useState(DEFAULT_RANGE);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const resolved = resolveRange(range);
+  // Until a custom range is complete and in order, the last 90 days stay on screen
+  const key =
+    range.preset !== '90d' && resolved.status === 'ready' ? JSON.stringify({ from: resolved.from, to: resolved.to }) : '';
+
+  // `aiOutcomes` changes on the page's Refresh, which reloads a picked period too
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    getAiOutcomes(JSON.parse(key) as { from?: string; to?: string })
+      .then((data) => {
+        if (!cancelled) setPicked({ key, data, error: '' });
+      })
+      .catch((err) => {
+        if (!cancelled) setPicked({ key, data: null, error: getApiErrorMessage(err, 'This section didn’t load.') });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, attempt, aiOutcomes]);
+
+  const current = picked?.key === key ? picked : null;
+  const outcomes = key ? (current?.data ?? null) : aiOutcomes;
+  const state = !key
+    ? sections.aiOutcomes
+    : { status: current ? (current.error ? ('error' as const) : ('ready' as const)) : ('loading' as const), error: current?.error ?? '' };
+  const period = !key ? 'last 90 days' : range.preset === 'month' ? 'this month' : range.preset === 'year' ? 'this year' : 'in the picked dates';
+  const reload = () => {
+    if (!key) return retry('aiOutcomes');
+    setPicked(null);
+    setAttempt((n) => n + 1);
+  };
+
   return (
-    <SectionGate state={sections.aiOutcomes} onRetry={() => retry('aiOutcomes')} height={300}>
-      {aiOutcomes && (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label="AI suggestions used"
-              value={percent(aiOutcomes.headline.usedRate)}
-              note={`${aiOutcomes.headline.used} of ${aiOutcomes.headline.shown} shown, last 90 days`}
-            />
+    <div className="flex flex-col gap-4">
+      <div className="self-start">
+        <DateRangeFilter
+          value={range}
+          onChange={setRange}
+          presets={PRESETS}
+          error={resolved.status === 'invalid' ? resolved.error : undefined}
+        />
+      </div>
+      <SectionGate state={state} onRetry={reload} height={300}>
+        {outcomes && (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiCard
+                label="AI suggestions used"
+                value={percent(outcomes.headline.usedRate)}
+                note={`${outcomes.headline.used} of ${outcomes.headline.shown} shown, ${period}`}
+              />
+            </div>
+            <Button variant="outline" size="sm" className="self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? 'Hide details' : 'Details'}
+            </Button>
+            {open && <Details details={outcomes.details} />}
           </div>
-          <Button variant="outline" size="sm" className="self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            {open ? 'Hide details' : 'Details'}
-          </Button>
-          {open && <Details details={aiOutcomes.details} />}
-        </div>
-      )}
-    </SectionGate>
+        )}
+      </SectionGate>
+    </div>
   );
 }

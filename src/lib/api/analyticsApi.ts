@@ -57,6 +57,6 @@ export async function getOutsourcing(): Promise<OutsourcingMonth[]> {
   return response.data.months;
 }
 
-export async function getAiOutcomes(): Promise<AiOutcomes> {
-  return (await api.get<AiOutcomes>('/vrms/ai/outcomes')).data;
+export async function getAiOutcomes(range: { from?: string; to?: string } = {}): Promise<AiOutcomes> {
+  return (await api.get<AiOutcomes>('/vrms/ai/outcomes', { params: range })).data;
 }
