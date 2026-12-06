@@ -25,6 +25,7 @@ const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
 export function KnowledgeLibraryPage() {
   const isEditor = useCan('knowledge.edit');
   // Editors write entries themselves; a reader with knowledge.suggest sends a suggestion
+  const canManage = useCan('lookups.manage');
   const suggests = useCan('knowledge.suggest') && !isEditor;
   const location = useLocation();
   const { filters, page, searchText, setSearchText, clearSearch, setFilters, setPage, clearFilters } = useLibraryFilters(isEditor);
@@ -131,12 +132,7 @@ export function KnowledgeLibraryPage() {
       value={filters}
       systems={categories.data ?? []}
       counts={base.data?.categoryCounts ?? null}
-      viewCounts={{
-        'needs-review': base.data?.viewCounts?.needsReview,
-        drafts: base.data?.viewCounts?.drafts,
-        inactive: base.data?.viewCounts?.inactive,
-      }}
-      isEditor={isEditor}
+      canManage={canManage}
       onChange={onChange}
     />
   );
@@ -161,6 +157,17 @@ export function KnowledgeLibraryPage() {
               model={filters.model}
               models={base.data?.truckModels ?? []}
               onModelChange={(model) => setFilters({ model })}
+              view={filters.view}
+              viewCounts={
+                base.data?.viewCounts
+                  ? {
+                      active: Math.max(0, base.data.libraryTotal - base.data.viewCounts.drafts - base.data.viewCounts.inactive),
+                      drafts: base.data.viewCounts.drafts,
+                      inactive: base.data.viewCounts.inactive,
+                    }
+                  : undefined
+              }
+              onViewChange={(view) => setFilters({ view })}
               isEditor={isEditor}
               onSearchTextChange={setSearchText}
               onClearSearch={clearSearch}
