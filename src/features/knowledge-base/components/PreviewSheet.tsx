@@ -44,7 +44,7 @@ export function PreviewSheet({ control, open, onOpenChange }: PreviewSheetProps)
                     <span>
                       {part.text} {part.partNumber && <span className="font-mono text-caption text-muted-foreground">{part.partNumber}</span>}
                     </span>
-                    <span className="font-mono">×{part.quantity}</span>
+                    <span className="tabular-nums">×{part.quantity}</span>
                   </li>
                 ))}
               </ul>

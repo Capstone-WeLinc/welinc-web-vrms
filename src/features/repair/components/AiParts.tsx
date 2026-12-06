@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '../../../context/toast';
 import { flagSuggestion, unflagSuggestion, type AiFlagReason, type AiSuggestion } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
-import { formatHours, formatPesoExact } from '../../../lib/utils/format';
+import { formatHours, formatPeso } from '../../../lib/utils/format';
 import { useShownSuggestion } from '../hooks/useAiSuggestions';
 
 const REASONS: { value: AiFlagReason; label: string }[] = [
@@ -134,7 +134,7 @@ function GuessBody({ issueId, suggestion, records, onChanged }: { issueId: strin
     <>
       <p className="text-caption font-semibold text-muted-foreground">AI guess, check it</p>
       <List title="Likely causes" rows={guess.causes} />
-      <List title="Parts" rows={guess.parts.map((p) => (p.estCostPhp == null ? p.partName : `${p.partName}, about ${formatPesoExact(p.estCostPhp)}`))} />
+      <List title="Parts" rows={guess.parts.map((p) => (p.estCostPhp == null ? p.partName : `${p.partName}, about ${formatPeso(p.estCostPhp)}`))} />
       {guess.hours != null && <p className="text-body text-foreground tabular-nums">About {formatHours(guess.hours)}</p>}
       {guess.safetyNote && <p className="rounded-lg bg-warning-bg px-3 py-2 text-body whitespace-pre-line text-warning-text">{guess.safetyNote}</p>}
       <AiFlag suggestion={suggestion} onChanged={onChanged} />

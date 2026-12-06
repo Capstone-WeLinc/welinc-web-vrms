@@ -19,7 +19,7 @@ import { LIBRARY_PAGE_SIZE, libraryParams, searchParams } from '../lib/libraryFi
 // The old page kept made up SOPs in the browser; nothing reads them any more (AC-11).
 const OLD_ARTICLES_KEY = 'welinc_kb_articles';
 
-const PANEL = 'rounded-2xl border border-transparent bg-card shadow-card';
+const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
 
 /** The guides library (spec 0044, AC-5 to AC-9): one laptop screen, the list scrolls inside it. */
 export function KnowledgeLibraryPage() {
@@ -169,7 +169,7 @@ export function KnowledgeLibraryPage() {
             <Button type="button" variant="outline" size="touch" className="lg:hidden" onClick={() => setFiltering(true)}>
               <SlidersHorizontal aria-hidden="true" />
               Filters
-              {filterCount > 0 && <span className="font-mono text-caption">{filterCount}</span>}
+              {filterCount > 0 && <span className="tabular-nums text-caption">{filterCount}</span>}
             </Button>
           </div>
           {body}

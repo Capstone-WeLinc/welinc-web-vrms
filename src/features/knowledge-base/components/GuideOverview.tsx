@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
-import { formatPesoExact } from '../../../lib/utils/format';
+import { formatPeso } from '../../../lib/utils/format';
 import { formatDay } from '../lib/entryFormat';
 
 const PLATE = 'text-small font-semibold tracking-wide text-foreground tabular-nums';
@@ -139,7 +139,7 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
                 {part.partNumber && <span className={cn('block', MONO)}>{part.partNumber}</span>}
               </span>
               {part.estimatedUnitCost != null && (
-                <span className="shrink-0 font-mono text-small font-medium text-foreground">{formatPesoExact(part.estimatedUnitCost)}</span>
+                <span className="shrink-0 font-mono text-small font-medium text-foreground">{formatPeso(part.estimatedUnitCost)}</span>
               )}
             </li>
           ))}

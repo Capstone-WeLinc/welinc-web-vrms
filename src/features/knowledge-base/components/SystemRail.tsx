@@ -67,7 +67,7 @@ function RailButton({ pressed, count, onClick, children }: { pressed: boolean; c
       )}
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {count != null && <span className="font-mono text-caption text-muted-foreground">{count}</span>}
+      {count != null && <span className="tabular-nums text-caption text-muted-foreground">{count}</span>}
     </button>
   );
 }

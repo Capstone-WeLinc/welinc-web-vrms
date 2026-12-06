@@ -9,6 +9,7 @@ import { getEntries, searchTrucks } from '../../../lib/api/knowledgeApi';
 import { MAX_APPLIES, type EntryFormControl, type EntryFormInput } from '../lib/entryFormSchema';
 import { coveredByModel } from '../lib/appliesTo';
 import { useLoad } from '../hooks/useLoad';
+import { PlateText } from '../../../components/shared/PlateText';
 
 const fetchModels = () => getEntries({}).then((list) => list.truckModels);
 const fetchTrucks = (key: string) => searchTrucks(key.slice('trucks:'.length));
@@ -77,7 +78,7 @@ export function AppliesToSection({ control, setValue }: { control: EntryFormCont
             <ul className="flex flex-col divide-y divide-divider">
               {trucks.map((t) => (
                 <Picked key={t.vehicleId} label={t.plate} onRemove={() => setValue('trucks', trucks.filter((p) => p.vehicleId !== t.vehicleId), { shouldDirty: true })}>
-                  <span className="font-semibold tracking-wide tabular-nums">{t.plate}</span> <span className="text-muted-foreground">{t.model}</span>
+                  <PlateText plate={t.plate} /> <span className="text-muted-foreground">{t.model}</span>
                 </Picked>
               ))}
             </ul>

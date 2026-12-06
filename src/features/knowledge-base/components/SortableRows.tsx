@@ -181,7 +181,7 @@ function SortableRow({ id, index, label, highlight, children }: { id: string; in
       >
         <GripVertical aria-hidden="true" className="size-4" />
       </button>
-      <span aria-hidden="true" className="w-6 shrink-0 pt-2.5 text-right font-mono text-body text-muted-strong">
+      <span aria-hidden="true" className="w-6 shrink-0 pt-2.5 text-right tabular-nums text-body text-muted-strong">
         {index + 1}.
       </span>
       {children}

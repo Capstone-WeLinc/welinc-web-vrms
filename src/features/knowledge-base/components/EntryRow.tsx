@@ -189,7 +189,7 @@ function QuickLook({ entry, from }: { entry: KnowledgeEntrySummary; from: string
       )}
       {hours != null && (
         <p className="text-caption text-muted-foreground">
-          Usually <span className="font-mono">{formatHours(hours)}</span>
+          Usually <span className="tabular-nums">{formatHours(hours)}</span>
         </p>
       )}
       <Button asChild variant="outline">
