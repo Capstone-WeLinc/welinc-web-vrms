@@ -18,6 +18,7 @@ import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { linkIssueKnowledge } from '../../../lib/api/repairApi';
 import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
+import { GuideMatches } from './GuideMatches';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
 import { knownFixOptions } from '../lib/knownFixOptions';
 import { relinkLossMessage, STEP_TAG_TOOLTIP, stepTag } from '../lib/checklist';
@@ -136,7 +137,7 @@ function FixParts({ issue }: { issue: RepairIssue }) {
       {issue.categoryName && <span className="max-w-full min-w-0 truncate md:shrink-0">{issue.categoryName}</span>}
       {entry ? (
         <span className="flex max-w-full min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate">Known fix: {entry.name}</span>
+          <span className="min-w-0 truncate">Guide: {entry.name}</span>
           {entry.status !== 'ACTIVE' && (
             <span className="shrink-0">
               <StatusBadge status={entry.status} />
@@ -144,7 +145,7 @@ function FixParts({ issue }: { issue: RepairIssue }) {
           )}
         </span>
       ) : (
-        <span className="shrink-0">No known fix</span>
+        <span className="shrink-0">No guide</span>
       )}
       {safetyNote(issue) && <span className="shrink-0 font-medium text-warning-text">Safety</span>}
     </>
@@ -305,13 +306,13 @@ export function IssueRow(props: IssueRowProps) {
       onRelinked();
       setChanging(false);
       onChanged(updated);
-      showToast(entryId ? 'Known fix linked' : 'Known fix removed', 'success');
+      showToast(entryId ? 'Guide linked' : 'Guide removed', 'success');
     } catch (err) {
       if (getApiErrorStatus(err) === 409) {
         onStale();
         return;
       }
-      showToast(getApiErrorMessage(err, 'Couldn’t change the known fix.'), 'error');
+      showToast(getApiErrorMessage(err, 'Couldn’t change the guide.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -320,18 +321,18 @@ export function IssueRow(props: IssueRowProps) {
   const picker = (
     <div className="flex flex-col gap-1.5">
       <Combobox
-        aria-label={entry ? `Replace the known fix for issue ${n}` : `Link a known fix to issue ${n}`}
+        aria-label={entry ? `Replace the guide for issue ${n}` : `Link a guide to issue ${n}`}
         options={knownFixOptions(entries.options ?? [], issue.categoryId ?? '')}
         value={entry?.id ?? ''}
         onValueChange={(value) => void link(value)}
-        placeholder={entries.options ? 'Link a known fix' : 'Loading known fixes…'}
+        placeholder={entries.options ? 'Link a guide' : 'Loading guides…'}
         searchPlaceholder="Search by name or symptom"
-        emptyText="No known fix matches."
+        emptyText="No guide matches."
         disabled={saving || !entries.options}
       />
       {entries.failed && (
         <Button type="button" variant="link" size="sm" className="h-auto self-start px-0" onClick={entries.retry}>
-          Couldn’t load known fixes. Try again
+          Couldn’t load guides. Try again
         </Button>
       )}
     </div>
@@ -356,7 +357,7 @@ export function IssueRow(props: IssueRowProps) {
       {canChange && (
         <DropdownMenuItem onSelect={() => setChanging(true)}>
           <Link2 aria-hidden="true" />
-          Change known fix
+          Change guide
         </DropdownMenuItem>
       )}
       {entry && knowledgeOn && (
@@ -364,7 +365,7 @@ export function IssueRow(props: IssueRowProps) {
           {/* Menu text, not link blue */}
           <Link to={`/knowledge-base/${entry.id}`} className="text-popover-foreground no-underline">
             <BookOpen aria-hidden="true" />
-            Open known fix
+            Open guide
           </Link>
         </DropdownMenuItem>
       )}
@@ -405,6 +406,13 @@ export function IssueRow(props: IssueRowProps) {
         </span>
         <ProgressColumn {...progress} />
       </AccordionTrigger>
+
+      {/* Outside the fold and its button, so it is on hand while the row is closed (spec 0044, AC-36) */}
+      {!entry && knowledgeOn && canLink && (
+        <div className="flex pb-3 pl-7">
+          <GuideMatches issueId={issue.id} description={issue.description} saving={saving} onUse={(entryId) => void link(entryId)} />
+        </div>
+      )}
 
       {/* AC-7: the safety note, the checklist, the step actions, then the resolution */}
       <AccordionContent className="flex flex-col gap-3 pl-7">
@@ -462,7 +470,7 @@ export function IssueRow(props: IssueRowProps) {
                 className="h-auto min-h-11 max-w-full self-start px-0 text-left whitespace-normal md:min-h-0"
                 onClick={() => setSuggesting(true)}
               >
-                Suggest a known fix
+                Suggest a guide
               </Button>
               <SuggestDialog open={suggesting} onOpenChange={setSuggesting} kind="NEW_ENTRY" repairIssueId={issue.id} initialBody={text} />
             </div>

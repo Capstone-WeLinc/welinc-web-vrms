@@ -570,3 +570,22 @@ export async function restoreVersion(id: string, number: number, note: string) {
 export async function searchTrucks(q: string): Promise<{ vehicleId: string; plate: string; model: string }[]> {
   return (await api.get<{ vehicleId: string; plate: string; model: string }[]>('/vrms/knowledge/trucks', { params: { q: q || undefined } })).data;
 }
+
+// ── The guide panel on a ticket (spec 0044, AC-36 to AC-38) ───────────────
+
+/** Word matches for one issue's text, best first; the ticket's truck orders them. */
+export async function searchForIssue(issueId: string, limit: number): Promise<KnowledgeSearchResult> {
+  return (await api.get<KnowledgeSearchResult>('/vrms/knowledge/search', { params: { issueId, limit } })).data;
+}
+
+export interface Offer {
+  entryId: string;
+  rank: number;
+  source: 'WORD_SEARCH' | 'AI';
+  surface: 'TICKET_PANEL' | 'AI_SUGGESTION';
+}
+
+/** Records what was shown. It never gets in the way of the ticket, so a failure stays quiet. */
+export async function recordOffers(issueId: string, offers: Offer[]) {
+  await api.post('/vrms/knowledge/offers', { issueId, offers }, { quiet: true });
+}
