@@ -16,7 +16,7 @@ export const STATUS_VIEWS: { value: LibraryView; label: string; status: EntrySta
 export const SORTS: { value: SearchSort; label: string }[] = [
   { value: 'best', label: 'Best match' },
   { value: 'used', label: 'Most used' },
-  { value: 'lowest_rate', label: 'Lowest fixed first time' },
+  { value: 'lowest_rate', label: 'Lowest fixed first try' },
   { value: 'name', label: 'Name, A to Z' },
   { value: 'updated', label: 'Recently changed' },
 ];
@@ -38,16 +38,13 @@ export type LibraryFilterValues = {
 
 export const DEFAULT_LIBRARY_FILTERS: LibraryFilterValues = { q: '', system: 'all', view: 'active', sort: 'used', model: 'all' };
 
+/** Rows per request; the list loads the next batch as the reader scrolls (no page in the URL). */
 export const LIBRARY_PAGE_SIZE = 20;
 
 /** The server's limit on `q`; a longer `q` in the URL reads as no search. */
 export const SEARCH_MAX_LENGTH = 100;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function readPage(value: string | null) {
-  return value && /^\d+$/.test(value) && Number(value) >= 1 ? Number(value) : 1;
-}
 
 export function readLibraryState(params: URLSearchParams, isEditor: boolean) {
   const q = params.get('q')?.trim() ?? '';
@@ -62,18 +59,17 @@ export function readLibraryState(params: URLSearchParams, isEditor: boolean) {
     sort: isEditor ? (sort ?? defaultSort(q)) : defaultSort(q),
     model: model && model.length <= 201 && model.includes('|') ? model : 'all',
   };
-  return { filters, page: readPage(params.get('page')) };
+  return { filters };
 }
 
-/** The URL for these filters and page, with every default left out. */
-export function writeLibraryState(filters: LibraryFilterValues, page: number) {
+/** The URL for these filters, with every default left out. */
+export function writeLibraryState(filters: LibraryFilterValues) {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
   if (filters.system !== 'all') params.set('system', filters.system);
   if (filters.view !== 'active') params.set('view', filters.view);
   if (filters.model !== 'all') params.set('model', filters.model);
   if (filters.sort !== defaultSort(filters.q)) params.set('sort', filters.sort);
-  if (page > 1) params.set('page', String(page));
   return params;
 }
 

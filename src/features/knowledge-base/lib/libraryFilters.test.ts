@@ -5,12 +5,13 @@ const SYSTEM = '3f2b8a52-0f2e-4a53-9d2c-6b7f1a2c9e10';
 
 describe('library URL state', () => {
   it('round trips an editor view and leaves defaults out', () => {
-    const url = new URLSearchParams(`system=${SYSTEM}&view=drafts&sort=name&page=2`);
-    const { filters, page } = readLibraryState(url, true);
-    expect(writeLibraryState(filters, page).toString()).toBe(url.toString());
+    const url = new URLSearchParams(`system=${SYSTEM}&view=drafts&sort=name`);
+    const { filters } = readLibraryState(url, true);
+    const page = 2;
+    expect(writeLibraryState(filters).toString()).toBe(url.toString());
     expect(libraryParams(filters, page)).toMatchObject({ categoryId: SYSTEM, status: 'DRAFT', sort: 'name', page: 2 });
     expect(libraryParams(filters, page)).not.toHaveProperty('q');
-    expect(writeLibraryState(readLibraryState(new URLSearchParams(), true).filters, 1).toString()).toBe('');
+    expect(writeLibraryState(readLibraryState(new URLSearchParams(), true).filters).toString()).toBe('');
   });
 
   it('keeps a mechanic on Active guides whatever the URL says', () => {
@@ -21,7 +22,7 @@ describe('library URL state', () => {
   it('starts a search on Best match and keeps defaults out of the URL', () => {
     const { filters } = readLibraryState(new URLSearchParams('q=preno'), true);
     expect(filters.sort).toBe('best');
-    expect(writeLibraryState(filters, 1).toString()).toBe('q=preno');
+    expect(writeLibraryState(filters).toString()).toBe('q=preno');
     expect(readLibraryState(new URLSearchParams('sort=best'), true).filters.sort).toBe('used');
   });
 
