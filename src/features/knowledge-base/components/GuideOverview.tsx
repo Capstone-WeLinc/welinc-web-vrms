@@ -11,15 +11,15 @@ const PLATE = 'text-small font-semibold tracking-wide text-foreground tabular-nu
 const MONO = 'font-mono text-caption font-medium text-muted-strong';
 
 /** "2 models · 14 trucks in the fleet", then the models with their years and the pinned plates; "All trucks" when both are empty. */
-function AppliesTo({ appliesTo, isEditor }: { appliesTo: KnowledgeEntryDetail['appliesTo']; isEditor: boolean }) {
-  const { truckModels, trucks, counts } = appliesTo;
+function AppliesTo({ appliesTo, count, isEditor }: { appliesTo: KnowledgeEntryDetail['appliesTo']; count?: KnowledgeEntryDetail['appliesToCount']; isEditor: boolean }) {
+  const { truckModels, trucks } = appliesTo;
   // A retired pinned truck only shows to editors.
   const pins = trucks.filter((t) => isEditor || !t.retired);
   if (truckModels.length === 0 && pins.length === 0) return <span>All trucks</span>;
-  const models = counts?.models ?? truckModels.length;
+  const models = truckModels.length;
   const summary = [
     models > 0 ? `${models} ${models === 1 ? 'model' : 'models'}` : null,
-    counts ? `${counts.fleetTrucks} ${counts.fleetTrucks === 1 ? 'truck' : 'trucks'} in the fleet` : null,
+    count ? `${count.trucks} ${count.trucks === 1 ? 'truck' : 'trucks'} in the fleet` : null,
   ].filter(Boolean);
   return (
     <div className="flex flex-col">
@@ -83,7 +83,7 @@ export function GuideMainCard({
   isEditor,
 }: {
   /** The live guide, or one version of it. */
-  entry: Pick<KnowledgeEntryDetail, 'symptoms' | 'appliesTo' | 'descriptionTemplate' | 'safetyNotes' | 'steps'>;
+  entry: Pick<KnowledgeEntryDetail, 'symptoms' | 'appliesTo' | 'appliesToCount' | 'descriptionTemplate' | 'safetyNotes' | 'steps'>;
   isEditor: boolean;
 }) {
   return (
@@ -93,7 +93,7 @@ export function GuideMainCard({
         <dd className="min-w-0 text-body break-words whitespace-pre-line sm:col-span-3 text-foreground">{entry.symptoms}</dd>
         <dt className="text-caption font-medium text-muted-foreground">Applies to</dt>
         <dd className="min-w-0 text-body break-words text-foreground sm:col-span-3">
-          <AppliesTo appliesTo={entry.appliesTo} isEditor={isEditor} />
+          <AppliesTo appliesTo={entry.appliesTo} count={entry.appliesToCount} isEditor={isEditor} />
         </dd>
       </dl>
 

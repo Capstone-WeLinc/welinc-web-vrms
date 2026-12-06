@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { KnowledgeEntrySummary } from '../../../lib/api/knowledgeApi';
 import { ROW_GRID } from '../lib/rowLayout';
-import { EntryRow, FIXED_FIRST_TIME_HELP } from './EntryRow';
+import { didntComeBackHelp } from '../lib/guideHeadline';
+import { EntryRow } from './EntryRow';
 
 interface EntryResultsProps {
   entries: KnowledgeEntrySummary[];
@@ -46,7 +47,7 @@ export function EntryResults({ entries, total, loadingMore, moreError, isEditor,
         <div className={ROW_GRID}>
           <span className="lg:col-span-5">Fix</span>
           <span className="lg:col-span-3">Applies to</span>
-          <span className="lg:col-span-2" title={FIXED_FIRST_TIME_HELP}>Fixed first time</span>
+          <span className="lg:col-span-2" title={didntComeBackHelp()}>Didn’t come back</span>
         </div>
       </div>
       <ul aria-label="Guides" className="min-h-0 flex-1 lg:overflow-y-auto">

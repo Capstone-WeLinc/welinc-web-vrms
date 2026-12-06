@@ -48,6 +48,10 @@ export interface KnowledgeEntrySummary {
   appliesTo: { models: string[]; plates: string[] };
   /** Whole percent fixed first time, or null below the minimum number of uses. */
   fixedFirstTime: number | null;
+  /** The counts behind the percent, and the repeat window; older servers leave them out. */
+  fixedFirstTimeCount?: number;
+  ratedUses?: number;
+  repeatWindowDays?: number;
   usualHours: number | null;
   symptom: string;
   partNames: string[];
@@ -102,8 +106,6 @@ export interface EntryPartLine {
 export interface AppliesTo {
   /** `years` is a ready phrase such as "2016 to 2022"; older servers leave it out. */
   truckModels: { make: string; model: string; label: string; years?: string | null }[];
-  /** How many trucks of the fleet match, when the server counts them. */
-  counts?: { models: number; fleetTrucks: number };
   trucks: { vehicleId: string; plate: string; model: string; retired: boolean }[];
 }
 
@@ -145,6 +147,8 @@ export interface KnowledgeEntryDetail {
   version: number | null;
   component: { id: string; name: string; isActive: boolean } | null;
   appliesTo: AppliesTo;
+  /** Fleet trucks the guide applies to, of `fleet` in all; older servers leave it out. */
+  appliesToCount?: { trucks: number; fleet: number };
   /** Editors only: the open draft of the next version. */
   draft?: EntryDraftSummary | null;
   /** Spec 0044, AC-20: the one plain result. */

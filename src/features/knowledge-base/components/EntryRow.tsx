@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { KnowledgeEntrySummary } from '../../../lib/api/knowledgeApi';
+import { didntComeBackHelp } from '../lib/guideHeadline';
 import { firstSentence } from '../lib/libraryFilters';
 import { appliesLabel, ROW_GRID } from '../lib/rowLayout';
 
@@ -47,7 +48,7 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
           </span>
           <span className="hidden text-body text-foreground lg:col-span-3 lg:block">{appliesLabel(entry.appliesTo)}</span>
           <span className="text-caption text-muted-foreground tabular-nums lg:col-span-2 lg:text-body lg:text-foreground">
-            <FixedFirstTime value={entry.fixedFirstTime} />
+            <FixedFirstTime entry={entry} />
           </span>
         </span>
       </Link>
@@ -55,11 +56,15 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
   );
 }
 
-export const FIXED_FIRST_TIME_HELP = 'The truck didn’t come back for the same issue within the repeat window.';
-
-/** The share of uses fixed first time, or a plain note below the minimum number of uses. */
-export function FixedFirstTime({ value }: { value: number | null }) {
-  return <span title={FIXED_FIRST_TIME_HELP}>{value == null ? 'Too few uses' : `${value}%`}</span>;
+/** The share of trucks that didn't come back, with "18 of 23" when the counts are there, or a plain note below the minimum number of uses. */
+export function FixedFirstTime({ entry }: { entry: Pick<KnowledgeEntrySummary, 'fixedFirstTime' | 'fixedFirstTimeCount' | 'ratedUses' | 'repeatWindowDays'> }) {
+  const { fixedFirstTime: value, fixedFirstTimeCount: fixed, ratedUses: rated } = entry;
+  if (value == null) return <span title={didntComeBackHelp(entry.repeatWindowDays)}>Too few uses</span>;
+  return (
+    <span title={didntComeBackHelp(entry.repeatWindowDays)}>
+      {value}%{fixed != null && rated != null && <span className="ml-1.5 text-caption font-normal text-muted-foreground">{`${fixed} of ${rated}`}</span>}
+    </span>
+  );
 }
 
 const UNESCAPE: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
