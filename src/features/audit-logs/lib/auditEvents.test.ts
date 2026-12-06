@@ -232,7 +232,7 @@ describe('costDetailLines', () => {
           { field: 'isLumpSum', before: 'false', after: 'true' },
         ],
       } as never),
-    ).toEqual(['Parts ₱3,000 → ₱3,500', 'Labor ₱1,000 → ₱1,700', 'Lump sum']);
+    ).toEqual(['Parts ₱3,000.00 → ₱3,500.00', 'Labor ₱1,000.00 → ₱1,700.00', 'Lump sum']);
   });
 
   it('gives nothing when no cost part changed', () => {

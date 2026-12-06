@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { KpiCard } from '../../../components/shared/KpiCard';
-import { formatPeso } from '../../../lib/utils/format';
+import { formatPeso, formatPesoCompact } from '../../../lib/utils/format';
 import { spendFor, type SpendTicket, type SpendTimeframe } from '../lib/attention';
 
 const TIMEFRAMES: { value: SpendTimeframe; label: string }[] = [
@@ -44,7 +44,7 @@ export function SpendSection({ tickets, now }: SpendSectionProps) {
         </div>
         {TIMEFRAMES.map((option) => (
           <TabsContent key={option.value} value={option.value} className="grid gap-4 sm:grid-cols-2">
-            <KpiCard caption="Total repair cost" value={formatPeso(spend.total)} />
+            <KpiCard caption="Total repair cost" value={formatPesoCompact(spend.total)} />
             <KpiCard caption="Average cost" value={formatPeso(spend.average)} />
           </TabsContent>
         ))}

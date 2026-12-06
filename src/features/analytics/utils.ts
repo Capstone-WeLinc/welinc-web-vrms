@@ -1,3 +1,4 @@
+import { formatPeso } from '../../lib/utils/format';
 import type { CSSProperties } from 'react';
 import type { AiStats } from '../../lib/api/analyticsApi';
 
@@ -32,7 +33,7 @@ export function tint(color: string, percent: number) {
 }
 
 /** A peso amount; null (costs hidden for this role) reads as a dash, never ₱0. */
-export function fmt(n: number | null) { return n === null ? '—' : `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 0 })}`; }
+export function fmt(n: number | null) { return n === null ? '—' : formatPeso(n); }
 
 export function fmtThousands(v: unknown, digits = 0) { return `₱${(Number(v) / 1000).toFixed(digits)}k`; }
 

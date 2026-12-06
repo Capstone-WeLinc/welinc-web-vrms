@@ -1,3 +1,4 @@
+import { dayKey, formatShortDate } from '../../lib/utils/format';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cleanIssueLabel } from './utils';
@@ -37,7 +38,7 @@ function amount(n: number | null) {
 }
 
 function peso(n: number | null) {
-  return `PHP ${Math.round(amount(n)).toLocaleString()}`;
+  return `PHP ${amount(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function csvCell(value: string | number) {
@@ -46,7 +47,7 @@ function csvCell(value: string | number) {
 
 // Always exports every month, whatever rows are selected in the table
 export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garageCosts, issueFreq, aiStats, aiOn, costsHidden }: MasterReportData) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKey(new Date());
   const lines: string[] = [];
   const row = (...cells: (string | number)[]) => lines.push(cells.map(csvCell).join(','));
 
@@ -120,7 +121,7 @@ export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garag
 
 export function downloadMasterPdf({ summary, trends, reportRows, vehicles, garageCosts, issueFreq, costsHidden }: MasterReportData) {
   const doc = new jsPDF() as DocWithAutoTable;
-  const today = new Date().toLocaleDateString('en-US');
+  const today = formatShortDate(new Date());
 
   const checkNewPage = (neededSpace: number, currentY: number) => {
     if (currentY + neededSpace > 270) {
@@ -241,5 +242,5 @@ export function downloadMasterPdf({ summary, trends, reportRows, vehicles, garag
     styles: { fontSize: 7.5, cellPadding: 2.5 },
   });
 
-  doc.save(`WeLinc_VRMS_Enterprise_Master_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`WeLinc_VRMS_Enterprise_Master_Report_${dayKey(new Date())}.pdf`);
 }

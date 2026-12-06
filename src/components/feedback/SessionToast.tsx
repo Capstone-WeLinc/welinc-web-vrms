@@ -1,3 +1,4 @@
+import { formatClockTime } from '../../lib/utils/format';
 import { useEffect, useRef, useState } from 'react';
 import { Toast } from '@/components/ui/toast';
 import { dismissSessionToast, showSessionToast } from '@/context/toast';
@@ -45,7 +46,7 @@ export function SessionToastBody({ warning }: { warning: Warning }) {
   );
 
   if (warning.cannotExtend) {
-    const endsAt = new Date(warning.cutoff).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const endsAt = formatClockTime(new Date(warning.cutoff));
     return (
       <Toast
         kind="warning"

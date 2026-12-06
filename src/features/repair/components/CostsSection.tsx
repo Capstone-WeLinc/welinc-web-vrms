@@ -12,7 +12,7 @@ import { FormAlert } from '../../../components/shared/FormAlert';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { updateRepairCosts, type UpdateCostsPayload } from '../../../lib/api/repairApi';
-import { formatPesoExact } from '../../../lib/utils/format';
+import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, STALE_TICKET_MESSAGE } from '../lib/nextAction';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
@@ -86,14 +86,14 @@ function LiveTotal({ control }: { control: Control<CostValues> }) {
   return (
     <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-body" aria-live="polite">
       <span className="font-medium text-foreground">Total</span>
-      <span className="text-group font-semibold text-foreground tabular-nums">{formatPesoExact(partsTotal + toNumber(laborCost))}</span>
+      <span className="text-group font-semibold text-foreground font-mono">{formatPeso(partsTotal + toNumber(laborCost))}</span>
     </p>
   );
 }
 
 function PartSubtotal({ control, index }: { control: Control<CostValues>; index: number }) {
   const [unitCost, quantity] = useWatch({ control, name: [`parts.${index}.unitCost`, `parts.${index}.quantity`] });
-  return <span className="tabular-nums">{formatPesoExact(toNumber(unitCost) * Math.floor(toNumber(quantity)))}</span>;
+  return <span className="font-mono">{formatPeso(toNumber(unitCost) * Math.floor(toNumber(quantity)))}</span>;
 }
 
 interface CostFormProps {
@@ -274,7 +274,7 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
 
 function CostSummary({ ticket }: { ticket: RepairTicket }) {
   if (!hasCosts(ticket)) return <p className="text-body text-muted-foreground">No costs recorded yet.</p>;
-  const money = (value: number | null | undefined) => (value == null ? '—' : formatPesoExact(value));
+  const money = (value: number | null | undefined) => (value == null ? '—' : formatPeso(value));
   const parts = ticket.isLumpSum === false ? (ticket.repairParts ?? []) : [];
 
   return (
@@ -309,9 +309,9 @@ function CostSummary({ ticket }: { ticket: RepairTicket }) {
             {parts.map((part) => (
               <tr key={part.id}>
                 <td className="py-2 pr-2 break-words">{part.description}</td>
-                <td className="hidden px-2 py-2 text-right tabular-nums sm:table-cell">{formatPesoExact(part.unitCost)}</td>
+                <td className="hidden px-2 py-2 text-right font-mono text-small sm:table-cell">{formatPeso(part.unitCost)}</td>
                 <td className="px-2 py-2 text-right tabular-nums">{part.quantity}</td>
-                <td className="py-2 pl-2 text-right tabular-nums">{formatPesoExact(part.subtotal)}</td>
+                <td className="py-2 pl-2 text-right font-mono text-small">{formatPeso(part.subtotal)}</td>
               </tr>
             ))}
           </tbody>

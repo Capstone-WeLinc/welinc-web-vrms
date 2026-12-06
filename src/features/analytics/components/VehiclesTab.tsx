@@ -1,3 +1,4 @@
+import { formatShortDate } from '../../../lib/utils/format';
 import { PlateText } from '../../../components/shared/PlateText';
 import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -60,9 +61,9 @@ export function VehiclesTab({ vehicles, issueFreq, sections, retry, costsHidden 
                             </div>
                           </div>
                         </td>
-                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--text)' }}>{fmt(v.total_parts_cost)}</td>}
-                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}>{fmt(v.avg_repair_cost)}</td>}
-                        <td className="text-small" style={{ padding: '10px 12px', color: 'var(--muted-foreground)',  }}>{v.latest_repair_date ? new Date(v.latest_repair_date).toLocaleDateString('en-PH') : '—'}</td>
+                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--text)' }}><span className="font-mono">{fmt(v.total_parts_cost)}</span></td>}
+                        {!costsHidden && <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(v.avg_repair_cost)}</span></td>}
+                        <td className="text-small" style={{ padding: '10px 12px', color: 'var(--muted-foreground)' }}>{v.latest_repair_date ? formatShortDate(v.latest_repair_date) : '—'}</td>
                         <td style={{ padding: '10px 12px' }}>
                           <span className="text-caption" style={{ background: risk.bg, color: risk.color, padding: '3px 9px', borderRadius: 6, fontWeight: 600 }}>
                             {risk.label}

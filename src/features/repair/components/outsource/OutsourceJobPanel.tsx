@@ -5,7 +5,7 @@ import { DetailItem, DetailSection } from '../../../../components/shared/DetailS
 import { useToast } from '../../../../context/toast';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { retryJobOrder } from '../../../../lib/api/outsourceApi';
-import { formatDateTime, formatPesoExact } from '../../../../lib/utils/format';
+import { formatDateTime, formatPeso } from '../../../../lib/utils/format';
 import type { OutsourceJob } from '../../../../types';
 import { useTicketFiles } from '../../hooks/ticketFiles';
 import { APPROVAL_RULE_TEXT, lateText, overAuthorizedText, shopDaysText } from '../../lib/outsource';
@@ -131,7 +131,7 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClos
           {late && <span className="block text-caption font-medium text-destructive">{late}</span>}
         </DetailItem>
         {job.moneyVisible && (
-          <DetailItem label="Authorized up to">{job.authorizedAmount != null ? formatPesoExact(job.authorizedAmount) : 'No amount set'}</DetailItem>
+          <DetailItem label="Authorized up to">{job.authorizedAmount != null ? formatPeso(job.authorizedAmount) : 'No amount set'}</DetailItem>
         )}
         {submitted && job.returnedAt && (
           <DetailItem label="Returned">
@@ -141,7 +141,7 @@ export function OutsourceJobPanel({ ticketId, job, now, onJobOrderStored, onClos
         )}
         {submitted && job.moneyVisible && job.finalCost != null && (
           <DetailItem label="Final cost">
-            <span className="block">{formatPesoExact(job.finalCost)}</span>
+            <span className="block">{formatPeso(job.finalCost)}</span>
             {overAuthorizedText(job.finalCost, job.authorizedAmount) && (
               <span className="block text-caption text-muted-foreground">{overAuthorizedText(job.finalCost, job.authorizedAmount)}</span>
             )}

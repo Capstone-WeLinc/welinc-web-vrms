@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CloseShopJobBody, OutsourceContext, SendToShopBody } from '../../../lib/api/outsourceApi';
-import { formatPesoExact } from '../../../lib/utils/format';
+import { formatPeso } from '../../../lib/utils/format';
 import type { ApprovalRule, OutsourceApprovalPolicy, RepairTicket } from '../../../types';
 import { localToIso } from './dueDateEdit';
 
@@ -119,8 +119,8 @@ export function approvalRuleFor(finalCost: number, authorizedAmount: number | nu
 /** 0003 AC-34: why a close needs approval, in the dialog's words; null when it closes straight away. */
 export function approvalPreviewText(rule: ApprovalRule | null, policy: OutsourceApprovalPolicy, authorizedAmount: number | null): string | null {
   if (!rule) return null;
-  const threshold = `${formatPesoExact(policy.threshold)} or more`;
-  const over = authorizedAmount != null ? `more than ${policy.overAuthorizedPercent}% over the authorized ${formatPesoExact(authorizedAmount)}` : '';
+  const threshold = `${formatPeso(policy.threshold)} or more`;
+  const over = authorizedAmount != null ? `more than ${policy.overAuthorizedPercent}% over the authorized ${formatPeso(authorizedAmount)}` : '';
   if (rule === 'THRESHOLD') return `Needs approval: ${threshold}.`;
   if (rule === 'OVER_AUTHORIZED') return `Needs approval: ${over}.`;
   return `Needs approval: ${threshold}, and ${over}.`;
@@ -187,8 +187,8 @@ export function overAuthorizedText(finalCost: number | null, authorizedAmount: n
   const pct = Math.round((Math.abs(diff) / authorizedAmount) * 100);
   if (diff === 0) return 'Exactly the authorized amount';
   return diff > 0
-    ? `${formatPesoExact(diff)} over the authorized amount (${pct}%)`
-    : `${formatPesoExact(-diff)} under the authorized amount`;
+    ? `${formatPeso(diff)} over the authorized amount (${pct}%)`
+    : `${formatPeso(-diff)} under the authorized amount`;
 }
 
 export const APPROVAL_RULE_TEXT: Record<ApprovalRule, string> = {

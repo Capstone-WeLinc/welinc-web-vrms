@@ -1,3 +1,4 @@
+import { formatShortDate } from '../../../lib/utils/format';
 import { z } from 'zod';
 import type { DeletionRequest } from '../../../lib/api/authApi';
 
@@ -12,17 +13,9 @@ export const deleteAccountSchema = z.object({
 
 export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
-const MANILA_DAY = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Manila',
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-/** `November 12, 2026`, in Asia/Manila whatever the device's zone; a dash for a bad date. */
+/** `2026-11-12`, in Asia/Manila whatever the device's zone; a dash for a bad date. */
 export function formatManilaDay(value: string | Date): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? MANILA_DAY.format(date) : '—';
+  return formatShortDate(value);
 }
 
 /** What the card shows: ask, a pending request with Cancel, or a rejection with its note. */

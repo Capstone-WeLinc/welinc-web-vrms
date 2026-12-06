@@ -1,5 +1,6 @@
 import type { RepairTicket } from '../../types';
 import { OPEN_STATUSES } from '../repairStatus';
+import { formatDateTime, formatShortDate } from './format';
 
 // Spec 0002 due rules, shared by the dashboard and the repair list (spec 0004). Every helper
 // takes `now` (the time of the last successful fetch) and never reads the clock, so a row
@@ -74,17 +75,14 @@ export function dueLabel(ticket: DueTicket, now: number): DueLabel {
   return { text: dueSoonText(ticket, now), overdue: false, dueSoon: false };
 }
 
-/** "Nov 4", with the year only when it differs from the year of `now`, in the browser's timezone. */
-export function dueDate(value: string, now: number) {
-  const due = new Date(value);
-  const sameYear = due.getFullYear() === new Date(now).getFullYear();
-  return due.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+/** `2026-11-04`, in Asia/Manila. */
+export function dueDate(value: string) {
+  return formatShortDate(value);
 }
 
-/** "Nov 4, 3:00 PM": the Status card shows the time too, since a date can be hours away (spec 0030). */
-export function dueDateTime(value: string, now: number) {
-  const time = new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return `${dueDate(value, now)}, ${time}`;
+/** `2026-11-04 15:00`: the Status card shows the time too, since a date can be hours away (spec 0030). */
+export function dueDateTime(value: string) {
+  return formatDateTime(value);
 }
 
 /**
@@ -96,7 +94,7 @@ export type DueValue = { date: string; note: string | null; overdue: boolean; du
 export function dueValue(ticket: DueTicket, now: number): DueValue | null {
   const due = toTime(ticket.dueAt);
   if (due === null || !ticket.dueAt) return null;
-  const date = dueDateTime(ticket.dueAt, now);
+  const date = dueDateTime(ticket.dueAt);
   if (!isOpen(ticket) || waitsOnApproval(ticket)) return { date, note: null, overdue: false, dueSoon: false };
   if (isOverdue(ticket, now)) return { date, note: `${spanText(now - due)} overdue`, overdue: true, dueSoon: false };
   return { date, note: `in ${spanText(due - now)}`, overdue: false, dueSoon: isDueSoon(ticket, now) };

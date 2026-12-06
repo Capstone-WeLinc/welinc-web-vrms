@@ -32,7 +32,7 @@ import { NewRepairAction } from '../../../components/layout/NewRepairAction';
 const VERIFY_LIMIT = 8;
 
 function todayLabel(time: number) {
-  return new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return new Date(time).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** The secondary numbers as one quiet line: said once, here, never as tiles. */

@@ -139,9 +139,9 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
                           </div>
                         </td>
                         {!costsHidden && <>
-                        <td style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}>{fmt(row.total_spend)}</td>
-                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(avg)}</td>
-                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(row.cumulative_spend)}</td>
+                        <td style={{ padding: '10px 14px', color: 'var(--text)', fontWeight: 600 }}><span className="font-mono">{fmt(row.total_spend)}</span></td>
+                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(avg)}</span></td>
+                        <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(row.cumulative_spend)}</span></td>
                         <td style={{ padding: '10px 14px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <div style={{ height: 6, width: 60, background: 'var(--border)', borderRadius: 4 }}>
@@ -161,8 +161,8 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
                     <td className="text-small" style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--text)',  }}>TOTAL</td>
                     <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--text)' }}>{totalRepairsAll}</td>
                     {!costsHidden && <>
-                    <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--foreground)' }}>{fmt(totalSpendAll)}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}>{fmt(totalSpendAll / Math.max(1, totalRepairsAll))}</td>
+                    <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--foreground)' }}><span className="font-mono">{fmt(totalSpendAll)}</span></td>
+                    <td style={{ padding: '10px 14px', color: 'var(--muted-foreground)' }}><span className="font-mono">{fmt(totalSpendAll / Math.max(1, totalRepairsAll))}</span></td>
                     <td colSpan={2} />
                     </>}
                   </tr>

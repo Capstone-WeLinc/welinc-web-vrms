@@ -40,11 +40,11 @@ describe('deleteAccountSchema', () => {
 
 describe('formatManilaDay', () => {
   it('shows the Manila day even when UTC is still the day before', () => {
-    expect(formatManilaDay('2026-11-12T20:00:00.000Z')).toBe('November 13, 2026');
+    expect(formatManilaDay('2026-11-12T20:00:00.000Z')).toBe('2026-11-13');
   });
 
   it('accepts a Date', () => {
-    expect(formatManilaDay(new Date('2026-11-12T01:00:00.000Z'))).toBe('November 12, 2026');
+    expect(formatManilaDay(new Date('2026-11-12T01:00:00.000Z'))).toBe('2026-11-12');
   });
 
   it('shows a dash for a bad date', () => {

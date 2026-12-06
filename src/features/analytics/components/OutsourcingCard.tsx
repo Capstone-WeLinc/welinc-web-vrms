@@ -30,8 +30,8 @@ export function OutsourcingCard({ months, state, onRetry }: { months: Outsourcin
                   <th scope="row" className="py-2 pr-4 text-left font-medium text-foreground">{m.label}</th>
                   <td className="py-2 pr-4 text-right">{m.inHouse.tickets}</td>
                   <td className="py-2 pr-4 text-right">{m.outsourced.tickets}</td>
-                  {showsSpend && <td className="py-2 pr-4 text-right">{formatPeso(m.inHouse.spend ?? 0)}</td>}
-                  {showsSpend && <td className="py-2 text-right">{formatPeso(m.outsourced.spend ?? 0)}</td>}
+                  {showsSpend && <td className="py-2 pr-4 text-right font-mono">{formatPeso(m.inHouse.spend ?? 0)}</td>}
+                  {showsSpend && <td className="py-2 text-right font-mono">{formatPeso(m.outsourced.spend ?? 0)}</td>}
                 </tr>
               ))}
             </tbody>

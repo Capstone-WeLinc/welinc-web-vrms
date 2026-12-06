@@ -2,7 +2,7 @@ import { Monitor, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BadgePill } from '../../../components/shared/BadgePill';
-import { formatRelativeTime } from '../../../lib/utils/format';
+import { formatDateTime, formatRelativeTime } from '../../../lib/utils/format';
 import type { SessionView } from '../../../lib/api/sessionsApi';
 
 interface SessionRowsProps {
@@ -37,7 +37,7 @@ export function SessionRows({ sessions, onEnd, endingSid }: SessionRowsProps) {
               </p>
               <p className="truncate text-caption text-muted-foreground">
                 {systemsText(session)}, active{' '}
-                <time dateTime={session.lastActiveAt} title={new Date(session.lastActiveAt).toLocaleString()}>
+                <time dateTime={session.lastActiveAt} title={formatDateTime(session.lastActiveAt)}>
                   {formatRelativeTime(session.lastActiveAt)}
                 </time>
               </p>
