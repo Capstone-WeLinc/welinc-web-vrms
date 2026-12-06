@@ -19,10 +19,19 @@ export interface OutsourcingMonth {
   inHouse: { tickets: number; spend: Money };
   outsourced: { tickets: number; spend: Money };
 }
-export interface AiStats {
-  total_interactions: number;
-  models_used: Record<string, number>;
-  satisfaction: { avg_rating: number; helpful_count: number; total_feedback: number; satisfaction_rate: number; };
+/** Spec 0042, AC-26: what happened to the suggestions shown, by default over the last 90 days. */
+export interface AiOutcomes {
+  from: string;
+  to: string;
+  /** `usedRate` is a whole percent, null while nothing has been shown. */
+  headline: { usedRate: number | null; shown: number; used: number };
+  details: {
+    repeatAfterUseRate: number | null;
+    /** `coversPeriod` is false when the call log is kept for fewer days than the period. */
+    calls: { total: number; failures: number; averageMs: number; byFeature: Record<string, number>; from: string; coversPeriod: boolean };
+    flagsByReason: Record<string, number>;
+    topFixes: { entryId: string; name: string; shown: number; used: number }[];
+  };
 }
 
 async function getList<T>(path: string): Promise<T[]> {
@@ -48,7 +57,6 @@ export async function getOutsourcing(): Promise<OutsourcingMonth[]> {
   return response.data.months;
 }
 
-export async function getAiStats(): Promise<AiStats> {
-  const response = await api.get<AiStats>('/vrms/ai/stats');
-  return response.data;
+export async function getAiOutcomes(): Promise<AiOutcomes> {
+  return (await api.get<AiOutcomes>('/vrms/ai/outcomes')).data;
 }

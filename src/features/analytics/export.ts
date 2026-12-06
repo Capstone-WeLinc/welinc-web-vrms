@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cleanIssueLabel } from './utils';
 import type {
-  AiStats, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, VehicleKpi,
+  AiOutcomes, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, VehicleKpi,
 } from '../../lib/api/analyticsApi';
 
 export interface MasterReportData {
@@ -13,7 +13,7 @@ export interface MasterReportData {
   vehicles: VehicleKpi[];
   garageCosts: GarageCost[];
   issueFreq: IssueFreq[];
-  aiStats: AiStats | null;
+  aiOutcomes: AiOutcomes | null;
   /** Spec 0012, AC-13: the AI section is left out while AI is off. */
   aiOn: boolean;
   /** Spec 0013, AC-6: without ticket.costs.view every money column is left out. */
@@ -46,7 +46,7 @@ function csvCell(value: string | number) {
 }
 
 // Always exports every month, whatever rows are selected in the table
-export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garageCosts, issueFreq, aiStats, aiOn, costsHidden }: MasterReportData) {
+export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garageCosts, issueFreq, aiOutcomes, aiOn, costsHidden }: MasterReportData) {
   const today = dayKey(new Date());
   const lines: string[] = [];
   const row = (...cells: (string | number)[]) => lines.push(cells.map(csvCell).join(','));
@@ -103,12 +103,11 @@ export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garag
   issueFreq.forEach(f => row(cleanIssueLabel(f.description), f.occurrence_count));
   lines.push('');
 
-  if (aiOn && aiStats) {
-    lines.push('--- 6. AI DIAGNOSES AND RATINGS ---');
-    lines.push(`Total AI Diagnoses,${aiStats.total_interactions}`);
-    lines.push(`Ratings Received,${aiStats.satisfaction.total_feedback}`);
-    lines.push(`Satisfaction Rate (%),${aiStats.satisfaction.satisfaction_rate}%`);
-    lines.push(`Average Rating,${aiStats.satisfaction.avg_rating} / 5.0`);
+  if (aiOn && aiOutcomes) {
+    lines.push('--- 6. AI SUGGESTIONS, LAST 90 DAYS ---');
+    lines.push(`Suggestions Shown,${aiOutcomes.headline.shown}`);
+    lines.push(`Suggestions Used,${aiOutcomes.headline.used}`);
+    lines.push(`Used Rate (%),${aiOutcomes.headline.usedRate ?? ''}`);
   }
 
   // BOM so Excel opens the file as UTF-8
