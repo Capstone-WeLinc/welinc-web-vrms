@@ -3,18 +3,10 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '../../../context/toast';
-import { flagSuggestion, unflagSuggestion, type AiFlagReason, type AiSuggestion } from '../../../lib/api/aiApi';
+import { AI_FLAG_REASONS, flagSuggestion, unflagSuggestion, type AiFlagReason, type AiSuggestion } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { formatHours, formatPeso } from '../../../lib/utils/format';
 import { useShownSuggestion } from '../hooks/useAiSuggestions';
-
-const REASONS: { value: AiFlagReason; label: string }[] = [
-  { value: 'WRONG_PROBLEM', label: 'Wrong problem' },
-  { value: 'WRONG_PARTS', label: 'Wrong parts' },
-  { value: 'TOO_VAGUE', label: 'Too vague' },
-  { value: 'UNSAFE', label: 'Unsafe' },
-  { value: 'OTHER', label: 'Other' },
-];
 
 /** Flag the AI part, inside the panel it sits in: a reason, and a note that Other needs (spec 0042, AC-27). */
 function AiFlag({ suggestion, onChanged }: { suggestion: AiSuggestion; onChanged: () => void }) {
@@ -61,7 +53,7 @@ function AiFlag({ suggestion, onChanged }: { suggestion: AiSuggestion; onChanged
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-caption font-medium text-muted-foreground">What is wrong?</legend>
       <div className="flex flex-wrap gap-x-4">
-        {REASONS.map((r) => (
+        {AI_FLAG_REASONS.map((r) => (
           <label key={r.value} className="flex min-h-11 items-center gap-2 text-body md:min-h-9">
             <input type="radio" name={`${id}-reason`} className="size-4 accent-primary" checked={reason === r.value} onChange={() => setReason(r.value)} />
             {r.label}

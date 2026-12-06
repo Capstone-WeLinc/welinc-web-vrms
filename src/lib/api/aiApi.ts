@@ -1,8 +1,17 @@
+import { isAxiosError } from 'axios';
 import api from './axios';
 
 // ── Per issue suggestions (spec 0042, AC-10 to AC-11, AC-27) ──────────────
 
 export type AiFlagReason = 'WRONG_PROBLEM' | 'WRONG_PARTS' | 'TOO_VAGUE' | 'UNSAFE' | 'OTHER';
+
+export const AI_FLAG_REASONS: { value: AiFlagReason; label: string }[] = [
+  { value: 'WRONG_PROBLEM', label: 'Wrong problem' },
+  { value: 'WRONG_PARTS', label: 'Wrong parts' },
+  { value: 'TOO_VAGUE', label: 'Too vague' },
+  { value: 'UNSAFE', label: 'Unsafe' },
+  { value: 'OTHER', label: 'Other' },
+];
 
 export interface AiSuggestion {
   id: string;
@@ -44,4 +53,41 @@ export async function flagSuggestion(id: string, reason: AiFlagReason, note?: st
 
 export async function unflagSuggestion(id: string) {
   await api.delete(`/vrms/ai/suggestions/${id}/flag`);
+}
+
+// ── To review: flags and drafts (spec 0042, AC-20, AC-27) ─────────────────
+
+/** The payload of an `AI_FLAGS` review row. Costs are never sent here. */
+export interface AiFlagPayload {
+  suggestionId: string;
+  ticketId: string;
+  repairNumber: string;
+  issueText: string;
+  kind: AiSuggestion['kind'];
+  notes: string[] | null;
+  guess: AiSuggestion['guess'];
+  flags: { reason: AiFlagReason; note: string | null; userName: string; createdAt: string }[];
+}
+
+/** The payload of an `AI_DRAFTS` review row. */
+export interface AiDraftPayload {
+  entryId: string;
+  usedIssueIds: string[];
+  totalWithNotes: number;
+}
+
+/** KEEP shows the AI part again; HIDE keeps it hidden. Both resolve the open flags. */
+export async function reviewSuggestionFlags(id: string, decision: 'KEEP' | 'HIDE') {
+  await api.post(`/vrms/ai/suggestions/${id}/review`, { decision });
+}
+
+/** Draft with AI: a never published guide from the issues' checked fix notes. */
+export async function draftGuide(issueIds: string[]) {
+  return (await api.post<AiDraftPayload>('/vrms/ai/drafts', { issueIds }, { quiet: true })).data;
+}
+
+/** The guide of the 409 DRAFT_EXISTS body, or null for any other error. */
+export function getExistingDraft(err: unknown): string | null {
+  if (!isAxiosError<{ code?: string; entryId?: string }>(err) || err.response?.data?.code !== 'DRAFT_EXISTS') return null;
+  return err.response.data.entryId ?? null;
 }

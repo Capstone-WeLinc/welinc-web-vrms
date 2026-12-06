@@ -15,10 +15,13 @@ interface SuggestionGroupCardProps {
   busy: boolean;
   onCreate: () => void;
   onDismiss: () => void;
+  /** Absent while the AI module is off (spec 0042, AC-20). */
+  onDraft?: () => void;
+  drafting?: boolean;
 }
 
 /** One recurring problem: how many, the newest three with "What fixed it", and the actions (AC-32). */
-export function SuggestionGroupCard({ group, busy, onCreate, onDismiss }: SuggestionGroupCardProps) {
+export function SuggestionGroupCard({ group, busy, onCreate, onDismiss, onDraft, drafting }: SuggestionGroupCardProps) {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? group.issues : group.issues.slice(0, PREVIEW);
   const listId = `group-${group.issueIds[0]}`;
@@ -68,6 +71,11 @@ export function SuggestionGroupCard({ group, busy, onCreate, onDismiss }: Sugges
         <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={busy} onClick={onDismiss}>
           Dismiss
         </Button>
+        {onDraft && (
+          <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" loading={drafting} disabled={busy} onClick={onDraft}>
+            Draft with AI
+          </Button>
+        )}
         <Button type="button" size="touch" className="md:h-10 md:text-body" disabled={busy} onClick={onCreate}>
           Create entry
         </Button>

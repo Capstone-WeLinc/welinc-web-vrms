@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { confirm } from '../../../components/shared/confirm/confirm';
+import { refreshNavCounts } from '../../../lib/navCounts';
 import { useToast } from '../../../context/toast';
+import { draftGuide, getExistingDraft, reviewSuggestionFlags, type AiFlagPayload } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import {
   decideTicketChange,
@@ -14,9 +16,10 @@ import {
   type SuggestionGroup,
   type TicketChangeGroup,
 } from '../../../lib/api/knowledgeApi';
-import { useCan } from '../../../lib/permissions/usePermissions';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import { FROM_SUGGESTIONS, groupOrigin, suggestionOrigin } from '../lib/editorOrigin';
 import { useEntry } from '../hooks/useKnowledgeData';
+import { AiDraftRow, AiFlagRow } from './AiReviewRows';
 import { MarkReviewedButton } from './MarkReviewedButton';
 import { MechanicSuggestionRow } from './MechanicSuggestionRow';
 import { SuggestionGroupCard } from './SuggestionGroupCard';
@@ -27,6 +30,8 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
   const { showToast } = useToast();
   const canPublish = useCan('knowledge.publish');
   const [busy, setBusy] = useState(false);
+  const aiOn = useModuleOn('ai');
+  const [drafting, setDrafting] = useState(false);
   const entry = useEntry(row.type === 'NEEDS_REVIEW' ? row.entryId : null);
 
   const run = async (work: () => Promise<unknown>, done: string, fail: string) => {
@@ -43,6 +48,39 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
     }
   };
   const openEditor = (origin: ReturnType<typeof groupOrigin>) => navigate(`/knowledge-base/new?from=${FROM_SUGGESTIONS}`, { state: { origin } });
+
+  /** Spec 0042, AC-20: one AI call, then the draft opens in the editor. */
+  const draft = async (issueIds: string[]) => {
+    setDrafting(true);
+    try {
+      const made = await draftGuide(issueIds);
+      refreshNavCounts();
+      navigate(`/knowledge-base/${made.entryId}/edit`);
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'AI is unavailable right now. Try again in a moment.'), 'error');
+      const existing = getExistingDraft(err);
+      if (existing) navigate(`/knowledge-base/${existing}/edit`);
+      else setDrafting(false);
+    }
+  };
+
+  if (row.type === 'AI_FLAGS') {
+    return (
+      <AiFlagRow
+        row={row}
+        busy={busy}
+        onReview={(decision) =>
+          void run(
+            () => reviewSuggestionFlags((row.payload as AiFlagPayload).suggestionId, decision),
+            decision === 'KEEP' ? 'The AI part shows again' : 'The AI part stays hidden',
+            'Couldn’t save that decision.',
+          )
+        }
+      />
+    );
+  }
+
+  if (row.type === 'AI_DRAFTS') return <AiDraftRow row={row} />;
 
   if (row.type === 'NEEDS_REVIEW' && row.entryId) {
     const reasons = (row.payload as { reasons: { text: string }[] }).reasons;
@@ -125,7 +163,9 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
     return (
       <SuggestionGroupCard
         group={group}
-        busy={busy}
+        busy={busy || drafting}
+        drafting={drafting}
+        onDraft={aiOn ? () => void draft(group.issueIds) : undefined}
         onCreate={() => openEditor(groupOrigin(group))}
         onDismiss={() =>
           void (async () => {
