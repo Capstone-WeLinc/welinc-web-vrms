@@ -178,9 +178,9 @@ export interface KnowledgeEntryDetail {
   /** Editors only: what Mark reviewed leaves alone. */
   alsoWaiting?: { suggestedChanges: number; feedbackRows: number; unsafeFlags: number } | null;
   stats: EntryStats;
-  repeatVehicles: { plate: string; count: number; lastAt: string }[];
+  repeatVehicles: { plate: string; count: number; lastAt: string; make?: string | null; model?: string | null; lastGarage?: string | null }[];
   /** Editors only. */
-  recentTickets?: { id: string; repairNumber: string; status: RepairStatus; plate: string; createdAt: string }[];
+  recentTickets?: { id: string; repairNumber: string; status: RepairStatus; plate: string; createdAt: string; make?: string | null; model?: string | null; garage?: string | null }[];
   createdByEmail: string;
   updatedByEmail: string;
   createdAt: string;

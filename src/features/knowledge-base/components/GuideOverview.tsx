@@ -155,10 +155,14 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
         <ul className="flex flex-col divide-y divide-divider">
           {entry.repeatVehicles.map((v) => (
             <li key={v.plate} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-              <span className={PLATE}>{v.plate}</span>
-              <span className="text-caption text-muted-foreground tabular-nums">
-                {v.count} times, last on {formatReadableDate(v.lastAt)}
+              <span className="min-w-0">
+                <span className={PLATE}>{v.plate}</span> <span className="text-caption text-muted-foreground">{[v.make, v.model].filter(Boolean).join(' ')}</span>
+                <span className="block text-caption text-muted-foreground tabular-nums">
+                  Last on {formatReadableDate(v.lastAt)}
+                  {v.lastGarage && ` at ${v.lastGarage}`}
+                </span>
               </span>
+              <span className="shrink-0 text-body font-semibold text-foreground tabular-nums">{v.count === 1 ? '1 time' : `${v.count} times`}</span>
             </li>
           ))}
         </ul>
@@ -169,7 +173,10 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
   if (recent.length > 0) {
     sections.push(
       <Card key="recent" aria-label="Recent tickets" className="gap-2 p-5">
-        <SideHeading>Recent tickets</SideHeading>
+        <div className="flex items-baseline justify-between gap-3">
+          <SideHeading>Recent tickets</SideHeading>
+          {entry.headline && entry.headline.uses > recent.length && <span className="text-caption text-muted-foreground tabular-nums">{entry.headline.uses} in total</span>}
+        </div>
         <ul className="flex flex-col divide-y divide-divider">
           {recent.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
@@ -181,7 +188,8 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
                   {t.repairNumber}
                 </Link>
                 <span className="text-caption text-muted-foreground tabular-nums">
-                  <span className={PLATE}>{t.plate}</span> {formatReadableDate(t.createdAt)}
+                  <span className={PLATE}>{t.plate}</span> {[t.make, t.model].filter(Boolean).join(' ')}
+                  {t.garage && ` · ${t.garage}`} {formatReadableDate(t.createdAt)}
                 </span>
               </div>
               <StatusBadge status={t.status} />
