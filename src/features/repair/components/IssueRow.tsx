@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Flag, Link2, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, Flag, Link2, Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -258,6 +258,8 @@ export interface IssueRowProps {
   /** Spec 0042: this issue's AI part; absent while AI can't be read. */
   ai?: IssueSuggestion;
   onAiChanged: () => void;
+  /** Spec 0042, AC-12: absent without ai.use or on a finished ticket; `blocked` says why it can't run. */
+  suggestAgain?: { run: () => void; blocked: string | null; busy: boolean };
   /** A relinked checklist brings its own ticks. */
   onRelinked: () => void;
   onChanged: (ticket: RepairTicket) => void;
@@ -272,7 +274,7 @@ export interface IssueRowProps {
 /** Spec 0024, AC-1 to AC-10: one foldable issue. Closed it reads; open it holds the work. */
 export function IssueRow(props: IssueRowProps) {
   const { ticket, issue, index, steps, state, canLink, knowledgeOn, canTick, entries } = props;
-  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged } = props;
+  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged, suggestAgain } = props;
   const { showToast } = useToast();
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -385,7 +387,7 @@ export function IssueRow(props: IssueRowProps) {
   // AC-7: Change known fix only when the issue may be relinked; Open known fix while the module is on
   const canChange = canLink && entry != null;
   const canFlagIt = !!entry && canFlag;
-  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn) || canFlagIt);
+  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn) || canFlagIt || suggestAgain);
   const resolution = hasSavedResolution(issue);
 
   // AC-7: the row menu on the header line, beside the fold button and never inside it; with no menu its
@@ -413,13 +415,23 @@ export function IssueRow(props: IssueRowProps) {
           </Link>
         </DropdownMenuItem>
       )}
+      {suggestAgain && (
+        <DropdownMenuItem disabled={!!suggestAgain.blocked || suggestAgain.busy} onSelect={suggestAgain.run}>
+          <Sparkles aria-hidden="true" />
+          {/* A disabled item takes no hover, so the reason is written under it */}
+          <span className="flex flex-col">
+            Suggest again
+            {suggestAgain.blocked && <span className="text-caption">{suggestAgain.blocked}</span>}
+          </span>
+        </DropdownMenuItem>
+      )}
       {canFlagIt && (
         <DropdownMenuItem onSelect={() => setFeedback('FLAG')}>
           <Flag aria-hidden="true" />
           Flag this guide
         </DropdownMenuItem>
       )}
-      {onRemove && (onEdit || canChange || (entry && knowledgeOn)) && <DropdownMenuSeparator />}
+      {onRemove && (onEdit || canChange || (entry && knowledgeOn) || suggestAgain) && <DropdownMenuSeparator />}
       {onRemove && (
         <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           <Trash2 aria-hidden="true" />

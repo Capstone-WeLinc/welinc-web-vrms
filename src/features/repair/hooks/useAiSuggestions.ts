@@ -36,9 +36,12 @@ export function useAiSuggestions(ticketId: string, updatedAt: string, enabled: b
     };
   }, [ticketId, updatedAt, enabled, attempt]);
 
-  const data = enabled && loaded?.ticketId === ticketId && loaded.data.aiUsable ? loaded.data : null;
+  const read = enabled && loaded?.ticketId === ticketId ? loaded.data : null;
+  const data = read?.aiUsable ? read : null;
   const byIssue = new Map<string, IssueSuggestion>((data?.issues ?? []).map((i) => [i.issueId, i]));
-  return { byIssue, reload: useCallback(() => setAttempt((n) => n + 1), []) };
+  // Null until a read lands: the manual run buttons stay away rather than guess why AI is off
+  const status = read ? { aiUsable: read.aiUsable, pausedUntil: read.pausedUntil } : null;
+  return { byIssue, status, reload: useCallback(() => setAttempt((n) => n + 1), []) };
 }
 
 const seen = new Set<string>();

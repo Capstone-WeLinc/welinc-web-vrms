@@ -29,6 +29,11 @@ export async function getSuggestions(ticketId: string): Promise<TicketSuggestion
   return (await api.get<TicketSuggestions>(`/vrms/ai/tickets/${ticketId}/suggestions`, { quiet: true })).data;
 }
 
+/** A manual run for one issue, or every issue without an id (spec 0042, AC-12). It answers when done. */
+export async function runSuggestions(ticketId: string, issueId?: string) {
+  await api.post(`/vrms/ai/tickets/${ticketId}/suggestions`, { issueId }, { quiet: true });
+}
+
 export async function markSuggestionShown(id: string) {
   await api.post(`/vrms/ai/suggestions/${id}/shown`, undefined, { quiet: true });
 }

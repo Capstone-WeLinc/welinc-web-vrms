@@ -1,6 +1,10 @@
 import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import { DetailSection } from '../../../components/shared/DetailSection';
+import { useToast } from '../../../context/toast';
+import { runSuggestions } from '../../../lib/api/aiApi';
+import { getApiErrorMessage } from '../../../lib/api/errors';
 import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import type { RepairIssue, RepairTicket } from '../../../types';
 import { useTicketFiles } from '../hooks/ticketFiles';
@@ -8,7 +12,9 @@ import { useAiSuggestions } from '../hooks/useAiSuggestions';
 import { useEntryOptions } from '../hooks/useEntryOptions';
 import { useTicketView } from '../hooks/useTicketView';
 import { useTickOverrides } from '../hooks/useTickOverrides';
+import { aiRunReason } from '../lib/aiRun';
 import { issueState, summaryCounts, summaryText } from '../lib/issueRow';
+import { isClosed } from '../lib/nextAction';
 import { IssueRow } from './IssueRow';
 
 interface IssuesSectionProps {
@@ -38,6 +44,23 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
   const entries = useEntryOptions(canLink);
   const usesAi = useCan('ai.use');
   const ai = useAiSuggestions(ticket.id, ticket.updatedAt, usesAi && knowledgeOn);
+  const { showToast } = useToast();
+  // Spec 0042, AC-12: one manual run at a time; 'all' or the issue being redone
+  const [running, setRunning] = useState<string | null>(null);
+  const runStatus = !isClosed(ticket) && issues.length > 0 ? ai.status : null;
+  const runBlocked = runStatus ? aiRunReason(runStatus) : null;
+  const suggest = async (issueId?: string) => {
+    setRunning(issueId ?? 'all');
+    try {
+      await runSuggestions(ticket.id, issueId);
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'AI is unavailable right now. Try again in a moment.'), 'error');
+    } finally {
+      setRunning(null);
+      // Also after a failure: it may have opened the pause
+      ai.reload();
+    }
+  };
   // AC-3: one set of pending ticks for the whole list, so every reader sees the same steps
   const ticks = useTickOverrides(ticket.id, issues);
   const rows = issues.map((issue) => {
@@ -53,10 +76,22 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
     <DetailSection
       title="Issues"
       action={
-        edit ? (
-          <Button variant="outline" size="sm" onClick={edit.onAdd}>
-            Add issue
-          </Button>
+        edit || runStatus ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {runStatus && (
+              // The reason sits on the wrapper: a disabled button gets no hover
+              <span title={runBlocked ?? undefined}>
+                <Button variant="ghost" size="sm" loading={running === 'all'} disabled={!!runBlocked || running !== null} onClick={() => void suggest()}>
+                  Suggest for all issues
+                </Button>
+              </span>
+            )}
+            {edit && (
+              <Button variant="outline" size="sm" onClick={edit.onAdd}>
+                Add issue
+              </Button>
+            )}
+          </div>
         ) : null
       }
     >
@@ -79,6 +114,7 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
                 knowledgeOn={knowledgeOn}
                 ai={ai.byIssue.get(issue.id)}
                 onAiChanged={ai.reload}
+                suggestAgain={runStatus ? { run: () => void suggest(issue.id), blocked: runBlocked, busy: running !== null } : undefined}
                 canTick={canTick}
                 entries={entries}
                 onToggle={(step, checked) => void ticks.toggle(issue, step, checked)}
