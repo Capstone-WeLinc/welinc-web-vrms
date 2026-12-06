@@ -20,6 +20,7 @@ import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
 import { GuideMatches } from './GuideMatches';
 import { GuidePanel } from './GuidePanel';
+import { TypicalPartsDialog } from './TypicalPartsDialog';
 import { newerVersion } from '../lib/guideMatches';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
 import { knownFixOptions } from '../lib/knownFixOptions';
@@ -284,6 +285,8 @@ export function IssueRow(props: IssueRowProps) {
   const safety = safetyNote(issue);
 
   const newer = newerVersion(issue);
+  const [addingParts, setAddingParts] = useState(false);
+  const canAddParts = ticket.can.editCosts && open && (issue.knowledgeParts?.length ?? 0) > 0;
 
   /** The same guide's latest steps; asks first (spec 0044, AC-35). */
   const updateChecklist = async () => {
@@ -445,6 +448,7 @@ export function IssueRow(props: IssueRowProps) {
             issue={issue}
             saving={saving}
             onUpdate={canLink ? () => void updateChecklist() : undefined}
+            onAddParts={canAddParts ? () => setAddingParts(true) : undefined}
             onNotFollowed={canTick && open ? () => setFeedback('NOT_FOLLOWED') : undefined}
             onFlag={canFlag ? () => setFeedback('FLAG') : undefined}
           />
@@ -539,6 +543,9 @@ export function IssueRow(props: IssueRowProps) {
           </div>
         )}
       </AccordionContent>
+      {addingParts && (
+        <TypicalPartsDialog ticket={ticket} lines={issue.knowledgeParts ?? []} onClose={() => setAddingParts(false)} onSaved={onChanged} onStale={onStale} />
+      )}
       {/* Outside the fold, so Flag from the row menu works on a closed issue too */}
       {entry && feedback && (
         <FeedbackDialog open onOpenChange={(next) => !next && setFeedback(null)} entryId={entry.id} entryName={entry.name} kind={feedback} issueId={issue.id} />

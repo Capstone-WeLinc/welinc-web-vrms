@@ -13,12 +13,13 @@ interface GuidePanelProps {
   saving: boolean;
   /** Left out when the viewer can't relink: a newer version then shows as a note only. */
   onUpdate?: () => void;
+  onAddParts?: () => void;
   onNotFollowed?: () => void;
   onFlag?: () => void;
 }
 
 /** A linked issue's guide, behind one button (spec 0044, AC-35 and AC-36). */
-export function GuidePanel({ issue, saving, onUpdate, onNotFollowed, onFlag }: GuidePanelProps) {
+export function GuidePanel({ issue, saving, onUpdate, onAddParts, onNotFollowed, onFlag }: GuidePanelProps) {
   const [open, setOpen] = useState(false);
   const entry = issue.knowledgeEntry;
   if (!entry) return null;
@@ -69,6 +70,11 @@ export function GuidePanel({ issue, saving, onUpdate, onNotFollowed, onFlag }: G
         )}
         {parts.length > 0 && <p className="text-body break-words text-foreground">Parts: {partsLine(parts)}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-divider pt-2">
+          {onAddParts && (
+            <Button type="button" variant="link" size="sm" className="px-0" onClick={act(onAddParts)}>
+              Add typical parts
+            </Button>
+          )}
           {onNotFollowed && (
             <Button type="button" variant="link" size="sm" className="px-0" onClick={act(onNotFollowed)}>
               Didn’t follow it? Say why

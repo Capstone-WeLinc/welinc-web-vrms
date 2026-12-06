@@ -197,6 +197,8 @@ export interface RepairPart {
   unitCost: number;
   quantity: number;
   subtotal: number;
+  /** The guide's part line this row came from (spec 0044, AC-24). */
+  knowledgeEntryPartId?: string | null;
 }
 
 /** What the caller may do on one ticket, computed by the server (spec 0011, AC-12a). */

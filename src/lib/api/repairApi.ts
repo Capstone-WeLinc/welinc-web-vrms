@@ -167,7 +167,7 @@ export interface UpdateCostsPayload {
   isLumpSum: boolean;
   partsCost?: number;
   laborCost?: number;
-  parts?: { description: string; unitCost: number; quantity: number }[];
+  parts?: { description: string; unitCost: number; quantity: number; knowledgeEntryPartId?: string }[];
   lastUpdatedAt: string;
 }
 
