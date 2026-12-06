@@ -1,4 +1,5 @@
 import type { Control } from 'react-hook-form';
+import type { FixOffer } from '../../../lib/api/aiApi';
 import { z } from 'zod';
 import type { CreateRepairPayload } from '../../../types';
 
@@ -49,6 +50,8 @@ const issueSchema = z
     categoryId: z.string().min(1, 'Choose a system.'),
     rootCause: z.string().min(1, 'Choose a root cause.'),
     description: z.string().trim().max(DESCRIPTION_LIMIT, 'Keep it to 500 characters.'),
+    /** The guides the typing hints showed (spec 0042, AC-15). */
+    offers: z.custom<FixOffer[]>().optional(),
   })
   .superRefine((issue, ctx) => {
     // Blank is fine only with a picked common issue: the server then uses its name (spec 0016, AC-5)
@@ -199,11 +202,12 @@ export function toCreatePayload(values: RepairFormValues, extras: CreateExtras =
     ...(extras.referralId && { referralId: extras.referralId }),
     mechanics: values.mechanics.map(({ id }) => ({ id })),
     priority: values.priority,
-    issues: values.issues.map(({ knowledgeEntryId, categoryId, rootCause, description }) => ({
+    issues: values.issues.map(({ knowledgeEntryId, categoryId, rootCause, description, offers }) => ({
       categoryId,
       rootCause,
       ...(description ? { description } : {}),
       ...(knowledgeEntryId && knowledgeEntryId !== OTHER_ISSUE ? { knowledgeEntryId } : {}),
+      ...(offers?.length ? { offers } : {}),
     })),
   };
 }

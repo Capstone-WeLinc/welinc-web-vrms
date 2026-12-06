@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { BreadcrumbTail } from '../../../components/layout/Breadcrumbs';
@@ -71,7 +71,6 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import type { ExpediteRequest, IssueResolution, RepairIssue, RepairStatus, RepairTicket } from '../../../types';
 import { ActivitySection } from '../components/ActivitySection';
-import { AiDiagnosisSection } from '../components/AiDiagnosisSection';
 import { Callout } from '../../../components/shared/Callout';
 import { CostsSection } from '../components/CostsSection';
 import { AssignMechanicDialog } from '../components/AssignMechanicDialog';
@@ -135,9 +134,6 @@ export function RepairDetailPage() {
   // Page level keys; what this caller may do on this ticket comes from ticket.can (spec 0011, AC-22)
   const seesCosts = useCan('ticket.costs.view');
   const holdsVerify = useCan('ticket.verify');
-  // Spec 0012: ai.use shows the AI panel (its key leaves while AI is off, AC-13). Whether the
-  // "What fixed it" step runs comes from the move's `needs` (spec 0014, AC-13)
-  const usesAi = useCan('ai.use');
   // Spec 0029 (child 0003), AC-11 and AC-19: who may answer BMS's expedite requests
   const respondsToSystems = useCan('integration.respond');
   // Spec 0033, AC-1: Change status… in the Status card's ⋮ menu
@@ -174,6 +170,12 @@ export function RepairDetailPage() {
       navigate('/repairs', { replace: true });
     },
   });
+  // `reload` is a new function each render; the fix note poll needs one that stays
+  const reloadRef = useRef(reload);
+  useEffect(() => {
+    reloadRef.current = reload;
+  });
+  const refresh = useCallback(() => void reloadRef.current(), []);
   // Spec 0019: the edit dialogs, one at a time, each with the ticket it opened with (AC-22)
   const edits = useEditSession();
   // Spec 0029 (child 0003), AC-16: an open ticket's truck, read live from BMS once per visit
@@ -551,8 +553,9 @@ export function RepairDetailPage() {
               rootCause: save.rootCause,
               description: save.description,
               knowledgeEntryId: save.knowledgeEntryId,
+              offers: save.offers,
             })
-          : await editTicketIssue(ticket.id, issueId!, { ...base, categoryId: save.categoryId, text: save.text });
+          : await editTicketIssue(ticket.id, issueId!, { ...base, categoryId: save.categoryId, text: save.text, offers: save.offers });
       edits.close();
       replace(updated);
       showToast(save.mode === 'add' ? `Issue added to ${rep}.` : `Issue on ${rep} is updated.`, 'success');
@@ -888,6 +891,7 @@ export function RepairDetailPage() {
                     canWork={!readOnly && canWorkTicket(ticket)}
                     onChanged={replace}
                     onStale={handleStale}
+                    onRefresh={refresh}
                     onEditSteps={
                       !readOnly && canEditChecklist(ticket) ? (issue) => edits.open('checklist', ticket, { issueId: issue.id }) : null
                     }
@@ -903,7 +907,6 @@ export function RepairDetailPage() {
                   />
                   ))}
                   <PhotosCard ticket={ticket} blockedBy={shown.blockedBy} />
-                  {usesAi && <AiDiagnosisSection ticket={ticket} />}
                   {seesCosts &&
                     flash(
                       [ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum],

@@ -1,13 +1,19 @@
-import { getCategories, getEntries, getEntry, type EntryListParams } from '../../../lib/api/knowledgeApi';
+import { getCategories, getEntries, getEntry, getEntryUsage, searchEntries, type EntryListParams, type SearchParams, type UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { useLoad } from './useLoad';
 
 const fetchEntries = (key: string) => getEntries(JSON.parse(key) as EntryListParams);
+const fetchSearch = (key: string) => searchEntries(JSON.parse(key) as SearchParams);
 const fetchCategories = (key: string) => getCategories(key === 'all');
 const fetchEntry = (key: string) => getEntry(key);
 
 /** One page of library results (AC-9). A string key, so equal params never refetch. */
-export function useEntryList(params: EntryListParams) {
-  return useLoad(JSON.stringify(params), fetchEntries, 'The knowledge base didn’t load.');
+export function useEntryList(params: EntryListParams | null) {
+  return useLoad(params && JSON.stringify(params), fetchEntries, 'The knowledge base didn’t load.');
+}
+
+/** Typed search results; null loads nothing. */
+export function useEntrySearch(params: SearchParams | null) {
+  return useLoad(params && JSON.stringify(params), fetchSearch, 'The search didn’t load.');
 }
 
 /** Active categories, or every category for an editor who asks for inactive ones too. */
@@ -18,4 +24,14 @@ export function useCategories(includeInactive = false) {
 /** Null loads nothing (the new entry editor). */
 export function useEntry(id: string | null) {
   return useLoad(id, fetchEntry, 'This entry didn’t load.');
+}
+
+const fetchUsage = (key: string) => {
+  const [id, period] = key.split('|');
+  return getEntryUsage(id!, period as UsagePeriod);
+};
+
+/** The Usage tab's numbers; null loads nothing (the tab isn't open). */
+export function useEntryUsage(id: string | null, period: UsagePeriod) {
+  return useLoad(id && `${id}|${period}`, fetchUsage, 'Usage didn’t load.');
 }

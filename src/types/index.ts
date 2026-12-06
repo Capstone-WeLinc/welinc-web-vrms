@@ -128,6 +128,16 @@ export interface RepairIssueStep {
 export type StepOrigin = 'KNOWN_FIX' | 'ADDED';
 
 /** One issue on a ticket, as formatTicket sends it (spec 0007, AC-27). */
+/** One part line of the linked guide. `usualUnitCost` comes only to cost holders. */
+export interface GuidePartLine {
+  id: string;
+  name: string;
+  quantity: number;
+  partNumber: string | null;
+  usualUnitCost?: number | null;
+  alreadyAdded: boolean;
+}
+
 export interface RepairIssue {
   id: string;
   /** `[System] Root cause: text`. */
@@ -146,6 +156,12 @@ export interface RepairIssue {
     typicalHours: number | null;
     estimatedHours: number | null;
   } | null;
+  // Spec 0044, AC-35 and AC-36: on a single ticket's linked issues only.
+  knowledgeVersion?: number | null;
+  knowledgeLatestVersion?: number | null;
+  knowledgeHeadline?: { percent: number | null; label: string } | null;
+  knowledgeUnsafe?: { flaggedAt: string; note: string | null } | null;
+  knowledgeParts?: GuidePartLine[];
   /** Spec 0023, AC-6: the checklist lock the Edit steps dialog sends back. */
   checklistVersion: number;
   steps: RepairIssueStep[];
@@ -154,6 +170,17 @@ export interface RepairIssue {
   hoursSpent: number | null;
   followedKnownFix: boolean | null;
   resolvedAt: string | null;
+  fixNote?: FixNote;
+}
+
+/** The AI's tidy wording beside the mechanic's note, and the verifier's pick (spec 0042, AC-21 to AC-24). */
+export interface FixNote {
+  original: string | null;
+  tidy: string | null;
+  tidyState: 'NONE' | 'WAITING' | 'READY' | 'USED' | 'EDITED' | 'ORIGINAL_KEPT' | 'FAILED';
+  checked: string | null;
+  checkedBy: { id: string | null; name: string | null } | null;
+  checkedAt: string | null;
 }
 
 /** One issue's "What fixed it" on the move to For verification (spec 0007, AC-31). */
@@ -173,6 +200,8 @@ export interface CreateRepairIssue {
   description?: string;
   /** The picked common issue; left out for Other. */
   knowledgeEntryId?: string;
+  /** The guides the typing hints showed (spec 0042, AC-15). */
+  offers?: import('../lib/api/aiApi').FixOffer[];
 }
 
 export interface RepairPart {
@@ -181,6 +210,8 @@ export interface RepairPart {
   unitCost: number;
   quantity: number;
   subtotal: number;
+  /** The guide's part line this row came from (spec 0044, AC-24). */
+  knowledgeEntryPartId?: string | null;
 }
 
 /** What the caller may do on one ticket, computed by the server (spec 0011, AC-12a). */

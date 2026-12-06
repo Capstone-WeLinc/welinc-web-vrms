@@ -1,216 +1,157 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Inbox, Layers } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Inbox } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { confirm } from '../../../components/shared/confirm/confirm';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { ErrorState } from '../../../components/shared/ErrorState';
-import { useToast } from '../../../context/toast';
-import { getApiErrorMessage } from '../../../lib/api/errors';
-import {
-  dismissGroup,
-  getSuggestions,
-  resolveSuggestion,
-  type MechanicSuggestion,
-  type SuggestionGroup,
-} from '../../../lib/api/knowledgeApi';
-import { formatDateTime } from '../../../lib/utils/format';
+import { Pagination } from '../../../components/shared/data-table/Pagination';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { getReview, type ReviewRow, type ReviewType } from '../../../lib/api/knowledgeApi';
+import { refreshNavCounts } from '../../../lib/navCounts';
 import { KnowledgeHeader } from '../components/KnowledgeHeader';
-import { SuggestionGroupCard } from '../components/SuggestionGroupCard';
+import { ReviewPanel } from '../components/ReviewPanel';
 import { useLoad } from '../hooks/useLoad';
-import { FROM_SUGGESTIONS, groupOrigin, suggestionOrigin } from '../lib/editorOrigin';
 
-const fetchSuggestions = () => getSuggestions();
-const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
+const PAGE_SIZE = 20;
+const TYPE_LABEL: Record<string, string> = {
+  NEEDS_REVIEW: 'Needs review',
+  FROM_MECHANICS: 'From mechanics',
+  TICKET_CHANGES: 'Ticket changes',
+  RECURRING: 'Recurring problem',
+  AI_FLAGS: 'AI flag',
+  AI_DRAFTS: 'AI draft',
+};
 
-function SectionHeading({ id, title, count }: { id: string; title: string; count?: string }) {
-  return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id={id} className="text-group font-semibold text-foreground">
-        {title}
-      </h2>
-      {count && <p className="text-body text-muted-foreground tabular-nums">{count}</p>}
-    </div>
-  );
-}
+const fetchReview = (key: string) => {
+  const [type, page] = key.split('|');
+  return getReview(type ? (type as ReviewType) : undefined, Number(page));
+};
 
-function SectionSkeleton() {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-3">
-      {[0, 1].map((i) => (
-        <Card key={i} className="gap-3 p-4 md:p-5">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-        </Card>
-      ))}
-    </div>
-  );
-}
+const age = (since: string) => {
+  const days = Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 86_400_000));
+  return `${days} d`;
+};
 
-function MechanicSuggestionRow({
-  suggestion,
-  busy,
-  onOpen,
-  onResolve,
-}: {
-  suggestion: MechanicSuggestion;
-  busy: boolean;
-  onOpen: () => void;
-  onResolve: (status: 'ACCEPTED' | 'DISMISSED') => void;
-}) {
-  const change = suggestion.kind === 'CHANGE';
-  return (
-    <li className="flex flex-col gap-3 p-4 md:p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{change ? 'Change' : 'New entry'}</Badge>
-        {change && suggestion.entry && (
-          <Link
-            to={`/knowledge-base/${suggestion.entry.id}`}
-            className="rounded-md text-body font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {suggestion.entry.name}
-          </Link>
-        )}
-      </div>
-      <p className="text-body break-words whitespace-pre-line text-foreground">{suggestion.body}</p>
-      <p className="text-caption text-muted-foreground tabular-nums">
-        {suggestion.createdByEmail} · {formatDateTime(suggestion.createdAt)}
-        {suggestion.source && (
-          <>
-            {' · from '}
-            <Link to={`/repairs/${suggestion.source.ticketId}`} className="font-medium text-primary underline-offset-4 hover:underline">
-              {suggestion.source.repairNumber}
-            </Link>
-          </>
-        )}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={onOpen}>
-          {change ? 'Open entry' : 'Create entry'}
-        </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onResolve('ACCEPTED')}>
-          Mark done
-        </Button>
-        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => onResolve('DISMISSED')}>
-          Dismiss
-        </Button>
-      </div>
-    </li>
-  );
-}
-
-/** Recurring problems and mechanics' suggestions (spec 0007, AC-32 to AC-36). Editors only. */
+/** To review (spec 0044, AC-28): one list of everything an editor should look at, with a side panel. */
 export function KnowledgeSuggestionsPage() {
-  const navigate = useNavigate();
-  const { showToast } = useToast();
-  const data = useLoad('suggestions', fetchSuggestions, 'Suggestions didn’t load.');
-  const [busy, setBusy] = useState<string | null>(null);
-  const groups = data.data?.groups ?? [];
-  const suggestions = data.data?.suggestions ?? [];
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [type, setType] = useState('');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string | null>(null);
+  const list = useLoad(`${type}|${page}`, fetchReview, 'The review list didn’t load.');
+  const rows = list.data?.rows ?? [];
+  const current = rows.find((r) => `${r.type}|${r.key}` === selected) ?? null;
 
-  const openEditor = (origin: ReturnType<typeof groupOrigin>) =>
-    navigate(`/knowledge-base/new?from=${FROM_SUGGESTIONS}`, { state: { origin } });
-
-  const dismiss = async (group: SuggestionGroup) => {
-    const ok = await confirm({
-      title: `Dismiss these ${group.size} issues?`,
-      description: 'They won’t be suggested again. Their tickets stay as they are.',
-      confirmText: 'Dismiss',
-      tone: 'destructive',
-    });
-    if (!ok) return;
-    setBusy(group.issueIds[0]);
-    try {
-      await dismissGroup(group.issueIds);
-      showToast('Group dismissed', 'success');
-      await data.refresh();
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t dismiss the group.'), 'error');
-    } finally {
-      setBusy(null);
-    }
+  const changed = () => {
+    setSelected(null);
+    refreshNavCounts();
+    void list.refresh();
   };
+  const pick = (row: ReviewRow) => setSelected(`${row.type}|${row.key}`);
 
-  const resolve = async (suggestion: MechanicSuggestion, status: 'ACCEPTED' | 'DISMISSED') => {
-    setBusy(suggestion.id);
-    try {
-      await resolveSuggestion(suggestion.id, status);
-      showToast(status === 'ACCEPTED' ? 'Marked done' : 'Suggestion dismissed', 'success');
-      await data.refresh();
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t update the suggestion.'), 'error');
-      await data.refresh();
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const error = data.state === 'error' && (
-    <ErrorState kind="page" title="Couldn’t load suggestions." message={data.errorMessage ?? ''} onRetry={data.retry} retryText="Retry" />
-  );
+  let body;
+  if (list.state === 'error') {
+    body = <ErrorState kind="page" title="Couldn’t load the review list." message={list.errorMessage ?? ''} onRetry={list.retry} retryText="Retry" />;
+  } else if (!list.data) {
+    body = (
+      <ul aria-hidden="true" className="flex flex-col">
+        {[0, 1, 2, 3].map((i) => (
+          <li key={i} className="flex flex-col gap-2 border-b border-divider p-4">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </li>
+        ))}
+      </ul>
+    );
+  } else if (rows.length === 0) {
+    body = (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState icon={Inbox} title="Nothing needs review." description="The library is up to date." />
+      </div>
+    );
+  } else {
+    body = (
+      <ul aria-label="To review" className="min-h-0 flex-1 overflow-y-auto">
+        {rows.map((row) => {
+          const active = selected === `${row.type}|${row.key}`;
+          return (
+            <li key={`${row.type}|${row.key}`} className="border-b border-divider">
+              <button
+                type="button"
+                aria-pressed={active}
+                onClick={() => pick(row)}
+                className={cn('flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', active && 'bg-info-bg')}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-caption font-semibold text-muted-strong">{TYPE_LABEL[row.type] ?? row.type}</span>
+                    {row.unsafe && <span className="rounded-md bg-error-bg px-2 py-0.5 text-caption font-semibold text-error">Unsafe</span>}
+                    <span className="min-w-0 text-body font-semibold break-words text-foreground">{row.title}</span>
+                  </span>
+                  <span className="text-caption text-muted-foreground">{row.reason}</span>
+                </span>
+                <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+                  {row.count > 1 && <span className="mr-2">{row.count}</span>}
+                  {age(row.since)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
 
   return (
-    <div>
-      <KnowledgeHeader isEditor suggestionCount={data.data?.openCount} />
-
-      <div className="grid gap-6 xl:grid-cols-5 xl:items-start">
-        <section aria-labelledby="recurring-heading" className="min-w-0 xl:col-span-3">
-          <SectionHeading
-            id="recurring-heading"
-            title="Recurring problems"
-            count={data.state === 'ready' ? `${groups.length} recurring ${groups.length === 1 ? 'problem' : 'problems'}` : undefined}
-          />
-          {data.state === 'loading' ? (
-            <SectionSkeleton />
-          ) : data.state === 'error' ? (
-            error
-          ) : groups.length === 0 ? (
-            <div className={PANEL}>
-              <EmptyState icon={Layers} title="No recurring problems right now." description="Similar issues without a known fix show up here." />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {groups.map((group) => (
-                <SuggestionGroupCard
-                  key={group.issueIds[0]}
-                  group={group}
-                  busy={busy !== null}
-                  onCreate={() => openEditor(groupOrigin(group))}
-                  onDismiss={() => void dismiss(group)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="mechanics-heading" className="min-w-0 xl:col-span-2">
-          <SectionHeading id="mechanics-heading" title="From mechanics" count={data.state === 'ready' ? `${suggestions.length} open` : undefined} />
-          {data.state === 'loading' ? (
-            <SectionSkeleton />
-          ) : data.state === 'error' ? (
-            error
-          ) : suggestions.length === 0 ? (
-            <div className={PANEL}>
-              <EmptyState icon={Inbox} title="Nothing from mechanics yet." description="“Suggest a change” and “Suggest an entry” land here." />
-            </div>
-          ) : (
-            <ul className={`${PANEL} flex flex-col divide-y divide-border`}>
-              {suggestions.map((s) => (
-                <MechanicSuggestionRow
-                  key={s.id}
-                  suggestion={s}
-                  busy={busy !== null}
-                  onOpen={() => (s.kind === 'CHANGE' && s.entry ? navigate(`/knowledge-base/${s.entry.id}`) : openEditor(suggestionOrigin(s)))}
-                  onResolve={(status) => void resolve(s, status)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
+    <div className="flex flex-col">
+      <KnowledgeHeader isEditor />
+      <div className="grid gap-4 lg:grid-cols-5 lg:items-start">
+        <Card className="min-w-0 gap-0 overflow-hidden p-0 lg:col-span-3">
+          <div className="flex items-center justify-between gap-3 border-b border-divider p-3">
+            <h2 className="text-group font-semibold text-foreground">To review</h2>
+            <Select
+              value={type || 'ALL'}
+              onValueChange={(v) => {
+                setType(v === 'ALL' ? '' : v);
+                setPage(1);
+                setSelected(null);
+              }}
+            >
+              <SelectTrigger aria-label="Type" className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="ALL">All</SelectItem>
+                  {(list.data?.types ?? []).map((t) => (
+                    <SelectItem key={t.type} value={t.type}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          {body}
+          {list.data && list.data.total > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={list.data.total} onPageChange={setPage} />}
+        </Card>
+        {wide ? (
+          <Card className="gap-4 p-5 lg:col-span-2 lg:sticky lg:top-20">
+            {current ? <ReviewPanel key={selected} row={current} onChanged={changed} /> : <p className="text-body text-muted-foreground">Pick a row to see its details.</p>}
+          </Card>
+        ) : (
+          <Sheet open={current !== null} onOpenChange={(open) => !open && setSelected(null)}>
+            <SheetContent side="bottom" aria-describedby={undefined}>
+              <SheetHeader>
+                <SheetTitle>Details</SheetTitle>
+              </SheetHeader>
+              <div className="max-h-96 overflow-y-auto px-4 pb-6">{current && <ReviewPanel key={selected} row={current} onChanged={changed} />}</div>
+            </SheetContent>
+          </Sheet>
+        )}
       </div>
     </div>
   );

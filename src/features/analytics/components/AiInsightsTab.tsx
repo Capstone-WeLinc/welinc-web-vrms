@@ -1,70 +1,154 @@
-import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { DateRangeFilter } from '../../../components/shared/date-range/DateRangeFilter';
+import { DATE_PRESETS, resolveRange, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
+import { AI_FLAG_REASONS } from '../../../lib/api/aiApi';
+import { getAiOutcomes, type AiOutcomes } from '../../../lib/api/analyticsApi';
+import { getApiErrorMessage } from '../../../lib/api/errors';
+import { formatDate } from '../../../lib/utils/format';
 import type { AnalyticsData } from '../hooks/useAnalyticsData';
 import { ChartCard, EmptyState, KpiCard, SectionGate } from './ChartPrimitives';
-import { getAiFeedbackStats } from '../utils';
 
-function FeedbackStat({ count, label, color, icon: Icon }: { count: number; label: string; color: string; icon: typeof ThumbsUp }) {
+const FEATURES: Record<string, string> = { SUGGEST: 'Suggestions', TIDY: 'Note tidying', DRAFT: 'Guide drafts', HINTS: 'Typing hints', SEARCH: 'Search', EMBED: 'Matching by meaning' };
+const percent = (value: number | null) => (value == null ? 'None yet' : `${value}%`);
+
+function Rows({ rows }: { rows: [string, string | number][] }) {
   return (
-    // Inside a chart card: a plain row, never a tinted box (spec 0016, Banned).
-    <div className="flex flex-1 items-center gap-3">
-      <Icon aria-hidden="true" className="size-5 shrink-0" style={{ color }} />
-      <div>
-        <div className="tabular-nums text-heading font-semibold text-foreground">{count}</div>
-        <div className="text-small text-muted-foreground">{label}</div>
-      </div>
+    <dl className="flex flex-col divide-y divide-divider">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex justify-between gap-3 py-2 text-body">
+          <dt className="min-w-0 break-words text-muted-foreground">{label}</dt>
+          <dd className="font-semibold text-foreground tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Details({ details }: { details: AiOutcomes['details'] }) {
+  const { calls, flagsByReason, topFixes, repeatAfterUseRate } = details;
+  const flags = AI_FLAG_REASONS.filter((r) => flagsByReason[r.value]).map((r): [string, number] => [r.label, flagsByReason[r.value]]);
+  return (
+    <div className="grid grid-cols-1 gap-4 *:min-w-0 lg:grid-cols-3">
+      <ChartCard title="AI calls">
+        <Rows
+          rows={[
+            ['Calls', calls.total],
+            ['Failures', calls.failures],
+            ['Average time', `${(calls.averageMs / 1000).toFixed(1)} s`],
+            ...Object.entries(calls.byFeature).map(([feature, n]): [string, number] => [FEATURES[feature] ?? feature, n]),
+          ]}
+        />
+        {!calls.coversPeriod && <p className="mt-2 text-caption text-muted-foreground tabular-nums">Calls are kept only since {formatDate(calls.from)}.</p>}
+      </ChartCard>
+      <ChartCard title="After use and flags">
+        <Rows rows={[['Used, then the problem came back', percent(repeatAfterUseRate)], ...flags]} />
+        {flags.length === 0 && <p className="mt-2 text-caption text-muted-foreground">Nothing flagged.</p>}
+      </ChartCard>
+      <ChartCard title="Most suggested guides">
+        {topFixes.length === 0 ? (
+          <EmptyState label="No guides suggested yet" />
+        ) : (
+          <table className="w-full text-small">
+            <thead>
+              <tr className="text-left text-label text-muted-foreground">
+                <th className="py-1 font-medium">Guide</th>
+                <th className="py-1 text-right font-medium">Shown</th>
+                <th className="py-1 text-right font-medium">Used</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-divider">
+              {topFixes.map((fix) => (
+                <tr key={fix.entryId}>
+                  <td className="py-1.5 break-words">
+                    <Link to={`/knowledge-base/${fix.entryId}`} className="font-medium text-foreground hover:underline">
+                      {fix.name}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">{fix.shown}</td>
+                  <td className="py-1.5 text-right tabular-nums">{fix.used}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </ChartCard>
     </div>
   );
 }
 
-export function AiInsightsTab({ aiStats, sections, retry }: AnalyticsData) {
-  const { totalFb, helpful, notHelpful, satRate, avgRating } = getAiFeedbackStats(aiStats);
+// The server reads a missing `from` as its own 90 days, so All time isn't offered
+const PRESETS = DATE_PRESETS.filter((p) => p.value !== 'all');
+const DEFAULT_RANGE: DateRangeValue = { preset: '90d', from: '', to: '' };
 
-  const satColor = satRate >= 80 ? 'var(--success)' : satRate >= 50 ? 'var(--warning)' : 'var(--danger)';
+type Picked = { key: string; data: AiOutcomes | null; error: string };
+
+/** The AI tab (spec 0042, AC-26): one headline for the picked period, the rest behind Details. */
+export function AiInsightsTab({ aiOutcomes, sections, retry }: AnalyticsData) {
+  const [open, setOpen] = useState(false);
+  const [range, setRange] = useState(DEFAULT_RANGE);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const resolved = resolveRange(range);
+  // Until a custom range is complete and in order, the last 90 days stay on screen
+  const key =
+    range.preset !== '90d' && resolved.status === 'ready' ? JSON.stringify({ from: resolved.from, to: resolved.to }) : '';
+
+  // `aiOutcomes` changes on the page's Refresh, which reloads a picked period too
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    getAiOutcomes(JSON.parse(key) as { from?: string; to?: string })
+      .then((data) => {
+        if (!cancelled) setPicked({ key, data, error: '' });
+      })
+      .catch((err) => {
+        if (!cancelled) setPicked({ key, data: null, error: getApiErrorMessage(err, 'This section didn’t load.') });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, attempt, aiOutcomes]);
+
+  const current = picked?.key === key ? picked : null;
+  const outcomes = key ? (current?.data ?? null) : aiOutcomes;
+  const state = !key
+    ? sections.aiOutcomes
+    : { status: current ? (current.error ? ('error' as const) : ('ready' as const)) : ('loading' as const), error: current?.error ?? '' };
+  const period = !key ? 'last 90 days' : range.preset === 'month' ? 'this month' : range.preset === 'year' ? 'this year' : 'in the picked dates';
+  const reload = () => {
+    if (!key) return retry('aiOutcomes');
+    setPicked(null);
+    setAttempt((n) => n + 1);
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <SectionGate state={sections.aiStats} onRetry={() => retry('aiStats')} height={300}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="grid grid-cols-1 gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Total AI Diagnoses" value={aiStats?.total_interactions ?? 0} />
-        <KpiCard label="Satisfaction Rate" value={`${satRate}%`} note={`Based on ${totalFb} mechanic ratings`} />
-        <KpiCard label="Avg Rating" value={`${avgRating.toFixed(1)} / 5`} />
-        <KpiCard label="Feedback Received" value={totalFb} />
+    <div className="flex flex-col gap-4">
+      <div className="self-start">
+        <DateRangeFilter
+          value={range}
+          onChange={setRange}
+          presets={PRESETS}
+          error={resolved.status === 'invalid' ? resolved.error : undefined}
+        />
       </div>
-
-      <ChartCard title="Mechanic Feedback Summary">
-          {totalFb === 0 ? <EmptyState label="No ratings yet" /> : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
-            <div style={{ display: 'flex', gap: 16 }}>
-              <FeedbackStat count={helpful} label="Helpful Feedback" color="var(--success)" icon={ThumbsUp} />
-              <FeedbackStat count={notHelpful} label="Not Helpful" color="var(--danger)" icon={ThumbsDown} />
+      <SectionGate state={state} onRetry={reload} height={300}>
+        {outcomes && (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiCard
+                label="AI suggestions used"
+                value={percent(outcomes.headline.usedRate)}
+                note={`${outcomes.headline.used} of ${outcomes.headline.shown} shown, ${period}`}
+              />
             </div>
-
-            <div>
-              <div className="text-small" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, color: 'var(--muted-foreground)' }}>
-                <span style={{ fontWeight: 600 }}>Mechanic Satisfaction</span>
-                <span style={{ fontWeight: 700, color: satColor }}>{satRate}%</span>
-              </div>
-              <div style={{ height: 8, background: 'var(--surface-alt)', borderRadius: 4, overflow: 'hidden', border: '1px solid var(--border)' }}>
-                <div style={{ height: '100%', borderRadius: 4, background: 'linear-gradient(90deg, var(--success), var(--primary))', width: `${satRate}%`, transition: 'width 0.6s ease' }} />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface-alt)', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)' }}>
-              <span className="text-small" style={{ color: 'var(--muted-foreground)', fontWeight: 600 }}>Overall Quality Score</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 3 }}>
-                  {[1, 2, 3, 4, 5].map(star => (
-                    <span key={star} className="text-group" style={{ color: star <= Math.round(avgRating) ? 'var(--warning)' : 'var(--border)' }}>★</span>
-                  ))}
-                </div>
-                <span className="text-heading" style={{ fontWeight: 700, color: 'var(--text)',  }}>{avgRating.toFixed(1)} / 5</span>
-              </div>
-            </div>
+            <Button variant="outline" size="sm" className="self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? 'Hide details' : 'Details'}
+            </Button>
+            {open && <Details details={outcomes.details} />}
           </div>
-          )}
-      </ChartCard>
-      </div>
+        )}
       </SectionGate>
     </div>
   );

@@ -123,7 +123,7 @@ export function resolutionLine(issue: RepairIssue): { text: string | null; hours
   if (!hasSavedResolution(issue)) return null;
   const note = issue.resolutionNote?.trim();
   return {
-    text: note ? note : issue.followedKnownFix ? 'Followed the known fix' : null,
+    text: note ? note : issue.followedKnownFix ? 'Followed the guide' : null,
     hours: issue.hoursSpent != null ? formatHours(issue.hoursSpent) : null,
   };
 }

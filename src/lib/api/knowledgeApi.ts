@@ -1,5 +1,6 @@
 import type { AuditChange, RepairStatus } from '../../types';
 import api from './axios';
+import { getApiErrorStatus } from './errors';
 import { refreshNavCounts } from '../navCounts';
 
 // Spec 0007: the knowledge base in welinc-backend-vrms (/vrms/knowledge).
@@ -7,7 +8,11 @@ import { refreshNavCounts } from '../navCounts';
 export type KnowledgeEntryStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE';
 export type RepairPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
-export type EntrySort = 'seen' | 'updated' | 'name';
+export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
+/** The search adds Best match (AC-8). */
+export type SearchSort = EntrySort | 'best';
+export type UsagePeriod = '90d' | '12m' | 'all';
+export type EntryView = 'needs-review' | 'drafts' | 'inactive';
 
 export interface IssueCategory {
   id: string;
@@ -36,10 +41,36 @@ export interface KnowledgeEntrySummary {
   typicalHours: number | null;
   /** Editors only. */
   typicalCost?: number | null;
+  // Spec 0044 (AC-7, AC-13)
+  version: number | null;
+  component: { id: string; name: string } | null;
+  /** Up to the labels of its truck models, then the plates of pinned trucks (retired ones left out). */
+  appliesTo: { models: string[]; plates: string[] };
+  /** Whole percent fixed first time, or null below the minimum number of uses. */
+  fixedFirstTime: number | null;
+  usualHours: number | null;
+  symptom: string;
+  partNames: string[];
+  /** Search only: the symptoms with matched words in <mark>, everything else HTML escaped. */
+  highlight?: string | null;
+  /** Editors only: the first reason in words. */
+  needsReview?: string | null;
+  hasDraft?: boolean;
+}
+
+export interface TruckModelOption {
+  key: string;
+  make: string;
+  model: string;
+  label: string;
+  count: number;
 }
 
 export interface KnowledgeEntryList {
   data: KnowledgeEntrySummary[];
+  /** Editors only. */
+  viewCounts?: { needsReview: number; drafts: number; inactive: number };
+  truckModels: TruckModelOption[];
   total: number;
   /** Entries in any status (Active only for a mechanic), to tell an empty library from no match. */
   libraryTotal: number;
@@ -58,6 +89,43 @@ export interface EntryStats {
   typicalCost?: number | null;
 }
 
+export interface EntryPartLine {
+  id: string;
+  position: number;
+  name: string;
+  quantity: number;
+  partNumber: string | null;
+  /** Editors and cost holders only. */
+  estimatedUnitCost?: number | null;
+}
+
+export interface AppliesTo {
+  truckModels: { make: string; model: string; label: string }[];
+  trucks: { vehicleId: string; plate: string; model: string; retired: boolean }[];
+}
+
+export interface EntryDraftSummary {
+  baseVersion: number;
+  /** Who started the draft; never changes. */
+  authorId: string | null;
+  /** Who saved it last. */
+  updatedByName: string | null;
+  updatedByEmail: string;
+  updatedAt: string;
+}
+
+/** What a draft or a version holds: the editable part of a guide. */
+export type EntryContent = Pick<
+  KnowledgeEntryDetail,
+  'name' | 'category' | 'component' | 'suggestedPriority' | 'estimatedHours' | 'safetyNotes' | 'symptoms' | 'descriptionTemplate' | 'steps' | 'parts' | 'appliesTo'
+>;
+
+export interface EntryDraft extends EntryDraftSummary {
+  entryId: string;
+  highlightStep: number | null;
+  content: EntryContent;
+}
+
 export interface KnowledgeEntryDetail {
   id: string;
   name: string;
@@ -69,7 +137,21 @@ export interface KnowledgeEntryDetail {
   estimatedHours: number | null;
   safetyNotes: string | null;
   steps: { position: number; text: string }[];
-  parts: { position: number; name: string }[];
+  parts: EntryPartLine[];
+  /** Null while never published (spec 0044). */
+  version: number | null;
+  component: { id: string; name: string; isActive: boolean } | null;
+  appliesTo: AppliesTo;
+  /** Editors only: the open draft of the next version. */
+  draft?: EntryDraftSummary | null;
+  /** Spec 0044, AC-20: the one plain result. */
+  headline?: { percent: number | null; uses: number; fixedFirstTime: number; minUses: number; period: UsagePeriod; label: string };
+  /** The red strip while an Unsafe flag is open, for everyone. */
+  openUnsafe?: { flaggedAt: string; note: string | null } | null;
+  /** Editors only: warnings in words (AC-27). */
+  needsReview?: { code: string; text: string; count: number; since: string }[];
+  /** Editors only: what Mark reviewed leaves alone. */
+  alsoWaiting?: { suggestedChanges: number; feedbackRows: number; unsafeFlags: number } | null;
   stats: EntryStats;
   repeatVehicles: { plate: string; count: number; lastAt: string }[];
   /** Editors only. */
@@ -85,7 +167,33 @@ export interface EntryListParams {
   categoryId?: string;
   status?: EntryStatusFilter;
   sort?: EntrySort;
+  /** "make|model", lowercased: a key from `truckModels`. */
+  model?: string;
+  view?: EntryView;
   page?: number;
+}
+
+export interface SearchParams {
+  q: string;
+  system?: string;
+  model?: string;
+  view?: EntryView;
+  sort?: SearchSort;
+  limit?: number;
+  page?: number;
+}
+
+export interface KnowledgeSearchResult {
+  data: KnowledgeEntrySummary[];
+  total: number;
+  /** True when spec 0042's meaning rank is merged in. */
+  meaning: boolean;
+}
+
+/** Typed search over the library (spec 0044, AC-13). */
+export async function searchEntries(params: SearchParams): Promise<KnowledgeSearchResult> {
+  const response = await api.get<KnowledgeSearchResult>('/vrms/knowledge/search', { params });
+  return response.data;
 }
 
 export async function getCategories(includeInactive = false): Promise<IssueCategory[]> {
@@ -139,7 +247,12 @@ export interface EntryFields {
   descriptionTemplate: string | null;
   safetyNotes: string | null;
   steps: string[];
-  parts: string[];
+  /** Each kept line sends its id back, so tickets stay linked to it (AC-22). */
+  parts: { id?: string; name: string; quantity: number; partNumber: string | null; estimatedUnitCost: number | null }[];
+  /** Left out, the server keeps what is there. */
+  componentId?: string | null;
+  truckModels?: { make?: string; model: string }[];
+  vehicleIds?: string[];
 }
 
 /** One save on an entry, with every field it changed (spec 0010, the audit log shape). */
@@ -157,7 +270,7 @@ export interface EntryChange {
 
 /** linkIssueIds and suggestionId come from Suggestions (AC-33, AC-35). */
 export async function createEntry(
-  fields: EntryFields & { status: 'DRAFT' | 'ACTIVE'; linkIssueIds?: string[]; suggestionId?: string },
+  fields: EntryFields & { publish: boolean; linkIssueIds?: string[]; suggestionId?: string },
 ) {
   const response = await api.post<{ entry: KnowledgeEntryDetail; linked: number; skipped: number }>(
     '/vrms/knowledge/entries',
@@ -168,6 +281,34 @@ export async function createEntry(
 
 export async function updateEntry(id: string, fields: EntryFields, lastUpdatedAt: string) {
   const response = await api.patch<KnowledgeEntryDetail>(`/vrms/knowledge/entries/${id}`, { ...fields, lastUpdatedAt });
+  return response.data;
+}
+
+/** The published guide's open draft, or null when there is none. */
+export async function getDraft(id: string): Promise<EntryDraft | null> {
+  try {
+    return (await api.get<EntryDraft>(`/vrms/knowledge/entries/${id}/draft`)).data;
+  } catch (err) {
+    if (getApiErrorStatus(err) === 404) return null;
+    throw err;
+  }
+}
+
+/** `lastUpdatedAt` is the draft's own stamp; left out while there is no draft yet. */
+export async function saveDraft(id: string, fields: EntryFields, baseVersion: number, lastUpdatedAt?: string) {
+  return (await api.put<EntryDraft>(`/vrms/knowledge/entries/${id}/draft`, { ...fields, baseVersion, lastUpdatedAt })).data;
+}
+
+export async function discardDraft(id: string) {
+  await api.delete(`/vrms/knowledge/entries/${id}/draft`);
+}
+
+export async function publishEntry(id: string, lastUpdatedAt: string, note?: string) {
+  const response = await api.post<{ id: string; version: number; switchedIssues: number }>(
+    `/vrms/knowledge/entries/${id}/publish`,
+    { lastUpdatedAt, note },
+  );
+  refreshNavCounts();
   return response.data;
 }
 
@@ -254,4 +395,197 @@ export async function dismissGroup(issueIds: string[]): Promise<number> {
   const response = await api.post<{ dismissed: number }>('/vrms/knowledge/suggestions/dismiss-group', { issueIds });
   refreshNavCounts(); // spec 0027, AC-7: the sidebar counts follow your own moves
   return response.data.dismissed;
+}
+
+// ── Feedback (spec 0044, AC-31 to AC-33) ──────────────────────────────────
+
+export type FeedbackKind = 'NOT_FOLLOWED' | 'FLAG';
+export type FeedbackReason = 'WRONG_PROBLEM' | 'STEPS_DIDNT_FIT' | 'STEP_MISSING' | 'WRONG_PARTS' | 'TOO_VAGUE' | 'OUT_OF_DATE' | 'UNSAFE' | 'OTHER';
+
+/** The one reason list; Not followed has no Unsafe (Flag does). */
+export const FEEDBACK_REASONS: { value: FeedbackReason; label: string }[] = [
+  { value: 'WRONG_PROBLEM', label: 'Wrong problem' },
+  { value: 'STEPS_DIDNT_FIT', label: 'Steps didn’t fit' },
+  { value: 'STEP_MISSING', label: 'Step missing' },
+  { value: 'WRONG_PARTS', label: 'Wrong parts' },
+  { value: 'TOO_VAGUE', label: 'Too vague' },
+  { value: 'OUT_OF_DATE', label: 'Out of date' },
+  { value: 'UNSAFE', label: 'Unsafe' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export async function sendFeedback(body: { entryId: string; kind: FeedbackKind; reason: FeedbackReason; note?: string; issueId?: string }) {
+  await api.post('/vrms/knowledge/feedback', body);
+}
+
+// ── Usage (spec 0044, AC-17) ──────────────────────────────────────────────
+
+export interface EntryUsage {
+  period: UsagePeriod;
+  headline: number | null;
+  uses: number;
+  suggested: number;
+  picked: number;
+  skipped: number;
+  skipShare: number | null;
+  followed: { count: number; of: number; share: number | null };
+  notFollowed: { reason: string; count: number }[];
+  flags: { reason: string; count: number }[];
+  repeatRepairs: { count: number; links: { fromTicketId: string; fromNumber: string; laterTicketId: string; laterNumber: string }[] };
+  returnedAtVerify: { count: number; of: number };
+  trend: { month: string; uses: number; fixedFirstTime: number }[];
+  /** Every group on this guide's tickets; `inReview` once it reached the threshold. */
+  ticketChanges: (TicketChangeGroup & { decided: boolean; inReview: boolean })[];
+}
+
+export async function getEntryUsage(id: string, period: UsagePeriod): Promise<EntryUsage> {
+  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params: { period } })).data;
+}
+
+// ── To review (spec 0044, AC-27 to AC-30) ─────────────────────────────────
+
+export type ReviewType = 'NEEDS_REVIEW' | 'FROM_MECHANICS' | 'TICKET_CHANGES' | 'RECURRING' | 'AI_FLAGS' | 'AI_DRAFTS';
+
+export interface ReviewRow {
+  type: ReviewType;
+  key: string;
+  entryId: string | null;
+  title: string;
+  reason: string;
+  count: number;
+  since: string;
+  unsafe: boolean;
+  /** Per type: Needs review `{ reasons, unsafeFlags }`, a mechanic suggestion, a ticket change group or a recurring problem group. */
+  payload: unknown;
+}
+
+export interface ReviewList {
+  total: number;
+  page: number;
+  types: { type: ReviewType; label: string }[];
+  rows: ReviewRow[];
+}
+
+/** `type` left out is All (Recurring problems excluded). */
+export async function getReview(type: ReviewType | undefined, page: number): Promise<ReviewList> {
+  return (await api.get<ReviewList>('/vrms/knowledge/review', { params: { type, page } })).data;
+}
+
+export interface ReviewedResult {
+  reviewBy: string;
+  lastReviewedAt: string;
+  updatedAt: string;
+  cleared: { reasons: string[]; feedbackRows: number };
+  stillWaiting: { unsafeFlags: number; suggestedChanges: number; ticketChanges: number };
+}
+
+export async function markReviewed(id: string, lastUpdatedAt: string): Promise<ReviewedResult> {
+  const result = (await api.post<ReviewedResult>(`/vrms/knowledge/entries/${id}/reviewed`, { lastUpdatedAt })).data;
+  refreshNavCounts();
+  return result;
+}
+
+export interface TicketChangeGroup {
+  entryId: string;
+  kind: 'ADDED' | 'REWORDED';
+  textKey: string;
+  label: string;
+  was: string | null;
+  tickets: number;
+  lastAt: string;
+}
+
+export async function decideTicketChange(body: {
+  entryId: string;
+  kind: 'ADDED' | 'REWORDED';
+  textKey: string;
+  decision: 'ADDED_TO_DRAFT' | 'IGNORED';
+}): Promise<{ decision: string; draft: { baseVersion: number; highlightStep: number | null } | null; appendedFallback: boolean }> {
+  const result = (await api.post('/vrms/knowledge/ticket-changes/decide', body)).data;
+  refreshNavCounts();
+  return result;
+}
+
+/** Rows under All, for the Suggestions tab badge (the sidebar reads `knowledgeReview`). */
+export async function getReviewCount(): Promise<number> {
+  return (await api.get<{ count: number }>('/vrms/knowledge/review/count')).data.count;
+}
+
+// ── History (spec 0044, AC-18) ────────────────────────────────────────────
+
+export interface VersionRow {
+  number: number;
+  note: string | null;
+  publishedByName: string | null;
+  publishedByEmail: string;
+  publishedAt: string;
+}
+
+export interface StatusChange {
+  id: string;
+  from: KnowledgeEntryStatus | null;
+  to: KnowledgeEntryStatus | 'REVIEWED' | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+export interface EntryVersions {
+  current: number | null;
+  versions: (VersionRow & { current: boolean })[];
+  statusChanges: StatusChange[];
+  /** Open tickets whose issue still follows an older version. */
+  olderTickets: { issueId: string; ticketId: string; repairNumber: string; status: RepairStatus; version: number }[];
+}
+
+export interface ListChange {
+  type: 'same' | 'added' | 'removed' | 'reworded';
+  from: string | null;
+  to: string | null;
+}
+
+export interface VersionDetail extends VersionRow {
+  content: EntryContent;
+  /** Only when compared: `before` is this version, `after` the live guide. */
+  diff?: { fields: { field: string; before: string | null; after: string | null }[]; steps: ListChange[]; parts: ListChange[] };
+}
+
+export async function getVersions(id: string): Promise<EntryVersions> {
+  return (await api.get<EntryVersions>(`/vrms/knowledge/entries/${id}/versions`)).data;
+}
+
+export async function getVersion(id: string, number: number, compare: boolean): Promise<VersionDetail> {
+  const params = compare ? { compare: 'current' } : undefined;
+  return (await api.get<VersionDetail>(`/vrms/knowledge/entries/${id}/versions/${number}`, { params })).data;
+}
+
+/** Publishes a new version copying an old one. */
+export async function restoreVersion(id: string, number: number, note: string) {
+  const response = await api.post<{ id: string; version: number }>(`/vrms/knowledge/entries/${id}/restore`, { number, note });
+  refreshNavCounts();
+  return response.data;
+}
+
+/** Trucks that are not retired, by plate (editors; at most 20). */
+export async function searchTrucks(q: string): Promise<{ vehicleId: string; plate: string; model: string }[]> {
+  return (await api.get<{ vehicleId: string; plate: string; model: string }[]>('/vrms/knowledge/trucks', { params: { q: q || undefined } })).data;
+}
+
+// ── The guide panel on a ticket (spec 0044, AC-36 to AC-38) ───────────────
+
+/** Word matches for one issue's text, best first; the ticket's truck orders them. */
+export async function searchForIssue(issueId: string, limit: number): Promise<KnowledgeSearchResult> {
+  return (await api.get<KnowledgeSearchResult>('/vrms/knowledge/search', { params: { issueId, limit } })).data;
+}
+
+export interface Offer {
+  entryId: string;
+  rank: number;
+  source: 'WORD_SEARCH' | 'AI';
+  surface: 'TICKET_PANEL' | 'AI_SUGGESTION';
+}
+
+/** Records what was shown. It never gets in the way of the ticket, so a failure stays quiet. */
+export async function recordOffers(issueId: string, offers: Offer[]) {
+  await api.post('/vrms/knowledge/offers', { issueId, offers }, { quiet: true });
 }

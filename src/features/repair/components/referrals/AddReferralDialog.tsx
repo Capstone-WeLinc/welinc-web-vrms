@@ -1,17 +1,19 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { FormAlert } from '../../../../components/shared/FormAlert';
 import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
+import type { FixOffer } from '../../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getCategories, type IssueCategory } from '../../../../lib/api/knowledgeApi';
 import { referralLabel, type ReferralDetail, type ReferralIssueLine } from '../../../../lib/api/referralsApi';
 import { guardedClose } from '../../hooks/useEditSession';
 import { referralAddDefaults, referralAddSchema, toIssueLines, type ReferralAddValues } from '../../lib/referralAdd';
+import { IssueHints } from '../IssueHints';
 
 interface AddReferralDialogProps {
   open: boolean;
@@ -38,6 +40,9 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
     defaultValues: referralAddDefaults(referral),
   });
   const { fields } = useFieldArray({ control, name: 'issues' });
+  const lines = useWatch({ control, name: 'issues' });
+  /** By line number: the guides each line's hints showed. */
+  const offers = useRef<Record<number, FixOffer[]>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +64,7 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
   const submit = async (values: ReferralAddValues) => {
     setFormError(null);
     try {
-      await onSave(toIssueLines(values));
+      await onSave(toIssueLines(values).map((line, i) => (offers.current[i] ? { ...line, offers: offers.current[i] } : line)));
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'That didn’t save. Try again.'));
     }
@@ -82,7 +87,7 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
         </>
       }
     >
-      <form id={formId} noValidate onSubmit={handleSubmit(submit)} className="flex flex-col gap-5">
+      <form id={formId} noValidate onSubmit={(event) => void handleSubmit(submit)(event)} className="flex flex-col gap-5">
         {formError && <FormAlert message={formError} />}
         <ol className="flex flex-col divide-y divide-divider">
           {fields.map((line, index) => (
@@ -117,6 +122,14 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
                 label="Issue"
                 required
                 render={({ field, controlProps }) => <Textarea {...field} {...controlProps} rows={2} />}
+              />
+              <IssueHints
+                text={lines[index]?.description ?? ''}
+                ticketId={ticket.id}
+                draftIssues={lines.slice(0, index).map((above) => above.description.trim() || 'Issue')}
+                onOffers={(shown) => {
+                  offers.current[index] = shown;
+                }}
               />
             </li>
           ))}

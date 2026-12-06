@@ -1,11 +1,11 @@
 import { formatClockTime } from '../../../lib/utils/format';
 import { useState, useEffect, useCallback } from 'react';
 import {
-  getAging, getAiStats, getAnalyticsSummary, getCostTrends, getGarageCosts,
+  getAging, getAiOutcomes, getAnalyticsSummary, getCostTrends, getGarageCosts,
   getIssueFrequency, getOutsourcing, getStatusBreakdown, getVehicleKpis, getVelocity,
 } from '../../../lib/api/analyticsApi';
 import type {
-  AiStats, Aging, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, OutsourcingMonth,
+  AiOutcomes, Aging, AnalyticsSummary, CostTrend, GarageCost, IssueFreq, OutsourcingMonth,
   StatusBreakdown, VehicleKpi, Velocity,
 } from '../../../lib/api/analyticsApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
@@ -23,7 +23,7 @@ interface SectionData {
   velocity: Velocity[];
   issueFreq: IssueFreq[];
   outsourcing: OutsourcingMonth[];
-  aiStats: AiStats | null;
+  aiOutcomes: AiOutcomes | null;
 }
 
 export type SectionKey = keyof SectionData;
@@ -34,12 +34,12 @@ export interface SectionState {
 }
 
 const SECTION_KEYS: SectionKey[] = [
-  'summary', 'trends', 'vehicles', 'statusBreakdown', 'garageCosts', 'aging', 'velocity', 'issueFreq', 'outsourcing', 'aiStats',
+  'summary', 'trends', 'vehicles', 'statusBreakdown', 'garageCosts', 'aging', 'velocity', 'issueFreq', 'outsourcing', 'aiOutcomes',
 ];
 
 const EMPTY_DATA: SectionData = {
   summary: null, trends: [], vehicles: [], statusBreakdown: [], garageCosts: [],
-  aging: [], velocity: [], issueFreq: [], outsourcing: [], aiStats: null,
+  aging: [], velocity: [], issueFreq: [], outsourcing: [], aiOutcomes: null,
 };
 
 const ALL_LOADING = Object.fromEntries(
@@ -57,8 +57,8 @@ function loader(key: SectionKey, aiOn: boolean): () => Promise<SectionData[Secti
     case 'velocity': return getVelocity;
     case 'issueFreq': return getIssueFrequency;
     case 'outsourcing': return getOutsourcing;
-    // Spec 0012, AC-13: no /vrms/ai/stats call while AI is off
-    case 'aiStats': return aiOn ? getAiStats : () => Promise.resolve(null);
+    // Spec 0012, AC-13: no /vrms/ai/outcomes call while AI is off
+    case 'aiOutcomes': return aiOn ? () => getAiOutcomes() : () => Promise.resolve(null);
   }
 }
 

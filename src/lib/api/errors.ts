@@ -132,3 +132,9 @@ export function getConflictCode(err: unknown): string | undefined {
   if (!isAxiosError<{ code?: string }>(err) || err.response?.status !== 409) return undefined;
   return err.response.data?.code;
 }
+
+/** The form field a 400 names, such as `note` on a publish (spec 0044, AC-26). */
+export function getFieldName(err: unknown): string | undefined {
+  if (!isAxiosError<{ field?: string }>(err) || err.response?.status !== 400) return undefined;
+  return err.response.data?.field;
+}

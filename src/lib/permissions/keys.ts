@@ -39,6 +39,8 @@ export type PermissionKey =
   | 'knowledge.view'
   | 'knowledge.suggest'
   | 'knowledge.edit'
+  // Spec 0044, AC-44: works only together with knowledge.edit
+  | 'knowledge.publish'
   // Suite spec 0013, AC-30, AC-31: the Users page as a team and work view. users.manage and
   // permissions.manage left with account and matrix editing (now in the portal)
   | 'team.manage'

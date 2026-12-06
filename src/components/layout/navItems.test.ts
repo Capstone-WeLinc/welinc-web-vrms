@@ -87,8 +87,8 @@ describe('getNavSections', () => {
         .filter((c) => c.hot)
         .map((c) => c.countKey);
 
-    expect(hot(CHIEF)).toEqual(['signoff', 'suggestions']);
-    expect(hot(ADMIN)).toEqual(['suggestions']);
+    expect(hot(CHIEF)).toEqual(['signoff', 'knowledgeReview']);
+    expect(hot(ADMIN)).toEqual(['knowledgeReview']);
     expect(hot(MECHANIC)).toEqual(['sentBack']);
   });
 
@@ -163,7 +163,7 @@ describe('getNavMatch', () => {
 // covers: spec 0027 AC-5, AC-14
 describe('counts', () => {
   it('fills each sub page from the counts and sums the hot ones for a closed parent', () => {
-    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, mine: 2, suggestions: 1 });
+    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, mine: 2, knowledgeReview: 1 });
     const repairs = filled[1].items[0] as NavItem;
 
     expect(repairs.children?.map((c) => c.count)).toEqual([12, 3, 2]);

@@ -1,6 +1,6 @@
 import type { Control } from 'react-hook-form';
 import { z } from 'zod';
-import type { EntryFields, KnowledgeEntryDetail, RepairPriority } from '../../../lib/api/knowledgeApi';
+import type { EntryContent, EntryFields, RepairPriority } from '../../../lib/api/knowledgeApi';
 
 // Spec 0007, AC-17 and AC-18. The limits match entry-fields.dto.ts in welinc-backend-vrms.
 
@@ -12,6 +12,10 @@ export const TEMPLATE_LIMIT = 1000;
 export const SAFETY_LIMIT = 500;
 export const STEP_LIMIT = 300;
 export const PART_LIMIT = 100;
+export const PART_NUMBER_LIMIT = 60;
+const MAX_COST = 999_999.99;
+
+export const EMPTY_PART_ROW = { text: '', quantity: '1', partNumber: '', cost: '' };
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 
@@ -38,6 +42,8 @@ function rowList(opts: { min: number; max: number; none: string | null; tooMany:
     .transform((rows) => rows.map((row) => row.text.trim()).filter(Boolean));
 }
 
+export const MAX_APPLIES = 10;
+
 export const entryFormSchema = z.object({
   name: z.string().trim().min(3, 'Name must be 3 to 100 characters.').max(NAME_LIMIT, 'Name must be 3 to 100 characters.'),
   categoryId: z.string().min(1, 'Choose a category.'),
@@ -60,15 +66,50 @@ export const entryFormSchema = z.object({
     long: STEP_LIMIT,
     rowMessage: 'Each fix step must be 3 to 300 characters.',
   }),
-  parts: rowList({
-    min: 0,
-    max: MAX_PARTS,
-    none: null,
-    tooMany: 'An entry can have up to 20 parts.',
-    short: 2,
-    long: PART_LIMIT,
-    rowMessage: 'Each part must be 2 to 100 characters.',
-  }),
+  componentId: z.string(),
+  // Applies to (AC-39): both empty means All trucks.
+  truckModels: z.array(z.object({ key: z.string(), label: z.string() })).max(MAX_APPLIES, 'Pick up to 10 truck models.'),
+  trucks: z.array(z.object({ vehicleId: z.string(), plate: z.string(), model: z.string() })).max(MAX_APPLIES, 'Pick up to 10 trucks.'),
+  // Empty rows are dropped on save; a row with anything typed must be complete (AC-22).
+  parts: z
+    .array(
+      z.object({
+        partId: z.string().optional(),
+        text: z.string(),
+        quantity: z.string(),
+        partNumber: z.string(),
+        cost: z.string(),
+      }),
+    )
+    .superRefine((rows, ctx) => {
+      let filled = 0;
+      rows.forEach((row, index) => {
+        const name = row.text.trim();
+        if (!name && !row.partNumber.trim() && !row.cost.trim()) return;
+        filled += 1;
+        const issue = (key: string, message: string) => ctx.addIssue({ code: 'custom', message, path: [index, key] });
+        if (name.length < 2 || name.length > PART_LIMIT) issue('text', 'Each part name must be 2 to 100 characters.');
+        const quantity = Number(row.quantity);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) issue('quantity', 'Quantity is 1 to 99.');
+        if (row.partNumber.trim().length > PART_NUMBER_LIMIT) issue('partNumber', 'Part number can be up to 60 characters.');
+        const cost = row.cost.trim();
+        if (cost && !(/^\d+(\.\d{1,2})?$/.test(cost) && Number(cost) >= 0.01 && Number(cost) <= MAX_COST)) {
+          issue('cost', 'Unit cost is 0.01 to 999,999.99.');
+        }
+      });
+      if (filled > MAX_PARTS) ctx.addIssue({ code: 'custom', message: 'A guide can have up to 20 parts.', path: [] });
+    })
+    .transform((rows) =>
+      rows
+        .filter((row) => row.text.trim())
+        .map((row) => ({
+          ...(row.partId ? { id: row.partId } : {}),
+          name: row.text.trim(),
+          quantity: Number(row.quantity),
+          partNumber: row.partNumber.trim() || null,
+          estimatedUnitCost: row.cost.trim() ? Number(row.cost) : null,
+        })),
+    ),
 });
 
 export type EntryFormInput = z.input<typeof entryFormSchema>;
@@ -78,6 +119,9 @@ export type EntryFormControl = Control<EntryFormInput, unknown, EntryFormValues>
 export const EMPTY_ENTRY_FORM: EntryFormInput = {
   name: '',
   categoryId: '',
+  componentId: '',
+  truckModels: [],
+  trucks: [],
   suggestedPriority: '',
   estimatedHours: '',
   symptoms: '',
@@ -87,25 +131,43 @@ export const EMPTY_ENTRY_FORM: EntryFormInput = {
   parts: [],
 };
 
-/** The editor's starting values for an existing entry. */
-export function entryToForm(entry: KnowledgeEntryDetail): EntryFormInput {
+/** The editor's starting values for a guide or its draft. */
+export function entryToForm(entry: EntryContent): EntryFormInput {
   return {
     name: entry.name,
     categoryId: entry.category.id,
+    componentId: entry.component?.id ?? '',
+    truckModels: entry.appliesTo.truckModels.map((m) => ({ key: `${m.make}|${m.model}`, label: m.label })),
+    trucks: entry.appliesTo.trucks.map((t) => ({ vehicleId: t.vehicleId, plate: t.plate, model: t.model })),
     suggestedPriority: entry.suggestedPriority,
     estimatedHours: entry.estimatedHours == null ? '' : String(entry.estimatedHours),
     symptoms: entry.symptoms,
     descriptionTemplate: entry.descriptionTemplate ?? '',
     safetyNotes: entry.safetyNotes ?? '',
     steps: entry.steps.map((s) => ({ text: s.text })),
-    parts: entry.parts.map((p) => ({ text: p.name })),
+    parts: entry.parts.map((p) => ({
+      partId: p.id,
+      text: p.name,
+      quantity: String(p.quantity),
+      partNumber: p.partNumber ?? '',
+      cost: p.estimatedUnitCost == null ? '' : String(p.estimatedUnitCost),
+    })),
   };
+}
+
+/** The server's keys are the lowercased make and model and its label is "Make Model", so the typed spelling is cut back out of the label. */
+export function splitModel({ key, label }: { key: string; label: string }) {
+  const make = key.slice(0, key.indexOf('|'));
+  return make ? { make: label.slice(0, make.length), model: label.slice(make.length + 1) } : { model: label };
 }
 
 export function toEntryFields(values: EntryFormValues): EntryFields {
   return {
     name: values.name,
     categoryId: values.categoryId,
+    componentId: values.componentId || null,
+    truckModels: values.truckModels.map(splitModel),
+    vehicleIds: values.trucks.map((t) => t.vehicleId),
     suggestedPriority: values.suggestedPriority as RepairPriority,
     estimatedHours: values.estimatedHours,
     symptoms: values.symptoms,

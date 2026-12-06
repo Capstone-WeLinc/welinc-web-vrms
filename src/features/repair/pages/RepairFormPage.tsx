@@ -287,6 +287,7 @@ export function RepairFormPage() {
             driverOptional={!!referralId}
           />
           <IssueLoggingSection
+            vehicleId={vehicleId}
             control={control}
             categories={options.categories}
             entries={options.entries}

@@ -211,7 +211,7 @@ export function issueSchema(mode: 'add' | 'edit', needsReason: boolean) {
       }
       if (!v.rootCause.trim()) ctx.addIssue({ code: 'custom', path: ['rootCause'], message: 'Choose a root cause.' });
       // Optional only with a known fix, whose name is then used (spec 0016, AC-5)
-      if (!text && !v.knowledgeEntryId) ctx.addIssue({ code: 'custom', path: ['text'], message: 'Describe the issue, or pick a known fix.' });
+      if (!text && !v.knowledgeEntryId) ctx.addIssue({ code: 'custom', path: ['text'], message: 'Describe the issue, or pick a guide.' });
       else if (text.length > ISSUE_DESCRIPTION_MAX) {
         ctx.addIssue({ code: 'custom', path: ['text'], message: `Keep it to ${ISSUE_DESCRIPTION_MAX} characters.` });
       }

@@ -190,7 +190,7 @@ describe('issueEventLines', () => {
         type: 'ISSUE_EDITED',
         changes: [c('description', '[Brakes] A', '[Engine] B'), c('system', 'Brakes', 'Engine'), c('knowledgeEntry', 'Pads', null)],
       }),
-    ).toEqual(['Now: B', 'Was: A', 'System: Brakes → Engine', 'Known fix removed: Pads']);
+    ).toEqual(['Now: B', 'Was: A', 'System: Brakes → Engine', 'Guide removed: Pads']);
     expect(
       issueEventLines({ type: 'ISSUE_REMOVED', changes: [c('issue', '[Brakes] A', null), c('resolutionNote', 'Bled the lines', null)] }),
     ).toEqual(['A', 'System: Brakes', 'What fixed it: Bled the lines']);

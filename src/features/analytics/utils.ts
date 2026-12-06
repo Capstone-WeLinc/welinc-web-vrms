@@ -1,6 +1,5 @@
 import { formatPeso } from '../../lib/utils/format';
 import type { CSSProperties } from 'react';
-import type { AiStats } from '../../lib/api/analyticsApi';
 
 // Ticket status names from spec 0010
 export const STATUS_COLORS: Record<string, string> = {
@@ -59,20 +58,6 @@ export function filterByPeriod<T extends { month?: string; date?: string }>(data
     const parsed = key === 'month' ? new Date(raw + '-01') : new Date(raw.replace(' ', ' 1, '));
     return parsed >= cutoff;
   });
-}
-
-/** The feedback numbers as stored; all zero when nobody has rated a diagnosis yet. */
-export function getAiFeedbackStats(aiStats: AiStats | null) {
-  const s = aiStats?.satisfaction;
-  const totalFb = s?.total_feedback ?? 0;
-  const helpful = s?.helpful_count ?? 0;
-  return {
-    totalFb,
-    helpful,
-    notHelpful: Math.max(0, totalFb - helpful),
-    satRate: s?.satisfaction_rate ?? 0,
-    avgRating: s?.avg_rating ?? 0,
-  };
 }
 
 export const tooltipStyle: CSSProperties = {

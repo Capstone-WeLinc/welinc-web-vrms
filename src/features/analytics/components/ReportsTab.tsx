@@ -14,7 +14,7 @@ const COUNT_HEADERS = ['Month', 'Repair Count'];
 // With costs hidden, sorting by spend would leak it
 const COUNT_SORT_OPTIONS = ['month', 'repairs'] as const;
 
-export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, aiStats, aiOn, sections, retry, costsHidden, complete }: AnalyticsData) {
+export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, aiOutcomes, aiOn, sections, retry, costsHidden, complete }: AnalyticsData) {
   const [reportSort, setReportSort] = useState<ReportSort>('month');
   const sort: ReportSort = costsHidden && reportSort === 'spend' ? 'month' : reportSort;
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
@@ -28,7 +28,7 @@ export function ReportsTab({ summary, trends, vehicles, garageCosts, issueFreq, 
   const totalSpendAll = trends.reduce((a, b) => a + (b.total_spend ?? 0), 0);
   const totalRepairsAll = trends.reduce((a, b) => a + b.repair_count, 0);
   const maxRepairs = Math.max(...trends.map(t => t.repair_count));
-  const exportData = { summary, trends, reportRows: sortedReport, vehicles, garageCosts, issueFreq, aiStats, aiOn, costsHidden };
+  const exportData = { summary, trends, reportRows: sortedReport, vehicles, garageCosts, issueFreq, aiOutcomes, aiOn, costsHidden };
   // Spec 0013, AC-6: never export while a section is loading or failed
   const exportBlocked = !complete;
   const exportTitle = exportBlocked ? 'Export is available once every section has loaded' : undefined;

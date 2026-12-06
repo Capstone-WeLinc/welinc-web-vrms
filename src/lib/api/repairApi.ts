@@ -11,6 +11,7 @@ import type {
   RepairStatus,
   RepairTicket,
 } from '../../types';
+import type { FixOffer } from './aiApi';
 import type { RepairView } from '../../features/repair/lib/repairViews';
 
 export interface RepairListParams {
@@ -129,10 +130,16 @@ export async function linkIssueKnowledge(
   issueId: string,
   knowledgeEntryId: string | null,
   lastUpdatedAt: string,
+  /** Update checklist: the same guide at its latest version (spec 0044, AC-35). */
+  refresh?: boolean,
+  /** Set when the guide came from the AI's match (spec 0042, AC-11). */
+  suggestionId?: string,
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/issues/${issueId}/knowledge`, {
     knowledgeEntryId,
     lastUpdatedAt,
+    ...(refresh ? { refresh } : {}),
+    ...(suggestionId ? { suggestionId } : {}),
   });
   return response.data;
 }
@@ -164,7 +171,7 @@ export interface UpdateCostsPayload {
   isLumpSum: boolean;
   partsCost?: number;
   laborCost?: number;
-  parts?: { description: string; unitCost: number; quantity: number }[];
+  parts?: { description: string; unitCost: number; quantity: number; knowledgeEntryPartId?: string }[];
   lastUpdatedAt: string;
 }
 
@@ -235,6 +242,7 @@ export interface AddIssuePayload extends TicketEditBase {
   /** Left out when blank and a known fix is picked: the server uses its name. */
   description?: string;
   knowledgeEntryId?: string;
+  offers?: FixOffer[];
 }
 
 export async function addTicketIssue(repairId: string, payload: AddIssuePayload): Promise<RepairTicket> {
@@ -247,7 +255,7 @@ export async function addTicketIssue(repairId: string, payload: AddIssuePayload)
 export async function editTicketIssue(
   repairId: string,
   issueId: string,
-  payload: TicketEditBase & { categoryId: string; text: string },
+  payload: TicketEditBase & { categoryId: string; text: string; offers?: FixOffer[] },
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/issues/${issueId}`, payload);
   return response.data;
@@ -299,4 +307,11 @@ export async function overrideRepairStatus(
   const response = await api.post<RepairTicket>(`/vrms/repairs/${repairId}/status-override`, payload);
   refreshNavCounts(); // the sidebar counts follow the move, as for a normal one
   return response.data;
+}
+
+export type FixNoteChoice = 'USE' | 'EDIT' | 'ORIGINAL';
+
+/** The verifier's pick for one issue's note (spec 0042, AC-22). `text` goes with EDIT only. */
+export async function chooseFixNote(repairId: string, issueId: string, choice: FixNoteChoice, text?: string) {
+  await api.put(`/vrms/repairs/${repairId}/issues/${issueId}/fix-note`, { choice, text });
 }

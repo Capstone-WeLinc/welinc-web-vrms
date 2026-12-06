@@ -1,7 +1,5 @@
-import { Controller, useFieldArray, useFormState, useWatch } from 'react-hook-form';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { FieldError, FormField } from '@/components/ui/field';
+import { useWatch } from 'react-hook-form';
+import { FormField } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,18 +8,18 @@ import { cn } from '@/lib/utils';
 import { FieldRow, FormSection } from '../../../components/shared/FormSection';
 import { PRIORITY_DOT } from '../../../components/shared/priorityStyles';
 import type { IssueCategory } from '../../../lib/api/knowledgeApi';
+import type { KnowledgeComponent } from '../../../lib/api/knowledgeLookupsApi';
 import { PRIORITY_OPTIONS } from '../../../lib/repairOptions';
 import {
-  MAX_PARTS,
-  MAX_STEPS,
   NAME_LIMIT,
-  PART_LIMIT,
   SAFETY_LIMIT,
-  STEP_LIMIT,
   SYMPTOMS_LIMIT,
   TEMPLATE_LIMIT,
   type EntryFormControl,
 } from '../lib/entryFormSchema';
+
+// A Select can't hold an empty value.
+const NONE = 'none';
 
 type TextName = 'symptoms' | 'descriptionTemplate' | 'safetyNotes';
 
@@ -35,7 +33,19 @@ function CharCount({ control, name, limit }: { control: EntryFormControl; name: 
   );
 }
 
-export function BasicsSection({ control, categories }: { control: EntryFormControl; categories: IssueCategory[] }) {
+interface BasicsSectionProps {
+  control: EntryFormControl;
+  categories: IssueCategory[];
+  /** Every component; the list shows the chosen system's own. Null while it can't be read. */
+  components: KnowledgeComponent[] | null;
+  /** A new system clears the component, which belongs to the old one. */
+  onSystemChange: () => void;
+}
+
+export function BasicsSection({ control, categories, components, onSystemChange }: BasicsSectionProps) {
+  const categoryId = useWatch({ control, name: 'categoryId' });
+  const componentId = useWatch({ control, name: 'componentId' });
+  const options = (components ?? []).filter((c) => c.categoryId === categoryId && (c.isActive || c.id === componentId));
   return (
     <FormSection title="Basics">
       <FormField
@@ -50,12 +60,19 @@ export function BasicsSection({ control, categories }: { control: EntryFormContr
         <FormField
           control={control}
           name="categoryId"
-          label="Category"
+          label="System"
           required
           render={({ field, controlProps }) => (
-            <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+            <Select
+              name={field.name}
+              value={field.value}
+              onValueChange={(value) => {
+                field.onChange(value);
+                onSystemChange();
+              }}
+            >
               <SelectTrigger {...controlProps} ref={field.ref} onBlur={field.onBlur} className="h-11 w-full md:h-10">
-                <SelectValue placeholder="Choose a category" />
+                <SelectValue placeholder="Choose a system" />
               </SelectTrigger>
               <SelectContent>
                 {categories.map((c) => (
@@ -67,6 +84,31 @@ export function BasicsSection({ control, categories }: { control: EntryFormContr
             </Select>
           )}
         />
+        {components && (
+          <FormField
+            control={control}
+            name="componentId"
+            label="Component"
+            description="Optional."
+            render={({ field, controlProps }) => (
+              <Select name={field.name} value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? '' : value)}>
+                <SelectTrigger {...controlProps} ref={field.ref} onBlur={field.onBlur} className="h-11 w-full md:h-10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>None</SelectItem>
+                  {options.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.isActive ? c.name : `${c.name} (inactive)`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        )}
+      </FieldRow>
+      <FieldRow>
         <FormField
           control={control}
           name="estimatedHours"
@@ -92,7 +134,7 @@ export function BasicsSection({ control, categories }: { control: EntryFormContr
         name="suggestedPriority"
         label="Suggested priority"
         required
-        description="Raises the ticket's priority when this entry is picked."
+        description="Raises the ticket's priority when this guide is picked."
         render={({ field, controlProps, labelId }) => (
           <ChoiceChipGroup
             id={controlProps.id}
@@ -122,7 +164,7 @@ export function BasicsSection({ control, categories }: { control: EntryFormContr
 
 export function LooksLikeSection({ control }: { control: EntryFormControl }) {
   return (
-    <FormSection title="What it looks like">
+    <FormSection title="What you see">
       <FormField
         control={control}
         name="symptoms"
@@ -151,158 +193,10 @@ export function SafetySection({ control }: { control: EntryFormControl }) {
         control={control}
         name="safetyNotes"
         label="Safety notes"
-        description="Shown first on the entry and on the ticket, in a warning box."
+        description="Shown first on the guide and on the ticket, in a warning box."
         render={({ field, controlProps }) => <Textarea {...field} {...controlProps} rows={3} className="text-base-input md:text-body" />}
       />
       <CharCount control={control} name="safetyNotes" limit={SAFETY_LIMIT} />
     </FormSection>
   );
 }
-
-interface RowListSectionProps {
-  control: EntryFormControl;
-  name: 'steps' | 'parts';
-  title: string;
-  /** "step" or "part", for labels like "Move step 2 up". */
-  noun: string;
-  addLabel: string;
-  max: number;
-  limit: number;
-  /** Fix steps keep at least one row; parts may have none. */
-  minRows: number;
-  emptyText?: string;
-}
-
-/** Numbered rows with Move up, Move down and Remove (AC-17). Empty rows are dropped on save. */
-function RowListSection({ control, name, title, noun, addLabel, max, limit, minRows, emptyText }: RowListSectionProps) {
-  const { fields, append, remove, swap } = useFieldArray({ control, name });
-  const { errors } = useFormState({ control, name });
-  const listError = errors[name]?.message ?? errors[name]?.root?.message;
-  const listErrorId = `${name}-error`;
-  const limitId = `${name}-limit`;
-  const atMax = fields.length >= max;
-
-  return (
-    <FormSection title={title}>
-      {fields.length === 0 && emptyText && <p className="text-body text-muted-foreground">{emptyText}</p>}
-      <ol className="flex flex-col gap-3" aria-describedby={listError ? listErrorId : undefined}>
-        {fields.map((item, index) => {
-          const n = index + 1;
-          return (
-            // On a phone the buttons wrap under the text, so the input keeps a usable width.
-            <li key={item.id} className="flex flex-wrap items-start gap-2">
-              <span
-                aria-hidden="true"
-                className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-body font-semibold text-primary tabular-nums md:mt-1.5"
-              >
-                {n}
-              </span>
-              <Controller
-                control={control}
-                name={`${name}.${index}.text` as `${typeof name}.${number}.text`}
-                render={({ field, fieldState }) => (
-                  <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
-                    <Input
-                      {...field}
-                      aria-label={`${noun[0].toUpperCase()}${noun.slice(1)} ${n}`}
-                      aria-invalid={fieldState.invalid}
-                      aria-describedby={fieldState.invalid ? `${name}-${index}-error` : undefined}
-                      maxLength={limit}
-                      className="h-11 text-base-input md:h-10 md:text-body"
-                    />
-                    {fieldState.invalid && <FieldError id={`${name}-${index}-error`} errors={[fieldState.error]} />}
-                  </div>
-                )}
-              />
-              <div className="ml-auto flex shrink-0 gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 md:size-10"
-                  aria-label={`Move ${noun} ${n} up`}
-                  disabled={index === 0}
-                  onClick={() => swap(index, index - 1)}
-                >
-                  <ArrowUp aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 md:size-10"
-                  aria-label={`Move ${noun} ${n} down`}
-                  disabled={index === fields.length - 1}
-                  onClick={() => swap(index, index + 1)}
-                >
-                  <ArrowDown aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 text-muted-foreground hover:text-destructive md:size-10"
-                  aria-label={`Remove ${noun} ${n}`}
-                  disabled={fields.length <= minRows}
-                  onClick={() => remove(index)}
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {listError && <FieldError id={listErrorId} errors={[{ message: listError }]} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="touch"
-          className="md:h-10 md:text-body"
-          disabled={atMax}
-          aria-describedby={limitId}
-          onClick={() => append({ text: '' })}
-        >
-          <Plus aria-hidden="true" />
-          {addLabel}
-        </Button>
-        <p id={limitId} className="text-caption text-muted-foreground tabular-nums">
-          {fields.length} of {max}
-        </p>
-      </div>
-    </FormSection>
-  );
-}
-
-export function StepsSection({ control }: { control: EntryFormControl }) {
-  return (
-    <RowListSection
-      control={control}
-      name="steps"
-      title="Fix steps"
-      noun="step"
-      addLabel="Add step"
-      max={MAX_STEPS}
-      limit={STEP_LIMIT}
-      minRows={1}
-    />
-  );
-}
-
-export function PartsSection({ control }: { control: EntryFormControl }) {
-  return (
-    <RowListSection
-      control={control}
-      name="parts"
-      title="Typical parts"
-      noun="part"
-      addLabel="Add part"
-      max={MAX_PARTS}
-      limit={PART_LIMIT}
-      minRows={0}
-      emptyText="No parts yet. Add the ones this fix usually needs."
-    />
-  );
-}
-

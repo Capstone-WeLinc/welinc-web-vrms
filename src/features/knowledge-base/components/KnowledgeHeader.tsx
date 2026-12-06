@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 
 import { cn } from '@/lib/utils';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { getSuggestionCount } from '../../../lib/api/knowledgeApi';
+import { getReviewCount } from '../../../lib/api/knowledgeApi';
 import { useLoad } from '../hooks/useLoad';
 
 interface KnowledgeHeaderProps {
@@ -13,7 +13,7 @@ interface KnowledgeHeaderProps {
   action?: ReactNode;
 }
 
-const fetchCount = () => getSuggestionCount();
+const fetchCount = () => getReviewCount();
 
 const TABS = [
   { to: '/knowledge-base', label: 'Library', end: true },
@@ -27,7 +27,7 @@ export function KnowledgeHeader({ isEditor, suggestionCount, action }: Knowledge
   const count = suggestionCount ?? fetched.data ?? 0;
   return (
     <>
-      <PageHeader title="Knowledge base" context="Known fixes from your own repairs." action={action} />
+      <PageHeader title="Knowledge base" context="Guides from your own repairs." action={action} />
       {isEditor && (
         <nav aria-label="Knowledge base sections" className="-mt-2 mb-6 overflow-x-auto border-b border-border">
           <ul className="flex w-max gap-1">

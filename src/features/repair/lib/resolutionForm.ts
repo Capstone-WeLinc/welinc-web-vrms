@@ -71,7 +71,7 @@ export function noteLongEnough(note: string | undefined, minLength: number) {
 
 /**
  * Spec 0014, AC-18: after a Return to mechanic the dialog opens with each issue's saved note, hours and
- * "Followed the known fix". A linked issue with no saved choice still defaults to ticked.
+ * "Followed the guide". A linked issue with no saved choice still defaults to ticked.
  */
 export function resolutionDefaults(issues: RepairIssue[] | undefined): ResolutionRow[] {
   return (issues ?? []).map((issue) => ({

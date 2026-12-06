@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Link2, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, Flag, Link2, Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,10 +14,16 @@ import { confirm } from '../../../components/shared/confirm/confirm';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { useClamped } from '../../../hooks/useClamped';
-import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
+import { getApiErrorMessage, getApiErrorStatus, getConflictCode } from '../../../lib/api/errors';
 import { linkIssueKnowledge } from '../../../lib/api/repairApi';
 import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
+import { GuideMatches } from './GuideMatches';
+import { GuidePanel } from './GuidePanel';
+import { AiGuess } from './AiParts';
+import type { IssueSuggestion } from '../../../lib/api/aiApi';
+import { TypicalPartsDialog } from './TypicalPartsDialog';
+import { newerVersion } from '../lib/guideMatches';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
 import { knownFixOptions } from '../lib/knownFixOptions';
 import { relinkLossMessage, STEP_TAG_TOOLTIP, stepTag } from '../lib/checklist';
@@ -31,8 +37,11 @@ import {
   stripSystem,
   tickedCount,
 } from '../lib/issueRow';
+import { FixNotePick } from './FixNotePick';
 import { hasSavedResolution } from '../lib/resolutionForm';
+import { FeedbackDialog } from '../../knowledge-base/components/FeedbackDialog';
 import { SuggestDialog } from '../../knowledge-base/components/SuggestDialog';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 
 /** Same option shape as the repair form picker (spec 0007, AC-24, AC-27). */
 interface ProgressProps {
@@ -134,7 +143,7 @@ function FixParts({ issue }: { issue: RepairIssue }) {
       {issue.categoryName && <span className="max-w-full min-w-0 truncate md:shrink-0">{issue.categoryName}</span>}
       {entry ? (
         <span className="flex max-w-full min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate">Known fix: {entry.name}</span>
+          <span className="min-w-0 truncate">Guide: {entry.name}</span>
           {entry.status !== 'ACTIVE' && (
             <span className="shrink-0">
               <StatusBadge status={entry.status} />
@@ -142,7 +151,7 @@ function FixParts({ issue }: { issue: RepairIssue }) {
           )}
         </span>
       ) : (
-        <span className="shrink-0">No known fix</span>
+        <span className="shrink-0">No guide</span>
       )}
       {safetyNote(issue) && <span className="shrink-0 font-medium text-warning-text">Safety</span>}
     </>
@@ -247,6 +256,13 @@ export interface IssueRowProps {
   canTick: boolean;
   entries: ReturnType<typeof useEntryOptions>;
   onToggle: (step: RepairIssueStep, checked: boolean) => void;
+  /** Spec 0042: this issue's AI part; absent while AI can't be read. */
+  ai?: IssueSuggestion;
+  onAiChanged: () => void;
+  /** Reads the ticket again, quietly. */
+  onRefresh: () => void;
+  /** Spec 0042, AC-12: absent without ai.use or on a finished ticket; `blocked` says why it can't run. */
+  suggestAgain?: { run: () => void; blocked: string | null; busy: boolean };
   /** A relinked checklist brings its own ticks. */
   onRelinked: () => void;
   onChanged: (ticket: RepairTicket) => void;
@@ -261,11 +277,14 @@ export interface IssueRowProps {
 /** Spec 0024, AC-1 to AC-10: one foldable issue. Closed it reads; open it holds the work. */
 export function IssueRow(props: IssueRowProps) {
   const { ticket, issue, index, steps, state, canLink, knowledgeOn, canTick, entries } = props;
-  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps } = props;
+  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged, suggestAgain, onRefresh } = props;
   const { showToast } = useToast();
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
+  const [feedback, setFeedback] = useState<'FLAG' | 'NOT_FOLLOWED' | null>(null);
+  const canFlag = useCan('knowledge.suggest') && knowledgeOn;
+  const open = ticket.status !== 'CLOSED' && ticket.status !== 'CANCELLED';
   const entry = issue.knowledgeEntry;
   const text = stripSystem(issue.description);
   // AC-12: a repeated root cause shows once on the row; Suggest keeps the text as stored, prefix off
@@ -275,11 +294,47 @@ export function IssueRow(props: IssueRowProps) {
   const n = index + 1;
   const safety = safetyNote(issue);
 
+  const newer = newerVersion(issue);
+  // Spec 0042, AC-22: whoever may verify this ticket, while it waits for sign off and after it closes
+  const picksNote = ticket.can.verify && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED') && !!issue.fixNote?.original?.trim();
+  const editsGuides = useCan('knowledge.edit');
+  const aiOn = useModuleOn('ai');
+  const draftable = editsGuides && aiOn && ticket.status === 'CLOSED';
+  const [addingParts, setAddingParts] = useState(false);
+  const canAddParts = ticket.can.editCosts && open && (issue.knowledgeParts?.length ?? 0) > 0;
+
+  /** The same guide's latest steps; asks first (spec 0044, AC-35). */
+  const updateChecklist = async () => {
+    if (!entry) return;
+    const ok = await confirm({
+      title: 'Replace the checklist?',
+      description: relinkLossMessage(steps) ?? `The steps become the ones in v${newer}.`,
+      confirmText: 'Update checklist',
+      tone: relinkLossMessage(steps) ? 'destructive' : 'default',
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      const updated = await linkIssueKnowledge(ticket.id, issue.id, entry.id, ticket.updatedAt, true);
+      onRelinked();
+      onChanged(updated);
+      showToast('Checklist updated', 'success');
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409) {
+        onStale();
+        return;
+      }
+      showToast(getApiErrorMessage(err, 'Couldn’t update the checklist.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /**
    * Link, relink or remove (null). Asks first when ticked steps would be cleared (spec 0007, AC-29),
    * or steps added or reworded on this ticket would be lost (spec 0023, AC-14).
    */
-  const link = async (entryId: string | null) => {
+  const link = async (entryId: string | null, suggestionId?: string) => {
     if (entry && entryId === entry.id) {
       setChanging(false);
       return;
@@ -296,17 +351,22 @@ export function IssueRow(props: IssueRowProps) {
     }
     setSaving(true);
     try {
-      const updated = await linkIssueKnowledge(ticket.id, issue.id, entryId, ticket.updatedAt);
+      const updated = await linkIssueKnowledge(ticket.id, issue.id, entryId, ticket.updatedAt, false, suggestionId);
       onRelinked();
       setChanging(false);
       onChanged(updated);
-      showToast(entryId ? 'Known fix linked' : 'Known fix removed', 'success');
+      showToast(entryId ? 'Guide linked' : 'Guide removed', 'success');
     } catch (err) {
+      if (getConflictCode(err) === 'SUGGESTION_STALE') {
+        showToast('That suggestion is out of date. Showing the latest.', 'error');
+        onAiChanged();
+        return;
+      }
       if (getApiErrorStatus(err) === 409) {
         onStale();
         return;
       }
-      showToast(getApiErrorMessage(err, 'Couldn’t change the known fix.'), 'error');
+      showToast(getApiErrorMessage(err, 'Couldn’t change the guide.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -315,18 +375,18 @@ export function IssueRow(props: IssueRowProps) {
   const picker = (
     <div className="flex flex-col gap-1.5">
       <Combobox
-        aria-label={entry ? `Replace the known fix for issue ${n}` : `Link a known fix to issue ${n}`}
+        aria-label={entry ? `Replace the guide for issue ${n}` : `Link a guide to issue ${n}`}
         options={knownFixOptions(entries.options ?? [], issue.categoryId ?? '')}
         value={entry?.id ?? ''}
         onValueChange={(value) => void link(value)}
-        placeholder={entries.options ? 'Link a known fix' : 'Loading known fixes…'}
+        placeholder={entries.options ? 'Link a guide' : 'Loading guides…'}
         searchPlaceholder="Search by name or symptom"
-        emptyText="No known fix matches."
+        emptyText="No guide matches."
         disabled={saving || !entries.options}
       />
       {entries.failed && (
         <Button type="button" variant="link" size="sm" className="h-auto self-start px-0" onClick={entries.retry}>
-          Couldn’t load known fixes. Try again
+          Couldn’t load guides. Try again
         </Button>
       )}
     </div>
@@ -334,7 +394,8 @@ export function IssueRow(props: IssueRowProps) {
 
   // AC-7: Change known fix only when the issue may be relinked; Open known fix while the module is on
   const canChange = canLink && entry != null;
-  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn));
+  const canFlagIt = !!entry && canFlag;
+  const hasMenu = !!(onEdit || onRemove || canChange || (entry && knowledgeOn) || canFlagIt || suggestAgain);
   const resolution = hasSavedResolution(issue);
 
   // AC-7: the row menu on the header line, beside the fold button and never inside it; with no menu its
@@ -350,7 +411,7 @@ export function IssueRow(props: IssueRowProps) {
       {canChange && (
         <DropdownMenuItem onSelect={() => setChanging(true)}>
           <Link2 aria-hidden="true" />
-          Change known fix
+          Change guide
         </DropdownMenuItem>
       )}
       {entry && knowledgeOn && (
@@ -358,11 +419,27 @@ export function IssueRow(props: IssueRowProps) {
           {/* Menu text, not link blue */}
           <Link to={`/knowledge-base/${entry.id}`} className="text-popover-foreground no-underline">
             <BookOpen aria-hidden="true" />
-            Open known fix
+            Open guide
           </Link>
         </DropdownMenuItem>
       )}
-      {onRemove && (onEdit || canChange || (entry && knowledgeOn)) && <DropdownMenuSeparator />}
+      {suggestAgain && (
+        <DropdownMenuItem disabled={!!suggestAgain.blocked || suggestAgain.busy} onSelect={suggestAgain.run}>
+          <Sparkles aria-hidden="true" />
+          {/* A disabled item takes no hover, so the reason is written under it */}
+          <span className="flex flex-col">
+            Suggest again
+            {suggestAgain.blocked && <span className="text-caption">{suggestAgain.blocked}</span>}
+          </span>
+        </DropdownMenuItem>
+      )}
+      {canFlagIt && (
+        <DropdownMenuItem onSelect={() => setFeedback('FLAG')}>
+          <Flag aria-hidden="true" />
+          Flag this guide
+        </DropdownMenuItem>
+      )}
+      {onRemove && (onEdit || canChange || (entry && knowledgeOn) || suggestAgain) && <DropdownMenuSeparator />}
       {onRemove && (
         <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           <Trash2 aria-hidden="true" />
@@ -393,6 +470,40 @@ export function IssueRow(props: IssueRowProps) {
         </span>
         <ProgressColumn {...progress} />
       </AccordionTrigger>
+
+      {/* Outside the fold and its button, so it is on hand while the row is closed (spec 0044, AC-36) */}
+      {entry && knowledgeOn && (
+        <div className="flex flex-wrap items-center gap-3 pb-3 pl-7">
+          <GuidePanel
+            issue={issue}
+            saving={saving}
+            onUpdate={canLink ? () => void updateChecklist() : undefined}
+            onAddParts={canAddParts ? () => setAddingParts(true) : undefined}
+            onNotFollowed={canTick && open ? () => setFeedback('NOT_FOLLOWED') : undefined}
+            onFlag={canFlag ? () => setFeedback('FLAG') : undefined}
+            ai={ai?.suggestion?.kind === 'KNOWN_FIX' ? ai.suggestion : undefined}
+            canLink={canLink}
+            onAiChanged={onAiChanged}
+          />
+          {newer != null && <span className="text-caption font-medium text-warning-text tabular-nums">Newer version v{newer}</span>}
+          {issue.knowledgeUnsafe && <span className="text-caption font-semibold text-error">Flagged unsafe, under review</span>}
+        </div>
+      )}
+      {!entry && knowledgeOn && (canLink || ai?.suggestion?.kind === 'AI_GUESS') && (
+        <div className="flex flex-wrap items-center gap-3 pb-3 pl-7">
+          {canLink && (
+            <GuideMatches
+              issueId={issue.id}
+              description={issue.description}
+              saving={saving}
+              onUse={(entryId, suggestionId) => void link(entryId, suggestionId)}
+              ai={ai}
+              onAiChanged={onAiChanged}
+            />
+          )}
+          {ai?.suggestion?.kind === 'AI_GUESS' && <AiGuess issueId={issue.id} suggestion={ai.suggestion} records={canLink} onChanged={onAiChanged} draftable={draftable} />}
+        </div>
+      )}
 
       {/* AC-7: the safety note, the checklist, the step actions, then the resolution */}
       <AccordionContent className="flex flex-col gap-3 pl-7">
@@ -450,7 +561,7 @@ export function IssueRow(props: IssueRowProps) {
                 className="h-auto min-h-11 max-w-full self-start px-0 text-left whitespace-normal md:min-h-0"
                 onClick={() => setSuggesting(true)}
               >
-                Suggest a known fix
+                Suggest a guide
               </Button>
               <SuggestDialog open={suggesting} onOpenChange={setSuggesting} kind="NEW_ENTRY" repairIssueId={issue.id} initialBody={text} />
             </div>
@@ -470,11 +581,19 @@ export function IssueRow(props: IssueRowProps) {
               )}
             </p>
             {(issue.resolutionNote || issue.followedKnownFix) && (
-              <p className="break-words whitespace-pre-line text-foreground">{issue.resolutionNote ?? 'Followed the known fix'}</p>
+              <p className="break-words whitespace-pre-line text-foreground">{issue.resolutionNote ?? 'Followed the guide'}</p>
             )}
+            {picksNote && issue.fixNote && <FixNotePick ticketId={ticket.id} issueId={issue.id} note={issue.fixNote} onSaved={onRefresh} />}
           </div>
         )}
       </AccordionContent>
+      {addingParts && (
+        <TypicalPartsDialog ticket={ticket} lines={issue.knowledgeParts ?? []} onClose={() => setAddingParts(false)} onSaved={onChanged} onStale={onStale} />
+      )}
+      {/* Outside the fold, so Flag from the row menu works on a closed issue too */}
+      {entry && feedback && (
+        <FeedbackDialog open onOpenChange={(next) => !next && setFeedback(null)} entryId={entry.id} entryName={entry.name} kind={feedback} issueId={issue.id} />
+      )}
     </AccordionItem>
   );
 }

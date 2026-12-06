@@ -31,6 +31,8 @@ const partSchema = z.object({
   description: z.string().trim().min(1, 'Enter a description.').max(200, 'Keep it to 200 characters or fewer.'),
   unitCost: amount('unit cost'),
   quantity: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number of 1 or more.'),
+  // Carried through untouched, so editing costs by hand keeps the guide link (spec 0044, AC-24).
+  knowledgeEntryPartId: z.string().optional(),
 });
 
 // Only the active mode is checked: hidden item rows never block a lump sum save, and the other way round.
@@ -39,7 +41,7 @@ const costsSchema = z
     mode: z.enum(['lump', 'itemized']),
     partsCost: z.string(),
     laborCost: amount('labor cost'),
-    parts: z.array(z.object({ description: z.string(), unitCost: z.string(), quantity: z.string() })),
+    parts: z.array(z.object({ description: z.string(), unitCost: z.string(), quantity: z.string(), knowledgeEntryPartId: z.string().optional() })),
   })
   .superRefine((values, ctx) => {
     if (values.mode === 'lump') {
@@ -74,7 +76,12 @@ function formValues(ticket: RepairTicket): CostValues {
     partsCost: ticket.partsCost != null && !itemized ? String(ticket.partsCost) : '',
     laborCost: ticket.laborCost != null ? String(ticket.laborCost) : '',
     parts: itemized
-      ? parts.map((p) => ({ description: p.description, unitCost: String(p.unitCost), quantity: String(p.quantity) }))
+      ? parts.map((p) => ({
+          description: p.description,
+          unitCost: String(p.unitCost),
+          quantity: String(p.quantity),
+          knowledgeEntryPartId: p.knowledgeEntryPartId ?? undefined,
+        }))
       : [EMPTY_PART],
   };
 }
@@ -140,6 +147,7 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
               description: p.description.trim(),
               unitCost: toNumber(p.unitCost),
               quantity: Number(p.quantity),
+              knowledgeEntryPartId: p.knowledgeEntryPartId,
             })),
           }),
     };
