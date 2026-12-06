@@ -106,6 +106,9 @@ export interface AppliesTo {
 
 export interface EntryDraftSummary {
   baseVersion: number;
+  /** Who started the draft; never changes. */
+  authorId: string | null;
+  /** Who saved it last. */
   updatedByName: string | null;
   updatedByEmail: string;
   updatedAt: string;
