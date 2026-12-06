@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
 import type { RepairTicket } from '../../../types';
@@ -31,7 +31,7 @@ export function DashboardTicketRow({
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="flex flex-wrap items-center gap-2">
-            <PlateChip plate={ticket.vehiclePlate} />
+            <PlateText plate={ticket.vehiclePlate} />
             {lead ?? <StatusBadge status={ticket.status} />}
           </span>
           <span className="flex flex-wrap gap-x-1.5 text-caption text-muted-foreground">

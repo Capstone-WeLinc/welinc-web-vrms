@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '../../../../components/shared/ErrorState';
-import { PlateChip } from '../../../../components/shared/PlateChip';
+import { PlateText } from '../../../../components/shared/PlateText';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
 import { addReferralToTicket, referralLabel, rejectReferral } from '../../../../lib/api/referralsApi';
@@ -96,7 +96,7 @@ function ReferralBody({ referral }: { referral: Ready }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label="Truck">
           <span className="flex flex-wrap items-center gap-2">
-            <PlateChip plate={vehicle.plateNumber} />
+            <PlateText plate={vehicle.plateNumber} />
             <span className="text-muted-strong">{vehicle.model}</span>
           </span>
         </Fact>

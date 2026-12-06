@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { confirm } from '../../../components/shared/confirm/confirm';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
@@ -178,7 +178,7 @@ export function MechanicOpenTickets({ user, onChanged, className = 'mt-5 border-
               <li key={ticket.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <PlateChip plate={ticket.plateNumber} />
+                    <PlateText plate={ticket.plateNumber} />
                     <StatusBadge status={ticket.repairStatus} />
                   </span>
                   <span className="text-caption text-muted-foreground">

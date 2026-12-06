@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
 import type { Column, RowAction } from '../../../components/shared/data-table/types';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import { getManagedVehicles, type ManagedVehicle } from '../../../lib/api/vehiclesApi';
@@ -77,7 +77,7 @@ export function VehiclesSection() {
         mobile: 'title',
         cell: (v) => (
           <div className="flex flex-col items-start gap-1">
-            <PlateChip plate={v.plateNumber} />
+            <PlateText plate={v.plateNumber} />
             <span className="text-caption text-muted-foreground">{makeAndModel(v)}</span>
           </div>
         ),

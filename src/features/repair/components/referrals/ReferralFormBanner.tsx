@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormAlert } from '../../../../components/shared/FormAlert';
-import { PlateChip } from '../../../../components/shared/PlateChip';
+import { PlateText } from '../../../../components/shared/PlateText';
 import type { ReferralState } from '../../hooks/useReferral';
 
 /**
@@ -44,7 +44,7 @@ export function ReferralFormBanner({ referral, blocker }: { referral: Exclude<Re
             'From VMMS fuel anomaly'
           )}
         </h2>
-        <PlateChip plate={r.vehicle.plateNumber} />
+        <PlateText plate={r.vehicle.plateNumber} />
       </div>
       <p className="text-small text-muted-foreground">
         A VMMS inspection found {r.findings.length === 1 ? 'one item' : `${r.findings.length} items`} for repair. Each one is an issue line

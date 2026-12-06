@@ -4,7 +4,7 @@ import { ArrowRight, CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ErrorState } from '../../../components/shared/ErrorState';
-import { PlateChip } from '../../../components/shared/PlateChip';
+import { PlateText } from '../../../components/shared/PlateText';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { useAuthStore } from '../../../store/authStore';
 import { dueLabel } from '../../../lib/utils/due';
@@ -72,7 +72,7 @@ function SignOffSummary({ count, oldest, now }: { count: number; oldest: RepairT
         </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
           Oldest
-          <PlateChip plate={oldest.vehiclePlate} />
+          <PlateText plate={oldest.vehiclePlate} />
           <span>
             by {signOffNames(oldest.mechanics)}, waiting {timeInStatus(oldest.statusChangedAt, now)}
           </span>
@@ -106,7 +106,7 @@ function QueueRow({ ticket, now }: { ticket: RepairTicket; now: number }) {
         className="flex min-h-11 flex-col gap-1 px-4 py-3 outline-none transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none md:px-5"
       >
         <span className="flex items-center gap-3">
-          <PlateChip plate={ticket.vehiclePlate} />
+          <PlateText plate={ticket.vehiclePlate} />
           <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{signOffNames(ticket.mechanics)}</span>
           <span className={cn('shrink-0 text-caption tabular-nums', WAIT_TONE[tone])}>
             {timeInStatus(ticket.statusChangedAt, now)}
