@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { BreadcrumbTail } from '../../../components/layout/Breadcrumbs';
@@ -170,6 +170,12 @@ export function RepairDetailPage() {
       navigate('/repairs', { replace: true });
     },
   });
+  // `reload` is a new function each render; the fix note poll needs one that stays
+  const reloadRef = useRef(reload);
+  useEffect(() => {
+    reloadRef.current = reload;
+  });
+  const refresh = useCallback(() => void reloadRef.current(), []);
   // Spec 0019: the edit dialogs, one at a time, each with the ticket it opened with (AC-22)
   const edits = useEditSession();
   // Spec 0029 (child 0003), AC-16: an open ticket's truck, read live from BMS once per visit
@@ -884,6 +890,7 @@ export function RepairDetailPage() {
                     canWork={!readOnly && canWorkTicket(ticket)}
                     onChanged={replace}
                     onStale={handleStale}
+                    onRefresh={refresh}
                     onEditSteps={
                       !readOnly && canEditChecklist(ticket) ? (issue) => edits.open('checklist', ticket, { issueId: issue.id }) : null
                     }

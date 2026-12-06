@@ -24,6 +24,8 @@ interface IssuesSectionProps {
   onChanged: (ticket: RepairTicket) => void;
   /** A 409: the page says so and loads the latest ticket. */
   onStale: () => void;
+  /** Reads the ticket again without a toast (a fix note pick, or a tidy still being written). */
+  onRefresh: () => void;
   /** Spec 0023, AC-2 and AC-4: opens Edit steps for an issue; null when the caller can't edit steps now. */
   onEditSteps?: ((issue: RepairIssue) => void) | null;
   /** Spec 0019, AC-14 to AC-16: Add issue, and each issue's Edit and Remove; null when the caller can't edit. */
@@ -35,7 +37,7 @@ interface IssuesSectionProps {
 }
 
 /** Spec 0024: the issues as foldable rows, each with its progress and state. */
-export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps, edit }: IssuesSectionProps) {
+export function IssuesSection({ ticket, canWork, onChanged, onStale, onRefresh, onEditSteps, edit }: IssuesSectionProps) {
   const list = useTicketFiles().attachments.list;
   const issues = ticket.issues ?? [];
   const knowledgeOn = useModuleOn('knowledge');
@@ -121,6 +123,7 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
                 onRelinked={() => ticks.clearIssue(issue.id)}
                 onChanged={onChanged}
                 onStale={onStale}
+                onRefresh={onRefresh}
                 onEdit={edit ? () => edit.onEdit(issue) : undefined}
                 onEditSteps={onEditSteps ? () => onEditSteps(issue) : undefined}
                 // Spec 0019, AC-17: a ticket always keeps one issue, so the last one has no Remove

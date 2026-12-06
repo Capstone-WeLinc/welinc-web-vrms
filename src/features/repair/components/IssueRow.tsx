@@ -37,6 +37,7 @@ import {
   stripSystem,
   tickedCount,
 } from '../lib/issueRow';
+import { FixNotePick } from './FixNotePick';
 import { hasSavedResolution } from '../lib/resolutionForm';
 import { FeedbackDialog } from '../../knowledge-base/components/FeedbackDialog';
 import { SuggestDialog } from '../../knowledge-base/components/SuggestDialog';
@@ -258,6 +259,8 @@ export interface IssueRowProps {
   /** Spec 0042: this issue's AI part; absent while AI can't be read. */
   ai?: IssueSuggestion;
   onAiChanged: () => void;
+  /** Reads the ticket again, quietly. */
+  onRefresh: () => void;
   /** Spec 0042, AC-12: absent without ai.use or on a finished ticket; `blocked` says why it can't run. */
   suggestAgain?: { run: () => void; blocked: string | null; busy: boolean };
   /** A relinked checklist brings its own ticks. */
@@ -274,7 +277,7 @@ export interface IssueRowProps {
 /** Spec 0024, AC-1 to AC-10: one foldable issue. Closed it reads; open it holds the work. */
 export function IssueRow(props: IssueRowProps) {
   const { ticket, issue, index, steps, state, canLink, knowledgeOn, canTick, entries } = props;
-  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged, suggestAgain } = props;
+  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged, suggestAgain, onRefresh } = props;
   const { showToast } = useToast();
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -292,6 +295,8 @@ export function IssueRow(props: IssueRowProps) {
   const safety = safetyNote(issue);
 
   const newer = newerVersion(issue);
+  // Spec 0042, AC-22: whoever may verify this ticket, while it waits for sign off and after it closes
+  const picksNote = ticket.can.verify && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED') && !!issue.fixNote?.original?.trim();
   const editsGuides = useCan('knowledge.edit');
   const aiOn = useModuleOn('ai');
   const draftable = editsGuides && aiOn && ticket.status === 'CLOSED';
@@ -578,6 +583,7 @@ export function IssueRow(props: IssueRowProps) {
             {(issue.resolutionNote || issue.followedKnownFix) && (
               <p className="break-words whitespace-pre-line text-foreground">{issue.resolutionNote ?? 'Followed the guide'}</p>
             )}
+            {picksNote && issue.fixNote && <FixNotePick ticketId={ticket.id} issueId={issue.id} note={issue.fixNote} onSaved={onRefresh} />}
           </div>
         )}
       </AccordionContent>

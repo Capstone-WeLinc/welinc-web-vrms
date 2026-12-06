@@ -170,6 +170,17 @@ export interface RepairIssue {
   hoursSpent: number | null;
   followedKnownFix: boolean | null;
   resolvedAt: string | null;
+  fixNote?: FixNote;
+}
+
+/** The AI's tidy wording beside the mechanic's note, and the verifier's pick (spec 0042, AC-21 to AC-24). */
+export interface FixNote {
+  original: string | null;
+  tidy: string | null;
+  tidyState: 'NONE' | 'WAITING' | 'READY' | 'USED' | 'EDITED' | 'ORIGINAL_KEPT' | 'FAILED';
+  checked: string | null;
+  checkedBy: { id: string | null; name: string | null } | null;
+  checkedAt: string | null;
 }
 
 /** One issue's "What fixed it" on the move to For verification (spec 0007, AC-31). */

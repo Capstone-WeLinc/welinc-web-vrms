@@ -306,3 +306,10 @@ export async function overrideRepairStatus(
   refreshNavCounts(); // the sidebar counts follow the move, as for a normal one
   return response.data;
 }
+
+export type FixNoteChoice = 'USE' | 'EDIT' | 'ORIGINAL';
+
+/** The verifier's pick for one issue's note (spec 0042, AC-22). `text` goes with EDIT only. */
+export async function chooseFixNote(repairId: string, issueId: string, choice: FixNoteChoice, text?: string) {
+  await api.put(`/vrms/repairs/${repairId}/issues/${issueId}/fix-note`, { choice, text });
+}

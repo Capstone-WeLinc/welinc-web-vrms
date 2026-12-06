@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { confirm } from '../../../components/shared/confirm/confirm';
 import { useToast } from '../../../context/toast';
-import { reviewSuggestionFlags, type AiFlagPayload } from '../../../lib/api/aiApi';
+import { getAiStatus, reviewSuggestionFlags, type AiFlagPayload } from '../../../lib/api/aiApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import {
   decideTicketChange,
@@ -17,8 +17,10 @@ import {
 } from '../../../lib/api/knowledgeApi';
 import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import { FROM_SUGGESTIONS, groupOrigin, suggestionOrigin } from '../lib/editorOrigin';
+import { aiRunReason } from '../../repair/lib/aiRun';
 import { useDraftWithAi } from '../hooks/useDraftWithAi';
 import { useEntry } from '../hooks/useKnowledgeData';
+import { useLoad } from '../hooks/useLoad';
 import { AiDraftRow, AiFlagRow } from './AiReviewRows';
 import { MarkReviewedButton } from './MarkReviewedButton';
 import { MechanicSuggestionRow } from './MechanicSuggestionRow';
@@ -32,6 +34,10 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
   const [busy, setBusy] = useState(false);
   const aiOn = useModuleOn('ai');
   const { drafting, draft } = useDraftWithAi();
+  // Without ai.use, or if the read fails, the button stays on and the server's answer says why
+  const usesAi = useCan('ai.use');
+  const aiStatus = useLoad(row.type === 'RECURRING' && aiOn && usesAi ? 'status' : null, getAiStatus, '');
+  const draftBlocked = aiStatus.data ? aiRunReason(aiStatus.data) : null;
   const entry = useEntry(row.type === 'NEEDS_REVIEW' ? row.entryId : null);
 
   const run = async (work: () => Promise<unknown>, done: string, fail: string) => {
@@ -150,6 +156,7 @@ export function ReviewPanel({ row, onChanged }: { row: ReviewRow; onChanged: () 
         group={group}
         busy={busy || drafting}
         drafting={drafting}
+        draftBlocked={draftBlocked}
         onDraft={aiOn ? () => void draft(group.issueIds) : undefined}
         onCreate={() => openEditor(groupOrigin(group))}
         onDismiss={() =>

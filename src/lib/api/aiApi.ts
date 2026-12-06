@@ -104,3 +104,8 @@ export interface AiDraftSources {
 export async function getDraftSources(entryId: string) {
   return (await api.get<AiDraftSources>(`/vrms/ai/drafts/${entryId}`, { quiet: true })).data;
 }
+
+/** Whether AI can run now, for buttons outside a ticket (spec 0042, AC-3). */
+export async function getAiStatus() {
+  return (await api.get<{ aiUsable: boolean; pausedUntil: string | null }>('/vrms/ai/status', { quiet: true })).data;
+}
