@@ -128,6 +128,16 @@ export interface RepairIssueStep {
 export type StepOrigin = 'KNOWN_FIX' | 'ADDED';
 
 /** One issue on a ticket, as formatTicket sends it (spec 0007, AC-27). */
+/** One part line of the linked guide. `usualUnitCost` comes only to cost holders. */
+export interface GuidePartLine {
+  id: string;
+  name: string;
+  quantity: number;
+  partNumber: string | null;
+  usualUnitCost?: number | null;
+  alreadyAdded: boolean;
+}
+
 export interface RepairIssue {
   id: string;
   /** `[System] Root cause: text`. */
@@ -146,6 +156,12 @@ export interface RepairIssue {
     typicalHours: number | null;
     estimatedHours: number | null;
   } | null;
+  // Spec 0044, AC-35 and AC-36: on a single ticket's linked issues only.
+  knowledgeVersion?: number | null;
+  knowledgeLatestVersion?: number | null;
+  knowledgeHeadline?: { percent: number | null; label: string } | null;
+  knowledgeUnsafe?: { flaggedAt: string; note: string | null } | null;
+  knowledgeParts?: GuidePartLine[];
   /** Spec 0023, AC-6: the checklist lock the Edit steps dialog sends back. */
   checklistVersion: number;
   steps: RepairIssueStep[];

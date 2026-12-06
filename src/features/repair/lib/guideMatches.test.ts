@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchLine, matchOffers, shouldRecord } from './guideMatches';
+import { matchLine, matchOffers, newerVersion, partsLine, shouldRecord } from './guideMatches';
 
 describe('guide matches', () => {
   it('reads the headline and the usual hours', () => {
@@ -13,5 +13,17 @@ describe('guide matches', () => {
     expect(shouldRecord('i1', matches)).toBe(true);
     expect(shouldRecord('i1', matches)).toBe(false);
     expect(shouldRecord('i1', [matches[1]])).toBe(true);
+  });
+});
+
+describe('linked guide', () => {
+  it('offers only a later version', () => {
+    expect(newerVersion({ knowledgeVersion: 3, knowledgeLatestVersion: 4 })).toBe(4);
+    expect(newerVersion({ knowledgeVersion: 4, knowledgeLatestVersion: 4 })).toBeNull();
+    expect(newerVersion({ knowledgeVersion: null, knowledgeLatestVersion: 4 })).toBeNull();
+  });
+
+  it('lists parts with their quantity', () => {
+    expect(partsLine([{ name: 'Cap seal', quantity: 1 }, { name: 'DOT 3 fluid', quantity: 2 }])).toBe('Cap seal, DOT 3 fluid ×2');
   });
 });

@@ -19,6 +19,8 @@ import { linkIssueKnowledge } from '../../../lib/api/repairApi';
 import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
 import { GuideMatches } from './GuideMatches';
+import { GuidePanel } from './GuidePanel';
+import { newerVersion } from '../lib/guideMatches';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
 import { knownFixOptions } from '../lib/knownFixOptions';
 import { relinkLossMessage, STEP_TAG_TOOLTIP, stepTag } from '../lib/checklist';
@@ -281,6 +283,35 @@ export function IssueRow(props: IssueRowProps) {
   const n = index + 1;
   const safety = safetyNote(issue);
 
+  const newer = newerVersion(issue);
+
+  /** The same guide's latest steps; asks first (spec 0044, AC-35). */
+  const updateChecklist = async () => {
+    if (!entry) return;
+    const ok = await confirm({
+      title: 'Replace the checklist?',
+      description: relinkLossMessage(steps) ?? `The steps become the ones in v${newer}.`,
+      confirmText: 'Update checklist',
+      tone: relinkLossMessage(steps) ? 'destructive' : 'default',
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      const updated = await linkIssueKnowledge(ticket.id, issue.id, entry.id, ticket.updatedAt, true);
+      onRelinked();
+      onChanged(updated);
+      showToast('Checklist updated', 'success');
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409) {
+        onStale();
+        return;
+      }
+      showToast(getApiErrorMessage(err, 'Couldn’t update the checklist.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /**
    * Link, relink or remove (null). Asks first when ticked steps would be cleared (spec 0007, AC-29),
    * or steps added or reworded on this ticket would be lost (spec 0023, AC-14).
@@ -408,6 +439,19 @@ export function IssueRow(props: IssueRowProps) {
       </AccordionTrigger>
 
       {/* Outside the fold and its button, so it is on hand while the row is closed (spec 0044, AC-36) */}
+      {entry && knowledgeOn && (
+        <div className="flex flex-wrap items-center gap-3 pb-3 pl-7">
+          <GuidePanel
+            issue={issue}
+            saving={saving}
+            onUpdate={canLink ? () => void updateChecklist() : undefined}
+            onNotFollowed={canTick && open ? () => setFeedback('NOT_FOLLOWED') : undefined}
+            onFlag={canFlag ? () => setFeedback('FLAG') : undefined}
+          />
+          {newer != null && <span className="text-caption font-medium text-warning-text tabular-nums">Newer version v{newer}</span>}
+          {issue.knowledgeUnsafe && <span className="text-caption font-semibold text-error">Flagged unsafe, under review</span>}
+        </div>
+      )}
       {!entry && knowledgeOn && canLink && (
         <div className="flex pb-3 pl-7">
           <GuideMatches issueId={issue.id} description={issue.description} saving={saving} onUse={(entryId) => void link(entryId)} />
@@ -477,14 +521,6 @@ export function IssueRow(props: IssueRowProps) {
           )
         )}
 
-        {/* AC-33: the people working the issue say why they left the guide */}
-        {entry && canTick && open && knowledgeOn && (
-          <div className="-ml-2 flex">
-            <Button type="button" variant="ghost" size="sm" className={quiet} onClick={() => setFeedback('NOT_FOLLOWED')}>
-              Didn’t follow it? Say why
-            </Button>
-          </div>
-        )}
         {resolution && (
           // AC-7: one block, the label with the hours on its right, then the note
           <div className="flex flex-col gap-1 border-t border-border pt-3 text-body">

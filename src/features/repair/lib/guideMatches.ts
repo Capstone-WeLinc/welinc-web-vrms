@@ -20,3 +20,13 @@ export function shouldRecord(issueId: string, matches: { id: string }[]) {
   recorded.add(key);
   return true;
 }
+
+/** The newer version a linked issue can move to, or null. */
+export function newerVersion({ knowledgeVersion, knowledgeLatestVersion }: { knowledgeVersion?: number | null; knowledgeLatestVersion?: number | null }) {
+  return knowledgeVersion != null && knowledgeLatestVersion != null && knowledgeLatestVersion > knowledgeVersion ? knowledgeLatestVersion : null;
+}
+
+/** "Parts: master cylinder, DOT 3 fluid ×2" */
+export function partsLine(parts: { name: string; quantity: number }[]) {
+  return parts.map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name)).join(', ');
+}
