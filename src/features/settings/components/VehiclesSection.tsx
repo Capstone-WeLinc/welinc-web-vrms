@@ -137,7 +137,7 @@ export function VehiclesSection() {
             {STATUS_CHIPS.map((value) => (
               <SegmentedControlItem key={value} value={value}>
                 {value === 'ALL' ? 'All' : statusLabel(value)}
-                {vehicles.state === 'ready' && <span className="font-mono text-caption">{counts[value].toLocaleString()}</span>}
+                {vehicles.state === 'ready' && <span className="tabular-nums text-caption">{counts[value].toLocaleString()}</span>}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>

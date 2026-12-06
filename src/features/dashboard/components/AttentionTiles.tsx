@@ -15,7 +15,7 @@ export function AttentionTiles({ tiles }: { tiles: AttentionTile[] }) {
   return (
     <div className={tileGridClass(tiles.length)}>
       {tiles.map((tile) => (
-        <LiveFlash key={tile.caption} watch={tile.value} className="block rounded-2xl">
+        <LiveFlash key={tile.caption} watch={tile.value} className="block rounded-xl">
           <StatCard caption={tile.caption} value={tile.value} href={tile.href} hot={tile.hot} />
         </LiveFlash>
       ))}

@@ -24,7 +24,7 @@ import { useLoad } from '../hooks/useLoad';
 import { FROM_SUGGESTIONS, groupOrigin, suggestionOrigin } from '../lib/editorOrigin';
 
 const fetchSuggestions = () => getSuggestions();
-const PANEL = 'rounded-2xl border border-transparent bg-card shadow-card';
+const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
 
 function SectionHeading({ id, title, count }: { id: string; title: string; count?: string }) {
   return (

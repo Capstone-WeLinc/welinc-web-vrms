@@ -67,7 +67,7 @@ function SignOffSummary({ count, oldest, now }: { count: number; oldest: RepairT
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="flex flex-wrap items-baseline gap-x-3 text-subheading font-semibold text-foreground">
-          <span className="font-mono text-display font-semibold text-foreground">{count}</span>
+          <span className="text-stat tabular-nums text-foreground">{count}</span>
           {count === 1 ? 'repair waiting for verification' : 'repairs waiting for verification'}
         </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
@@ -209,7 +209,7 @@ export function ChiefDashboard() {
 
           <section
             aria-label="At a glance"
-            className="flex flex-col gap-4 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5"
+            className="flex flex-col gap-4 rounded-xl border border-transparent bg-card p-4 shadow-card md:p-5"
           >
             <SignOffSummary count={derived.queueCount} oldest={derived.queue[0]} now={fetchedAt} />
             <div className="border-t border-border pt-4">

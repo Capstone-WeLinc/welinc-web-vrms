@@ -31,13 +31,13 @@ const baseColumns: Column<ReferralRow>[] = [
     header: 'Findings',
     mobile: 'field',
     align: 'end',
-    cell: (r) => <span className="font-mono">{r.findingsCount}</span>,
+    cell: (r) => <span className="tabular-nums">{r.findingsCount}</span>,
   },
   {
     id: 'received',
     header: 'Received',
     mobile: 'field',
-    cell: (r) => <span className="font-mono whitespace-nowrap">{formatDateTime(r.receivedAt)}</span>,
+    cell: (r) => <span className="tabular-nums whitespace-nowrap">{formatDateTime(r.receivedAt)}</span>,
   },
 ];
 

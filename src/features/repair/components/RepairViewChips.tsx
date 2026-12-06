@@ -35,7 +35,7 @@ export function RepairViewChips() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'rounded-full px-1.5 font-mono text-caption',
+                        'rounded-full px-1.5 tabular-nums text-caption',
                         page.hot ? 'bg-highlight text-highlight-foreground' : current ? 'bg-sidebar-count' : 'bg-muted text-muted-foreground',
                       )}
                     >

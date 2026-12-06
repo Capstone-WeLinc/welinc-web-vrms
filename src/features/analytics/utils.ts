@@ -79,20 +79,20 @@ export const tooltipStyle: CSSProperties = {
   border: '1px solid var(--border)',
   borderRadius: '10px',
   color: 'var(--text)',
-  fontSize: '0.82rem',
+  fontSize: 13,
   boxShadow: '0 8px 24px color-mix(in srgb, var(--foreground) 18%, transparent)',
   padding: '8px 12px',
 };
 export const tooltipItemStyle: CSSProperties = {
   color: 'var(--text)',
   fontWeight: 700,
-  fontSize: '0.82rem',
+  fontSize: 13,
 };
 export const tooltipLabelStyle: CSSProperties = {
   color: 'var(--muted-foreground)',
   fontWeight: 600,
-  fontSize: '0.78rem',
+  fontSize: 13,
   marginBottom: 2,
 };
 export const chartTooltipProps = { contentStyle: tooltipStyle, itemStyle: tooltipItemStyle, labelStyle: tooltipLabelStyle };
-export const axisTick = { fill: 'var(--muted-foreground)', fontSize: 11 };
+export const axisTick = { fill: 'var(--muted-foreground)', fontSize: 12, fontVariantNumeric: 'tabular-nums' };

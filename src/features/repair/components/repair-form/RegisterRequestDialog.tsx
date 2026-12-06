@@ -85,7 +85,7 @@ export function RegisterRequestDialog({ open, onOpenChange, garages, onSubmit }:
           name="plateNumber"
           label="Plate"
           required
-          render={({ field, controlProps }) => <Input {...field} {...controlProps} autoComplete="off" className="font-mono uppercase" />}
+          render={({ field, controlProps }) => <Input {...field} {...controlProps} autoComplete="off" className="tabular-nums" />}
         />
         <FormField
           control={control}

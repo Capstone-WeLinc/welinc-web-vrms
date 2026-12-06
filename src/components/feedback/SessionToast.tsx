@@ -71,7 +71,7 @@ export function SessionToastBody({ warning }: { warning: Warning }) {
       body={
         <>
           You'll be signed out in{' '}
-          <span aria-hidden="true" className="font-mono font-medium text-foreground">
+          <span aria-hidden="true" className="tabular-nums font-medium text-foreground">
             {countdown(left)}
           </span>{' '}
           for inactivity.

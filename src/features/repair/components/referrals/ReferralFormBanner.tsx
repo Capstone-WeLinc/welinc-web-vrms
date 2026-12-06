@@ -11,7 +11,7 @@ import type { ReferralState } from '../../hooks/useReferral';
 export function ReferralFormBanner({ referral, blocker }: { referral: Exclude<ReferralState, { state: 'none' }>; blocker: string | null }) {
   if (referral.state === 'loading') {
     return (
-      <div className="mb-4 flex max-w-3xl flex-col gap-2 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5" aria-busy="true">
+      <div className="mb-4 flex max-w-3xl flex-col gap-2 rounded-xl border border-transparent bg-card p-4 shadow-card md:p-5" aria-busy="true">
         <Skeleton className="h-5 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
@@ -33,7 +33,7 @@ export function ReferralFormBanner({ referral, blocker }: { referral: Exclude<Re
   }
   const { referral: r } = referral;
   return (
-    <section aria-label="VMMS referral" className="mb-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-transparent bg-card p-4 shadow-card md:p-5">
+    <section aria-label="VMMS referral" className="mb-4 flex max-w-3xl flex-col gap-3 rounded-xl border border-transparent bg-card p-4 shadow-card md:p-5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="text-subheading text-foreground">
           {r.workOrderNumber ? (

@@ -24,7 +24,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="lg:hidden">
           <BrandMark tone="card" />
         </div>
-        <div className="w-full max-w-md rounded-2xl border border-transparent bg-card p-6 shadow-card sm:p-8">{children}</div>
+        <div className="w-full max-w-md rounded-xl border border-transparent bg-card p-6 shadow-card sm:p-8">{children}</div>
       </main>
     </div>
   );

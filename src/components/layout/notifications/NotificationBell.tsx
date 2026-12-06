@@ -86,7 +86,7 @@ export function NotificationBell() {
       {badge && (
         <span
           aria-hidden="true"
-          className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-mono text-caption font-semibold text-primary-foreground ring-2 ring-card"
+          className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 tabular-nums text-caption font-semibold text-primary-foreground ring-2 ring-card"
         >
           {badge}
         </span>

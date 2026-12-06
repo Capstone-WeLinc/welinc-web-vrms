@@ -252,7 +252,7 @@ export function RepairListPage() {
           <SegmentedControlItem value="referrals">
             Referrals
             {referrals.waitingCount !== null && referrals.waitingCount > 0 && (
-              <span className="font-mono text-caption">{referrals.waitingCount.toLocaleString()}</span>
+              <span className="tabular-nums text-caption">{referrals.waitingCount.toLocaleString()}</span>
             )}
           </SegmentedControlItem>
         </SegmentedControl>

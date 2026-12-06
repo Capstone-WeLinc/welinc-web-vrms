@@ -8,10 +8,10 @@ import { LiveFlash } from '../../../components/shared/LiveFlash';
  */
 export function AtOutsideShopsCard({ count, late }: { count: number; late: number }) {
   return (
-    <LiveFlash watch={[count, late]} className="block rounded-2xl">
+    <LiveFlash watch={[count, late]} className="block rounded-xl">
       <Link
         to="/repairs?view=atShop"
-        className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring md:p-5"
+        className="flex items-center gap-3 rounded-xl bg-card p-4 shadow-card outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring md:p-5"
       >
         <Store aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
         <span className="flex min-w-0 flex-col">

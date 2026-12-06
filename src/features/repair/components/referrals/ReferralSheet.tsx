@@ -102,10 +102,10 @@ function ReferralBody({ referral }: { referral: Ready }) {
         </Fact>
         <Fact label="Garage">{vehicle.garage?.name ?? <span className="text-muted-foreground">—</span>}</Fact>
         <Fact label="Odometer">
-          <span className="font-mono">{referral.odometerReading.toLocaleString()} km</span>
+          <span className="tabular-nums">{referral.odometerReading.toLocaleString()} km</span>
         </Fact>
         <Fact label="Received">
-          <span className="font-mono">{formatDateTime(referral.receivedAt)}</span>
+          <span className="tabular-nums">{formatDateTime(referral.receivedAt)}</span>
         </Fact>
         <Fact label="Status">{REFERRAL_STATUS_LABEL[referral.status]}</Fact>
         {referral.repairTicket && (
@@ -119,7 +119,7 @@ function ReferralBody({ referral }: { referral: Ready }) {
 
       <section aria-labelledby="referral-findings" className="flex flex-col gap-2">
         <h3 id="referral-findings" className="text-group text-foreground">
-          Findings <span className="font-mono text-muted-foreground">{referral.findings.length}</span>
+          Findings <span className="tabular-nums text-muted-foreground">{referral.findings.length}</span>
         </h3>
         <ul className="flex flex-col divide-y divide-divider">
           {referral.findings.map((finding, index) => (

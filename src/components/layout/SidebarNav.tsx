@@ -38,7 +38,7 @@ function Bubble({ count, hot, name }: { count: number; hot: boolean; name: strin
       <span
         aria-hidden="true"
         className={cn(
-          'ml-auto shrink-0 rounded-full px-1.5 font-mono text-caption',
+          'ml-auto shrink-0 rounded-full px-1.5 tabular-nums text-caption',
           hot ? 'bg-highlight text-highlight-foreground' : 'bg-sidebar-count text-sidebar-foreground',
         )}
       >

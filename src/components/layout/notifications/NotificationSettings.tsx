@@ -112,7 +112,7 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
             {groupPreferences(view.types).map(({ group, types }) => (
               <div key={group} role="group" aria-label={group}>
                 <div className="flex items-end gap-3 px-4 pt-4 pb-1">
-                  <h3 className="flex-1 text-caption font-semibold tracking-wide text-muted-foreground uppercase">{group}</h3>
+                  <h3 className="flex-1 text-caption font-semibold text-muted-foreground">{group}</h3>
                   <span aria-hidden="true" className="w-12 text-center text-caption text-muted-foreground">
                     Bell
                   </span>

@@ -88,7 +88,7 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
           {fields.map((line, index) => (
             <li key={line.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
               <span className="text-label text-muted-strong">
-                Finding <span className="font-mono">{index + 1}</span> of <span className="font-mono">{fields.length}</span>
+                Finding <span className="tabular-nums">{index + 1}</span> of <span className="tabular-nums">{fields.length}</span>
               </span>
               <FormField
                 control={control}

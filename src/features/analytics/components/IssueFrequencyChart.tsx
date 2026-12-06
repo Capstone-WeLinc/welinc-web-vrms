@@ -19,7 +19,7 @@ export function IssueFrequencyChart({ data, gradientId }: { data: IssueFreq[]; g
             <YAxis
               type="category"
               dataKey="description"
-              tick={{ fill: 'var(--text)', fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: 'var(--text)', fontSize: 12, fontWeight: 500 }}
               tickFormatter={(v: string) => {
                 const cleaned = cleanIssueLabel(v);
                 return cleaned.length > 40 ? `${cleaned.substring(0, 40)}…` : cleaned;
@@ -39,7 +39,7 @@ export function IssueFrequencyChart({ data, gradientId }: { data: IssueFreq[]; g
               fill={`url(#${gradientId})`}
               radius={[0, 6, 6, 0]}
               barSize={18}
-              label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 700 }}
+              label={{ position: 'right', fill: 'var(--muted-foreground)', fontSize: 12, fontWeight: 700 }}
             />
           </BarChart>
         </ResponsiveContainer>
