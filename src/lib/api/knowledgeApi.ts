@@ -145,7 +145,18 @@ export interface KnowledgeEntryDetail {
   /** Editors only: the open draft of the next version. */
   draft?: EntryDraftSummary | null;
   /** Spec 0044, AC-20: the one plain result. */
-  headline?: { percent: number | null; uses: number; fixedFirstTime: number; minUses: number; period: UsagePeriod; label: string };
+  headline?: {
+    percent: number | null;
+    uses: number;
+    fixedFirstTime: number;
+    minUses: number;
+    period: UsagePeriod;
+    label: string;
+    /** The counts behind the percent and the repeat window; older servers leave them out. */
+    fixedFirstTimeCount?: number;
+    ratedUses?: number;
+    repeatWindowDays?: number;
+  };
   /** The red strip while an Unsafe flag is open, for everyone. */
   openUnsafe?: { flaggedAt: string; note: string | null } | null;
   /** Editors only: warnings in words (AC-27). */

@@ -4,6 +4,7 @@ const ZONE = 'Asia/Manila';
 const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const TIME = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'short', month: 'short', day: 'numeric' });
+const READABLE = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric' });
 const MONTH_HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', year: 'numeric' });
 
 /** Intl throws on an invalid date, which would take the whole page down while rendering. */
@@ -42,6 +43,11 @@ export function formatHours(hours: number) {
 /** `2026-10-14` */
 export function formatShortDate(value: string | Date) {
   return formatWith(DATE, value);
+}
+
+/** `Nov 30, 2026`: the readable date the guide screens use (Manila calendar day). */
+export function formatReadableDate(value: string | Date) {
+  return formatWith(READABLE, value);
 }
 
 /** `10:25` */

@@ -19,3 +19,12 @@ export function workTime(stats: Pick<EntryStats, 'typicalHours' | 'hoursSamples'
 export function formatDays(days: number) {
   return days === 1 ? '1 day' : `${daysFormat.format(days)} days`;
 }
+
+/** `2 h 15 min`, `45 min`, `3 h`: whole minutes, for the guide header's average time. */
+export function formatHoursMinutes(hours: number) {
+  const total = Math.round(hours * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
