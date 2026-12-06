@@ -106,7 +106,7 @@ export function GuideHeader({
         </Field>
         {entry.version != null && (
           <Field label="Version">
-            <span className="tabular-nums">{`v${entry.version}, published ${formatReadableDate(entry.updatedAt)} by ${entry.publishedByName ?? entry.updatedByEmail}`}</span>
+            <span className="tabular-nums">{`v${entry.version}, published ${formatReadableDate(entry.publishedAt ?? entry.updatedAt)} by ${entry.publishedByName ?? entry.updatedByEmail}`}</span>
           </Field>
         )}
         <Field label="Suggested priority">

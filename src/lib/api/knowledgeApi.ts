@@ -185,6 +185,8 @@ export interface KnowledgeEntryDetail {
   updatedByEmail: string;
   /** Who published the latest version; null for a guide never published by a named person. */
   publishedByName?: string | null;
+  /** When the latest version was published; null for a never published draft. */
+  publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
