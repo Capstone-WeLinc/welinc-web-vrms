@@ -47,7 +47,7 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
           </span>
           <span className="hidden text-body text-foreground lg:col-span-3 lg:block">{appliesLabel(entry.appliesTo)}</span>
           <span className="text-caption text-muted-foreground tabular-nums lg:col-span-2 lg:text-body lg:text-foreground">
-            <FixedFirstTry value={entry.fixedFirstTime} />
+            <FixedFirstTime value={entry.fixedFirstTime} />
           </span>
         </span>
       </Link>
@@ -55,9 +55,11 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
   );
 }
 
-/** The share of uses fixed on the first try, or a plain note below the minimum number of uses. */
-export function FixedFirstTry({ value }: { value: number | null }) {
-  return value == null ? <span>Too few uses</span> : <span>{value}%</span>;
+export const FIXED_FIRST_TIME_HELP = 'The truck didn’t come back for the same issue within the repeat window.';
+
+/** The share of uses fixed first time, or a plain note below the minimum number of uses. */
+export function FixedFirstTime({ value }: { value: number | null }) {
+  return <span title={FIXED_FIRST_TIME_HELP}>{value == null ? 'Too few uses' : `${value}%`}</span>;
 }
 
 const UNESCAPE: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
