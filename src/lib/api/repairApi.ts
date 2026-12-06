@@ -131,11 +131,14 @@ export async function linkIssueKnowledge(
   lastUpdatedAt: string,
   /** Update checklist: the same guide at its latest version (spec 0044, AC-35). */
   refresh?: boolean,
+  /** Set when the guide came from the AI's match (spec 0042, AC-11). */
+  suggestionId?: string,
 ): Promise<RepairTicket> {
   const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/issues/${issueId}/knowledge`, {
     knowledgeEntryId,
     lastUpdatedAt,
     ...(refresh ? { refresh } : {}),
+    ...(suggestionId ? { suggestionId } : {}),
   });
   return response.data;
 }

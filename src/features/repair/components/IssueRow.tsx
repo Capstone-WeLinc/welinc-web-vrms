@@ -14,12 +14,14 @@ import { confirm } from '../../../components/shared/confirm/confirm';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { useClamped } from '../../../hooks/useClamped';
-import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
+import { getApiErrorMessage, getApiErrorStatus, getConflictCode } from '../../../lib/api/errors';
 import { linkIssueKnowledge } from '../../../lib/api/repairApi';
 import { formatDateTime, formatHours } from '../../../lib/utils/format';
 import type { RepairIssue, RepairIssueStep, RepairTicket } from '../../../types';
 import { GuideMatches } from './GuideMatches';
 import { GuidePanel } from './GuidePanel';
+import { AiGuess } from './AiParts';
+import type { IssueSuggestion } from '../../../lib/api/aiApi';
 import { TypicalPartsDialog } from './TypicalPartsDialog';
 import { newerVersion } from '../lib/guideMatches';
 import type { useEntryOptions } from '../hooks/useEntryOptions';
@@ -253,6 +255,9 @@ export interface IssueRowProps {
   canTick: boolean;
   entries: ReturnType<typeof useEntryOptions>;
   onToggle: (step: RepairIssueStep, checked: boolean) => void;
+  /** Spec 0042: this issue's AI part; absent while AI can't be read. */
+  ai?: IssueSuggestion;
+  onAiChanged: () => void;
   /** A relinked checklist brings its own ticks. */
   onRelinked: () => void;
   onChanged: (ticket: RepairTicket) => void;
@@ -267,7 +272,7 @@ export interface IssueRowProps {
 /** Spec 0024, AC-1 to AC-10: one foldable issue. Closed it reads; open it holds the work. */
 export function IssueRow(props: IssueRowProps) {
   const { ticket, issue, index, steps, state, canLink, knowledgeOn, canTick, entries } = props;
-  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps } = props;
+  const { onToggle, onRelinked, onChanged, onStale, onEdit, onRemove, onEditSteps, ai, onAiChanged } = props;
   const { showToast } = useToast();
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -319,7 +324,7 @@ export function IssueRow(props: IssueRowProps) {
    * Link, relink or remove (null). Asks first when ticked steps would be cleared (spec 0007, AC-29),
    * or steps added or reworded on this ticket would be lost (spec 0023, AC-14).
    */
-  const link = async (entryId: string | null) => {
+  const link = async (entryId: string | null, suggestionId?: string) => {
     if (entry && entryId === entry.id) {
       setChanging(false);
       return;
@@ -336,12 +341,17 @@ export function IssueRow(props: IssueRowProps) {
     }
     setSaving(true);
     try {
-      const updated = await linkIssueKnowledge(ticket.id, issue.id, entryId, ticket.updatedAt);
+      const updated = await linkIssueKnowledge(ticket.id, issue.id, entryId, ticket.updatedAt, false, suggestionId);
       onRelinked();
       setChanging(false);
       onChanged(updated);
       showToast(entryId ? 'Guide linked' : 'Guide removed', 'success');
     } catch (err) {
+      if (getConflictCode(err) === 'SUGGESTION_STALE') {
+        showToast('That suggestion is out of date. Showing the latest.', 'error');
+        onAiChanged();
+        return;
+      }
       if (getApiErrorStatus(err) === 409) {
         onStale();
         return;
@@ -451,14 +461,27 @@ export function IssueRow(props: IssueRowProps) {
             onAddParts={canAddParts ? () => setAddingParts(true) : undefined}
             onNotFollowed={canTick && open ? () => setFeedback('NOT_FOLLOWED') : undefined}
             onFlag={canFlag ? () => setFeedback('FLAG') : undefined}
+            ai={ai?.suggestion?.kind === 'KNOWN_FIX' ? ai.suggestion : undefined}
+            canLink={canLink}
+            onAiChanged={onAiChanged}
           />
           {newer != null && <span className="text-caption font-medium text-warning-text tabular-nums">Newer version v{newer}</span>}
           {issue.knowledgeUnsafe && <span className="text-caption font-semibold text-error">Flagged unsafe, under review</span>}
         </div>
       )}
-      {!entry && knowledgeOn && canLink && (
-        <div className="flex pb-3 pl-7">
-          <GuideMatches issueId={issue.id} description={issue.description} saving={saving} onUse={(entryId) => void link(entryId)} />
+      {!entry && knowledgeOn && (canLink || ai?.suggestion?.kind === 'AI_GUESS') && (
+        <div className="flex flex-wrap items-center gap-3 pb-3 pl-7">
+          {canLink && (
+            <GuideMatches
+              issueId={issue.id}
+              description={issue.description}
+              saving={saving}
+              onUse={(entryId, suggestionId) => void link(entryId, suggestionId)}
+              ai={ai}
+              onAiChanged={onAiChanged}
+            />
+          )}
+          {ai?.suggestion?.kind === 'AI_GUESS' && <AiGuess issueId={issue.id} suggestion={ai.suggestion} records={canLink} onChanged={onAiChanged} />}
         </div>
       )}
 

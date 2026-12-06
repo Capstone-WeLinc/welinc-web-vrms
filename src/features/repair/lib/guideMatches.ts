@@ -7,8 +7,13 @@ export function matchLine({ fixedFirstTime, usualHours }: Pick<KnowledgeEntrySum
   return usualHours == null ? result : `${result}, about ${formatHours(usualHours)}`;
 }
 
-export function matchOffers(matches: { id: string }[]): Offer[] {
-  return matches.map((m, i) => ({ entryId: m.id, rank: i + 1, source: 'WORD_SEARCH', surface: 'TICKET_PANEL' }));
+export function matchOffers(matches: { id: string }[], firstRank = 1): Offer[] {
+  return matches.map((m, i) => ({ entryId: m.id, rank: firstRank + i, source: 'WORD_SEARCH', surface: 'TICKET_PANEL' }));
+}
+
+/** The word matches that fill the places the AI's match leaves, without repeating it (spec 0044, AC-36). */
+export function fillMatches<T extends { id: string }>(matches: T[], aiEntryId: string | undefined, places = 3): T[] {
+  return aiEntryId ? matches.filter((m) => m.id !== aiEntryId).slice(0, places - 1) : matches.slice(0, places);
 }
 
 const recorded = new Set<string>();

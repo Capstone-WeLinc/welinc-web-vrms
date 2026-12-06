@@ -1,9 +1,10 @@
 import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { DetailSection } from '../../../components/shared/DetailSection';
-import { useModuleOn } from '../../../lib/permissions/usePermissions';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 import type { RepairIssue, RepairTicket } from '../../../types';
 import { useTicketFiles } from '../hooks/ticketFiles';
+import { useAiSuggestions } from '../hooks/useAiSuggestions';
 import { useEntryOptions } from '../hooks/useEntryOptions';
 import { useTicketView } from '../hooks/useTicketView';
 import { useTickOverrides } from '../hooks/useTickOverrides';
@@ -35,6 +36,8 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
   const canLink = knowledgeOn && canWork && (ticket.status === 'ASSIGNED' || ticket.status === 'IN_PROGRESS');
   const canTick = canWork && ticket.status === 'IN_PROGRESS';
   const entries = useEntryOptions(canLink);
+  const usesAi = useCan('ai.use');
+  const ai = useAiSuggestions(ticket.id, ticket.updatedAt, usesAi && knowledgeOn);
   // AC-3: one set of pending ticks for the whole list, so every reader sees the same steps
   const ticks = useTickOverrides(ticket.id, issues);
   const rows = issues.map((issue) => {
@@ -74,6 +77,8 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onEditSteps
                 state={state}
                 canLink={canLink}
                 knowledgeOn={knowledgeOn}
+                ai={ai.byIssue.get(issue.id)}
+                onAiChanged={ai.reload}
                 canTick={canTick}
                 entries={entries}
                 onToggle={(step, checked) => void ticks.toggle(issue, step, checked)}

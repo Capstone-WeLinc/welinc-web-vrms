@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchLine, matchOffers, newerVersion, partsLine, shouldRecord } from './guideMatches';
+import { fillMatches, matchLine, matchOffers, newerVersion, partsLine, shouldRecord } from './guideMatches';
 
 describe('guide matches', () => {
   it('reads the headline and the usual hours', () => {
@@ -25,5 +25,14 @@ describe('linked guide', () => {
 
   it('lists parts with their quantity', () => {
     expect(partsLine([{ name: 'Cap seal', quantity: 1 }, { name: 'DOT 3 fluid', quantity: 2 }])).toBe('Cap seal, DOT 3 fluid ×2');
+  });
+});
+
+describe('with an AI match', () => {
+  it('fills the other places without repeating it', () => {
+    const matches = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(fillMatches(matches, 'b').map((m) => m.id)).toEqual(['a', 'c']);
+    expect(fillMatches(matches, 'x').map((m) => m.id)).toEqual(['a', 'b']);
+    expect(fillMatches(matches, undefined)).toHaveLength(3);
   });
 });

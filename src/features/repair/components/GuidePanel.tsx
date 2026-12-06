@@ -4,7 +4,10 @@ import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { dayKey, formatHours } from '../../../lib/utils/format';
+import type { AiSuggestion } from '../../../lib/api/aiApi';
 import type { RepairIssue } from '../../../types';
+import { useShownSuggestion } from '../hooks/useAiSuggestions';
+import { AiNotes } from './AiParts';
 import { newerVersion, partsLine } from '../lib/guideMatches';
 import { safetyNote } from '../lib/issueRow';
 
@@ -16,12 +19,18 @@ interface GuidePanelProps {
   onAddParts?: () => void;
   onNotFollowed?: () => void;
   onFlag?: () => void;
+  /** The AI's part for this issue, when it is about the linked guide. */
+  ai?: AiSuggestion;
+  canLink: boolean;
+  onAiChanged: () => void;
 }
 
 /** A linked issue's guide, behind one button (spec 0044, AC-35 and AC-36). */
-export function GuidePanel({ issue, saving, onUpdate, onAddParts, onNotFollowed, onFlag }: GuidePanelProps) {
+export function GuidePanel({ issue, saving, onUpdate, onAddParts, onNotFollowed, onFlag, ai, canLink, onAiChanged }: GuidePanelProps) {
   const [open, setOpen] = useState(false);
   const entry = issue.knowledgeEntry;
+  const notes = ai && ai.entry?.id === entry?.id ? ai : null;
+  useShownSuggestion(issue.id, notes, open && canLink);
   if (!entry) return null;
   const hours = entry.typicalHours ?? entry.estimatedHours;
   const result = [issue.knowledgeHeadline?.label, hours == null ? null : `about ${formatHours(hours)}`].filter(Boolean).join(', ');
@@ -69,6 +78,7 @@ export function GuidePanel({ issue, saving, onUpdate, onAddParts, onNotFollowed,
           </div>
         )}
         {parts.length > 0 && <p className="text-body break-words text-foreground">Parts: {partsLine(parts)}</p>}
+        {notes && <AiNotes suggestion={notes} onChanged={onAiChanged} />}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-divider pt-2">
           {onAddParts && (
             <Button type="button" variant="link" size="sm" className="px-0" onClick={act(onAddParts)}>
