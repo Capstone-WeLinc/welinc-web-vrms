@@ -102,8 +102,9 @@ describe('spanText', () => {
 });
 
 describe('dueValue (spec 0024, AC-17; spec 0030, AC-12)', () => {
-  const now = new Date(2026, 10, 6, 12, 0).getTime();
-  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).toISOString();
+  // Manila wall times (UTC+8) built explicitly, so the test passes in any machine time zone.
+  const now = Date.UTC(2026, 10, 6, 12 - 8, 0);
+  const at = (y: number, m: number, d: number, h = 12) => new Date(Date.UTC(y, m, d, h - 8)).toISOString();
   const value = (status: RepairTicket['status'], dueAt: string | null, dueSoonAt: string | null = null) => dueValue({ status, dueAt, dueSoonAt }, now);
 
   it('reads overdue as days overdue under the date and time', () => {
