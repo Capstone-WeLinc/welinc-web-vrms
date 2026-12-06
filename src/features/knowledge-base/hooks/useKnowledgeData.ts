@@ -1,4 +1,4 @@
-import { getCategories, getEntries, getEntry, getEntryUsage, searchEntries, type EntryListParams, type SearchParams, type UsagePeriod } from '../../../lib/api/knowledgeApi';
+import { getCategories, getEntries, getEntry, getEntryUsage, searchEntries, type EntryListParams, type SearchParams, type UsagePeriod, type UsageRange } from '../../../lib/api/knowledgeApi';
 import { useLoad } from './useLoad';
 
 const fetchEntries = (key: string) => getEntries(JSON.parse(key) as EntryListParams);
@@ -27,11 +27,11 @@ export function useEntry(id: string | null) {
 }
 
 const fetchUsage = (key: string) => {
-  const [id, period] = key.split('|');
-  return getEntryUsage(id!, period as UsagePeriod);
+  const [id, period, from, to] = key.split('|');
+  return getEntryUsage(id!, { period: period as UsagePeriod, from: from ?? '', to: to ?? '' });
 };
 
 /** The Usage tab's numbers; null loads nothing (the tab isn't open). */
-export function useEntryUsage(id: string | null, period: UsagePeriod) {
-  return useLoad(id && `${id}|${period}`, fetchUsage, 'Usage didn’t load.');
+export function useEntryUsage(id: string | null, range: UsageRange) {
+  return useLoad(id && `${id}|${range.period}|${range.from}|${range.to}`, fetchUsage, 'Usage didn’t load.');
 }

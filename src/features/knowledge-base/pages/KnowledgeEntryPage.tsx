@@ -6,7 +6,7 @@ import { RecordNotFound } from '../../../components/shared/RecordNotFound';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { EntryDetailSkeleton } from '../components/EntryDetailSkeleton';
-import type { UsagePeriod } from '../../../lib/api/knowledgeApi';
+import type { UsageRange } from '../../../lib/api/knowledgeApi';
 import { DraftBanner } from '../components/DraftBanner';
 import { GuideHeader } from '../components/GuideHeader';
 import { GUIDE_TABS } from '../lib/guideHeadline';
@@ -33,7 +33,7 @@ export function KnowledgeEntryPage() {
   const back = backTo((location.state as { from?: unknown } | null)?.from);
   const [suggesting, setSuggesting] = useState(false);
   const [params, setParams] = useSearchParams();
-  const [period, setPeriod] = useState<UsagePeriod>('12m');
+  const [range, setRange] = useState<UsageRange>({ period: '12m', from: '', to: '' });
 
   if (entry.state === 'loading') return <EntryDetailSkeleton />;
 
@@ -86,7 +86,7 @@ export function KnowledgeEntryPage() {
         </section>
       )}
       {tab === 'usage' ? (
-        <UsageTab entryId={data.id} period={period} onPeriod={setPeriod} canDecide={canPublish} />
+        <UsageTab entryId={data.id} range={range} onRange={setRange} canDecide={canPublish} />
       ) : tab === 'history' ? (
         <HistoryTab entry={data} canRestore={canPublish} onRestored={entry.retry} />
       ) : (

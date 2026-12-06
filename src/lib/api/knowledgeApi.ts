@@ -11,7 +11,14 @@ export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
 export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
 /** The search adds Best match (AC-8). */
 export type SearchSort = EntrySort | 'best';
-export type UsagePeriod = '90d' | '12m' | 'all';
+/** The usage presets; `custom` sends the day range instead of a period. */
+export type UsagePeriod = '30d' | '3m' | '12m' | 'ytd' | 'custom';
+export interface UsageRange {
+  period: UsagePeriod;
+  /** `YYYY-MM-DD`, used only for `custom`. */
+  from: string;
+  to: string;
+}
 export type EntryView = 'needs-review' | 'drafts' | 'inactive';
 
 export interface IssueCategory {
@@ -449,15 +456,35 @@ export interface EntryUsage {
   followed: { count: number; of: number; share: number | null };
   notFollowed: { reason: string; count: number }[];
   flags: { reason: string; count: number }[];
-  repeatRepairs: { count: number; links: { fromTicketId: string; fromNumber: string; laterTicketId: string; laterNumber: string }[] };
+  repeatRepairs: {
+    count: number;
+    links: {
+      fromTicketId: string;
+      fromNumber: string;
+      laterTicketId: string;
+      laterNumber: string;
+      plate?: string;
+      make?: string | null;
+      model?: string;
+      garage?: string | null;
+      backAfterDays?: number;
+    }[];
+  };
   returnedAtVerify: { count: number; of: number };
-  trend: { month: string; uses: number; fixedFirstTime: number }[];
+  trend: { month: string; uses: number; fixedFirstTime: number; cameBack?: number }[];
+  /** The days counted (ISO); `to` is null while the range runs to today. Older servers leave these out. */
+  range?: { from: string | null; to: string | null };
+  repeatWindowDays?: number;
+  fixedFirstTimeCount?: number;
+  ratedUses?: number;
+  funnel?: { suggested: number; picked: number; skipped: number; followedToEnd: number; stoppedEarly: number; fixedFirstTime: number; cameBack: number };
   /** Every group on this guide's tickets; `inReview` once it reached the threshold. */
   ticketChanges: (TicketChangeGroup & { decided: boolean; inReview: boolean })[];
 }
 
-export async function getEntryUsage(id: string, period: UsagePeriod): Promise<EntryUsage> {
-  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params: { period } })).data;
+export async function getEntryUsage(id: string, range: UsageRange): Promise<EntryUsage> {
+  const params = range.period === 'custom' ? { from: range.from, to: range.to } : { period: range.period };
+  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params })).data;
 }
 
 // ── To review (spec 0044, AC-27 to AC-30) ─────────────────────────────────
