@@ -27,6 +27,7 @@ import {
 } from '../../../lib/api/knowledgeApi';
 import { getComponents } from '../../../lib/api/knowledgeLookupsApi';
 import { useCan } from '../../../lib/permissions/usePermissions';
+import { AppliesToSection } from '../components/AppliesToSection';
 import { EditorActions, type SaveIntent } from '../components/EditorActions';
 import { PartsSection, StepsSection } from '../components/EntryRowSections';
 import { PreviewSheet } from '../components/PreviewSheet';
@@ -232,9 +233,10 @@ function EntryEditor({ entry, draft, categories, onReload, origin, originLost }:
             onSystemChange={() => setValue('componentId', '', { shouldDirty: true })}
           />
           <SafetySection control={control} />
-          <StepsSection control={control} setValue={setValue} />
+          <StepsSection control={control} setValue={setValue} highlight={draft?.highlightStep} />
           <PartsSection control={control} setValue={setValue} />
           <LooksLikeSection control={control} />
+          <AppliesToSection control={control} setValue={setValue} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {group && (

@@ -248,7 +248,7 @@ export interface EntryFields {
   parts: { id?: string; name: string; quantity: number; partNumber: string | null; estimatedUnitCost: number | null }[];
   /** Left out, the server keeps what is there. */
   componentId?: string | null;
-  truckModels?: { make: string; model: string }[];
+  truckModels?: { make?: string; model: string }[];
   vehicleIds?: string[];
 }
 
@@ -561,4 +561,9 @@ export async function restoreVersion(id: string, number: number, note: string) {
   const response = await api.post<{ id: string; version: number }>(`/vrms/knowledge/entries/${id}/restore`, { number, note });
   refreshNavCounts();
   return response.data;
+}
+
+/** Trucks that are not retired, by plate (editors; at most 20). */
+export async function searchTrucks(q: string): Promise<{ vehicleId: string; plate: string; model: string }[]> {
+  return (await api.get<{ vehicleId: string; plate: string; model: string }[]>('/vrms/knowledge/trucks', { params: { q: q || undefined } })).data;
 }

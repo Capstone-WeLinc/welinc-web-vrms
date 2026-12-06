@@ -42,6 +42,8 @@ function rowList(opts: { min: number; max: number; none: string | null; tooMany:
     .transform((rows) => rows.map((row) => row.text.trim()).filter(Boolean));
 }
 
+export const MAX_APPLIES = 10;
+
 export const entryFormSchema = z.object({
   name: z.string().trim().min(3, 'Name must be 3 to 100 characters.').max(NAME_LIMIT, 'Name must be 3 to 100 characters.'),
   categoryId: z.string().min(1, 'Choose a category.'),
@@ -65,6 +67,9 @@ export const entryFormSchema = z.object({
     rowMessage: 'Each fix step must be 3 to 300 characters.',
   }),
   componentId: z.string(),
+  // Applies to (AC-39): both empty means All trucks.
+  truckModels: z.array(z.object({ key: z.string(), label: z.string() })).max(MAX_APPLIES, 'Pick up to 10 truck models.'),
+  trucks: z.array(z.object({ vehicleId: z.string(), plate: z.string(), model: z.string() })).max(MAX_APPLIES, 'Pick up to 10 trucks.'),
   // Empty rows are dropped on save; a row with anything typed must be complete (AC-22).
   parts: z
     .array(
@@ -115,6 +120,8 @@ export const EMPTY_ENTRY_FORM: EntryFormInput = {
   name: '',
   categoryId: '',
   componentId: '',
+  truckModels: [],
+  trucks: [],
   suggestedPriority: '',
   estimatedHours: '',
   symptoms: '',
@@ -130,6 +137,8 @@ export function entryToForm(entry: EntryContent): EntryFormInput {
     name: entry.name,
     categoryId: entry.category.id,
     componentId: entry.component?.id ?? '',
+    truckModels: entry.appliesTo.truckModels.map((m) => ({ key: `${m.make}|${m.model}`, label: m.label })),
+    trucks: entry.appliesTo.trucks.map((t) => ({ vehicleId: t.vehicleId, plate: t.plate, model: t.model })),
     suggestedPriority: entry.suggestedPriority,
     estimatedHours: entry.estimatedHours == null ? '' : String(entry.estimatedHours),
     symptoms: entry.symptoms,
@@ -146,11 +155,19 @@ export function entryToForm(entry: EntryContent): EntryFormInput {
   };
 }
 
+/** The server's keys are the lowercased make and model and its label is "Make Model", so the typed spelling is cut back out of the label. */
+export function splitModel({ key, label }: { key: string; label: string }) {
+  const make = key.slice(0, key.indexOf('|'));
+  return make ? { make: label.slice(0, make.length), model: label.slice(make.length + 1) } : { model: label };
+}
+
 export function toEntryFields(values: EntryFormValues): EntryFields {
   return {
     name: values.name,
     categoryId: values.categoryId,
     componentId: values.componentId || null,
+    truckModels: values.truckModels.map(splitModel),
+    vehicleIds: values.trucks.map((t) => t.vehicleId),
     suggestedPriority: values.suggestedPriority as RepairPriority,
     estimatedHours: values.estimatedHours,
     symptoms: values.symptoms,

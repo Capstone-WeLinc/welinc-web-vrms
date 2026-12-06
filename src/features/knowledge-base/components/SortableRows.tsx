@@ -1,4 +1,4 @@
-import { useId, useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type Announcements, type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -34,6 +34,8 @@ interface SortableRowsProps {
   /** A paste of several lines: the first goes into the row itself. */
   onFill: (index: number, text: string) => void;
   /** The row's fields; spread `input` on its first one. */
+  /** A row id to tint and scroll to once, such as a step just added from tickets. */
+  highlightId?: string;
   children: (index: number, input: RowInputProps) => ReactNode;
 }
 
@@ -45,7 +47,7 @@ const KEYBOARD_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
  * reorder, Enter adds a row below, Backspace on an empty row removes it, and pasting several
  * lines splits them into rows.
  */
-export function SortableRows({ title, noun, ids, max, minRows, emptyText, listError, onInsert, onRemove, onMove, onFill, children }: SortableRowsProps) {
+export function SortableRows({ title, noun, ids, max, minRows, emptyText, listError, onInsert, onRemove, onMove, onFill, highlightId, children }: SortableRowsProps) {
   const base = useId();
   const startRef = useRef(0);
   const overRef = useRef(overTracker());
@@ -121,7 +123,7 @@ export function SortableRows({ title, noun, ids, max, minRows, emptyText, listEr
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol className="flex flex-col divide-y divide-divider">
             {ids.map((id, index) => (
-              <SortableRow key={id} id={id} index={index} label={label(index)}>
+              <SortableRow key={id} id={id} index={index} label={label(index)} highlight={id === highlightId}>
                 <div className="min-w-0 flex-1">{children(index, inputProps(index))}</div>
                 <Button
                   type="button"
@@ -153,13 +155,21 @@ export function SortableRows({ title, noun, ids, max, minRows, emptyText, listEr
   );
 }
 
-function SortableRow({ id, index, label, children }: { id: string; index: number; label: string; children: ReactNode }) {
+function SortableRow({ id, index, label, highlight, children }: { id: string; index: number; label: string; highlight: boolean; children: ReactNode }) {
+  const nodeRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (highlight) nodeRef.current?.scrollIntoView({ block: 'center' });
+  }, [highlight]);
+
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
     <li
-      ref={setNodeRef}
+      ref={(node) => {
+        nodeRef.current = node;
+        setNodeRef(node);
+      }}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('flex items-start gap-1 bg-card py-1', isDragging && 'relative z-10 rounded-lg shadow-pop')}
+      className={cn('flex items-start gap-1 bg-card py-1', highlight && 'bg-draft-row', isDragging && 'relative z-10 rounded-lg shadow-pop')}
     >
       <button
         type="button"

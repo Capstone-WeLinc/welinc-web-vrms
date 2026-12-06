@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Controller, useFieldArray, useFormState, type UseFormSetValue } from 'react-hook-form';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -56,13 +57,16 @@ function Cell({ control, name, label, maxLength, className, input, inputMode, pl
   );
 }
 
-export function StepsSection({ control, setValue }: SectionProps) {
+export function StepsSection({ control, setValue, highlight }: SectionProps & { highlight?: number | null }) {
   const { fields, insert, remove, move } = useFieldArray({ control, name: 'steps' });
+  // Kept by row id, so the tint follows the step when rows move.
+  const [highlightId] = useState(() => (highlight == null ? undefined : fields[highlight]?.id));
   const { errors } = useFormState({ control, name: 'steps' });
   return (
     <SortableRows
       title="Fix steps"
       noun="step"
+      highlightId={highlightId}
       ids={fields.map((f) => f.id)}
       max={MAX_STEPS}
       minRows={1}
