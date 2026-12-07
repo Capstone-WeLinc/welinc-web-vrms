@@ -36,7 +36,7 @@ interface ThingsToLookAtProps {
 
 /**
  * Spec 0039, AC-25 (board TICKET-R6-Verify-B): the chief's verdict panel. The server computes every pill into
- * `verifyChecks`; this only lays them out. Per issue it shows the bar and the "Logged · usual · typed" line only when
+ * `verifyChecks`; this only lays them out. Per issue it shows the bar and the "Logged, usual, typed" line only when
  * the time log carries them. After Close the heading reads "Closed after review".
  */
 export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps) {
@@ -84,8 +84,8 @@ export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps)
               {time && <HoursBar logged={time.loggedSeconds} usual={time.usualSeconds} />}
               {time && (
                 <p className="text-caption text-muted-strong tabular-nums">
-                  Logged {formatLogged(time.loggedSeconds)} · {time.usualSeconds ? `usual ${formatLogged(time.usualSeconds)}` : 'no usual time'}
-                  {time.typedSeconds != null && ` · typed ${formatLogged(time.typedSeconds)}`}
+                  Logged {formatLogged(time.loggedSeconds)}, {time.usualSeconds ? `usual ${formatLogged(time.usualSeconds)}` : 'no usual time'}
+                  {time.typedSeconds != null && `, typed ${formatLogged(time.typedSeconds)}`}
                 </p>
               )}
               {flags.some((f: VerifyFlag) => f === 'STEPS_NOT_TICKED' || f === 'NO_FIX_NOTE') && (

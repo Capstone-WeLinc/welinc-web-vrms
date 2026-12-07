@@ -8,9 +8,7 @@ import { describe, expect, it } from 'vitest';
 // is built by the shared audit log formatter, so those two files are scanned too.
 const DOT = '\u00b7';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-// Spec 0039, AC-25 (amended 2026-12-08, board TICKET-R6-Verify-B) writes the review panel's Logged, usual and
-// typed line with middle dots, so that one file keeps its dots.
-const SKIP = [/^components\/repair-form\//, /^pages\/RepairFormPage\.tsx$/, /^components\/ThingsToLookAt\.tsx$/];
+const SKIP = [/^components\/repair-form\//, /^pages\/RepairFormPage\.tsx$/];
 const AUDIT_ROOT = fileURLToPath(new URL('../../audit-logs/', import.meta.url));
 const AUDIT_FILES = ['lib/auditEvents.ts', 'components/AuditEventItem.tsx'];
 

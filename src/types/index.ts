@@ -445,7 +445,10 @@ export interface VerifyChecks {
   issues: VerifyIssueChecks[];
 }
 
-/** Spec 0039, AC-31 (provisional until the backend lands): one person's time on the ticket. */
+/**
+ * Spec 0039, AC-31. TODO(spec 0039): provisional shape, a guess until the time log backend exists; replace it with the
+ * server's real types then. Until the detail carries `timeLog`, the clock bar, People/Time card and bars stay hidden.
+ */
 export interface TicketTimePerson {
   userId: string;
   name: string;

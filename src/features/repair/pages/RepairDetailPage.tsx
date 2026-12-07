@@ -78,6 +78,7 @@ import { NextActionBar } from '../components/NextActionBar';
 import { RepairDetailSkeleton } from '../components/RepairDetailSkeleton';
 import { SendBackBanner } from '../components/SendBackBanner';
 import { IssuesSection } from '../components/IssuesSection';
+import { ReviewIssues } from '../components/ReviewIssues';
 import { PhotosCard } from '../components/PhotosCard';
 import { TicketNoteDialog } from '../components/TicketNoteDialog';
 import type { CloseExtras } from '../lib/resolutionForm';
@@ -938,7 +939,9 @@ export function RepairDetailPage() {
                       onSubmit={closeTicketShopJob}
                     />
                   )}
-                  {flash(ticket.issues, (
+                  {flash(ticket.issues, reviewView ? (
+                  <ReviewIssues ticket={ticket} onRefresh={refresh} />
+                  ) : (
                   <IssuesSection
                     ticket={ticket}
                     canWork={!readOnly && canWorkTicket(ticket)}
