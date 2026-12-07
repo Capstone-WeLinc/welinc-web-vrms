@@ -47,6 +47,21 @@ describe('resolutionDefaults (AC-18)', () => {
   it('still ticks "Followed the guide" on a linked issue with no saved choice', () => {
     expect(resolutionDefaults([issue({ knowledgeEntry: LINKED })])[0].followedKnownFix).toBe(true);
   });
+
+  it('prefills Hours spent from suggestedHours only when nothing is saved yet (spec 0039)', () => {
+    const rows = resolutionDefaults(
+      [
+        issue({ id: 'i1', hoursSpent: null }),
+        issue({ id: 'i2', hoursSpent: 1.5 }),
+        issue({ id: 'i3', hoursSpent: null }),
+      ],
+      [
+        { issueId: 'i1', hours: 2.25 },
+        { issueId: 'i2', hours: 3 },
+      ],
+    );
+    expect(rows.map((r) => r.hoursSpent)).toEqual(['2.25', '1.5', '']);
+  });
 });
 
 describe('hasSavedResolution (AC-21)', () => {

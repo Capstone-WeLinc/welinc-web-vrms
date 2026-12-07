@@ -71,16 +71,30 @@ export function noteLongEnough(note: string | undefined, minLength: number) {
 
 /**
  * Spec 0014, AC-18: after a Return to mechanic the dialog opens with each issue's saved note, hours and
- * "Followed the guide". A linked issue with no saved choice still defaults to ticked.
+ * "Followed the guide". Spec 0039: when `hoursSpent` is not saved yet and `suggestedHours` carries a valid
+ * value for that issue, prefill `hoursSpent` with it.
  */
-export function resolutionDefaults(issues: RepairIssue[] | undefined): ResolutionRow[] {
-  return (issues ?? []).map((issue) => ({
-    issueId: issue.id,
-    linked: issue.knowledgeEntry != null,
-    followedKnownFix: issue.followedKnownFix ?? true,
-    resolutionNote: issue.resolutionNote ?? '',
-    hoursSpent: issue.hoursSpent != null ? String(issue.hoursSpent) : '',
-  }));
+export function resolutionDefaults(
+  issues: RepairIssue[] | undefined,
+  suggestedHours?: { issueId: string; hours: number }[],
+): ResolutionRow[] {
+  const suggested = new Map((suggestedHours ?? []).map((row) => [row.issueId, row.hours]));
+  return (issues ?? []).map((issue) => {
+    const fallback = suggested.get(issue.id);
+    const hours =
+      issue.hoursSpent != null
+        ? String(issue.hoursSpent)
+        : fallback != null && fallback >= 0.25
+          ? String(fallback)
+          : '';
+    return {
+      issueId: issue.id,
+      linked: issue.knowledgeEntry != null,
+      followedKnownFix: issue.followedKnownFix ?? true,
+      resolutionNote: issue.resolutionNote ?? '',
+      hoursSpent: hours,
+    };
+  });
 }
 
 /**

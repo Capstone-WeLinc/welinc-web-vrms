@@ -1080,9 +1080,10 @@ export function RepairDetailPage() {
           title={`${move.label} on ${rep}?`}
           fieldLabel="Remarks"
           confirmLabel={move.label}
-          // Keyed by version, so the per issue blocks start from the ticket as it is now
-          key={ticket.updatedAt}
+          // Keyed by version and suggested hours, so the per issue blocks start from the ticket as it is now
+          key={`${ticket.updatedAt}:${(ticket.timeLog?.suggestedHours ?? []).map((s) => `${s.issueId}=${s.hours}`).join(',')}`}
           resolutionIssues={move.needs === 'resolutions' ? (ticket.issues ?? []) : undefined}
+          suggestedHours={move.needs === 'resolutions' ? ticket.timeLog?.suggestedHours : undefined}
           // Spec 0029 (child 0005), AC-28 and AC-31: the close asks for the closing odometer, and
           // whoever verifies (Chief Mechanic or Admin) may close a truck VMMS knows as beyond repair
           close={
