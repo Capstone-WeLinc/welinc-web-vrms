@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnOrder, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
+import { addressFromSaved, columnOrder, sameQuery, savedBody, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
 
 const parse = (s: string) => parseQuery(new URLSearchParams(s));
 
@@ -95,5 +95,22 @@ describe('column order', () => {
   });
   it('keeps only the checked ones after a move', () => {
     expect(shownAfterMove(['b', 'a', 'c', 'd'], ['a', 'c', 'b'])).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('saved reports', () => {
+  it('keeps a preset period relative and leaves paging out', () => {
+    const body = savedBody(parse('priority=HIGH&page=3'), ['plate', 'status'], { key: 'plate', dir: 'asc' });
+    expect(body).toEqual({ filters: { priority: 'HIGH', period: 'this_month' }, columns: ['plate', 'status'], sort: { column: 'plate', dir: 'asc' } });
+  });
+  it('has no period for a snapshot', () => {
+    expect(savedBody(parse('period=today'), ['plate'], { key: 'plate', dir: 'asc' }, { snapshot: true }).filters).toEqual({});
+  });
+  it('opens as an address and reads back the same', () => {
+    const q = parse('period=last_month&priority=HIGH&cols=plate,status&sort=plate&dir=desc');
+    const body = savedBody(q, ['plate', 'status'], { key: 'plate', dir: 'desc' });
+    const address = addressFromSaved({ id: 'abc', ...body });
+    expect(address.get('saved')).toBe('abc');
+    expect(sameQuery(parseQuery(address), q)).toBe(true);
   });
 });

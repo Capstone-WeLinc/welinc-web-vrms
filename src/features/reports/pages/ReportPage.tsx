@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, ListFilter as FilterIcon } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { BreadcrumbTail } from '@/components/layout/Breadcrumbs';
@@ -12,7 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAuthStore } from '@/store/authStore';
-import type { SummaryTile } from '@/lib/api/reportsApi';
+import { showToast } from '@/context/toast';
+import { getApiErrorMessage } from '@/lib/api/errors';
+import { getSavedReport, updateSavedReport, type SavedReportView, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
+import { useCan } from '@/lib/permissions/usePermissions';
+import { ExportMenu } from '../components/ExportMenu';
+import { SaveDialog } from '../components/SaveDialog';
+import { SaveMenu } from '../components/SaveMenu';
 import { ColumnsPopover } from '../components/ColumnsPopover';
 import { FilterChips } from '../components/FilterChips';
 import { FiltersPanel } from '../components/ReportFilters';
@@ -21,9 +27,10 @@ import { ReportTable } from '../components/ReportTable';
 import { useChoices } from '../hooks/useChoices';
 import { useReport } from '../hooks/useReport';
 import { useReportInfo } from '../hooks/useReportInfo';
+import { useReportExport } from '../hooks/useReportExport';
 import { useSavedReports } from '../hooks/useSavedReports';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
-import { activeCount, clearFilters, nextSort, PAGE_SIZE, parseQuery, setFilter, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
+import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, setFilter, toExportQuery, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
 import { emptyText } from '../lib/reports';
 
 // Spec 0041, UI `/reports/:key` (locked board Reports-R5-B2): a Filters panel and one table card,
@@ -40,9 +47,38 @@ export function ReportPage() {
   const [panelOpen, setPanelOpen] = useState(() => readPanelOpen(userId));
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const canExport = useCan('reports.export');
+  const [loadedView, setSavedView] = useState<SavedReportView | null>(null);
+  const [saveDialog, setSaveDialog] = useState(false);
+  const [savingChanges, setSavingChanges] = useState(false);
+  const savedId = params.get('saved');
+  const savedView = savedId && loadedView?.id === savedId ? loadedView : null;
+  const { busy: exportBusy, run: runExport } = useReportExport(() => undefined);
+
   const snapshot = info?.dateBasis === 'none';
   const query = useMemo(() => parseQuery(params), [params]);
-  const setQuery = (next: ReportQuery) => setParams(toParams(next, { snapshot }), { replace: true });
+  const withSaved = (next: URLSearchParams) => {
+    if (savedId) next.set('saved', savedId);
+    return next;
+  };
+  const setQuery = (next: ReportQuery) => setParams(withSaved(toParams(next, { snapshot })), { replace: true });
+
+  // Opening a saved report: its query goes into the address once, then the address is the truth
+  useEffect(() => {
+    if (!savedId) return;
+    let current = true;
+    getSavedReport(savedId)
+      .then((view) => {
+        if (!current) return;
+        setSavedView(view);
+        if ([...new URLSearchParams(window.location.search).keys()].every((k) => k === 'saved')) setParams(addressFromSaved(view), { replace: true });
+      })
+      .catch((err) => current && showToast(getApiErrorMessage(err, 'The saved report could not be opened.'), 'error'));
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedId]);
   const request = useMemo(() => toRequest(query, { snapshot }), [query, snapshot]);
   const report = useReport(info ? key : '', request);
 
@@ -60,7 +96,11 @@ export function ReportPage() {
   if (catalogError) return <ErrorState kind="page" message={catalogError} onRetry={retryCatalog} />;
   if (!info) return <EmptyState title="No such report" description="It may not exist, or you may not have access to it." />;
 
-  const defaultSort = info.defaultSort ?? { key: info.columns?.find((c) => c.sortable)?.id ?? '', dir: 'asc' as const };
+  const defaultSort = defaultSortOf(info);
+  // The saved query as the address would hold it: default columns and sort are left out there
+  const savedQuery = savedView ? normalized(parseQuery(addressFromSaved(savedView)), info, defaultSortOf(info)) : null;
+  const dirty = !!savedQuery && !sameQuery(query, savedQuery);
+
   const sort = shown?.sort ?? defaultSort;
   const sortable = new Set(info.columns?.filter((c) => c.sortable).map((c) => c.id));
   const total = shown?.total ?? 0;
@@ -73,14 +113,50 @@ export function ReportPage() {
   };
 
   const filterProps = { filters, query, onChange: setQuery, choices };
-  const hiddenNote = shown?.hiddenForRole ? `${shown.hiddenForRole} ${shown.hiddenForRole === 1 ? 'column is' : 'columns are'} hidden for your role` : '';
-  const context = [info.description, hiddenNote].filter(Boolean).join(' · ');
+  const shownIds = shown?.columns.map((c) => c.id) ?? [];
+  const body = savedBody(query, shownIds, sort, { snapshot: !!snapshot });
+  const saveChanges = async () => {
+    if (!savedView) return;
+    setSavingChanges(true);
+    try {
+      const updated = await updateSavedReport(savedView.id, { lastUpdatedAt: savedView.updatedAt, ...body });
+      setSavedView({ ...savedView, ...updated, ...body });
+      saved.reload();
+      showToast('Changes saved.', 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'The changes were not saved.'), 'error');
+    } finally {
+      setSavingChanges(false);
+    }
+  };
+  const notes = [
+    shown?.hiddenForRole ? `${shown.hiddenForRole} ${shown.hiddenForRole === 1 ? 'column is' : 'columns are'} hidden for your role` : '',
+    savedView?.ignored?.filters.length ? `${savedView.ignored.filters.length} ${savedView.ignored.filters.length === 1 ? 'filter' : 'filters'} in this saved report no longer applies` : '',
+    dirty ? 'Unsaved changes' : '',
+  ].filter(Boolean);
+  const context = [savedView ? `Based on ${info.title}${savedView.mine ? '' : ` · Shared by ${savedView.ownerName}`}` : info.description, ...notes].join(' · ');
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <BreadcrumbTail label={info.title} />
       <BackLink to="/reports" label="Reports" />
-      <PageHeader title={info.title} context={context} />
+      <PageHeader
+        title={savedView?.name ?? info.title}
+        context={context}
+        action={
+          <div className="flex gap-2 *:w-auto">
+            <SaveMenu saved={!!savedView} canEdit={!!savedView?.canEdit} dirty={dirty} saving={savingChanges} onSave={() => setSaveDialog(true)} onSaveChanges={() => void saveChanges()} onDiscard={() => savedView && setParams(addressFromSaved(savedView), { replace: true })} />
+            {canExport && (
+              <ExportMenu
+                total={report.error ? null : shown ? total : null}
+                disabled={!!report.error || empty}
+                busy={exportBusy ? (exportBusy.split(':')[1] as 'csv' | 'xlsx' | 'pdf') : null}
+                onExport={(format) => void runExport(`${key}:${format}`, key, format, toExportQuery(query, { snapshot: !!snapshot }) + (savedId ? `&savedId=${savedId}` : ''))}
+              />
+            )}
+          </div>
+        }
+      />
       <div className="grid min-h-0 flex-1 gap-4" style={{ gridTemplateColumns: !phone && panelOpen ? '264px minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
         {!phone && panelOpen && (
           <FiltersPanel
@@ -152,6 +228,31 @@ export function ReportPage() {
           )}
         </section>
       </div>
+      {saveDialog && (
+        <SaveDialog
+          reportKey={key}
+          query={body}
+          initialName={savedView ? `${savedView.name} copy` : ''}
+          onClose={() => setSaveDialog(false)}
+          onSaved={(made) => {
+            setSaveDialog(false);
+            saved.reload();
+            showToast(`Saved as ${made.name}.`, 'success');
+            const next = toParams(query, { snapshot });
+            next.set('saved', made.id);
+            setParams(next, { replace: true });
+          }}
+        />
+      )}
     </div>
   );
+}
+
+const defaultSortOf = (info: ReportInfo) => info.defaultSort ?? { key: info.columns?.find((c) => c.sortable)?.id ?? '', dir: 'asc' as const };
+
+function normalized(query: ReportQuery, info: ReportInfo, defaultSort: { key: string; dir: 'asc' | 'desc' }): ReportQuery {
+  const defaults = info.columns?.filter((c) => c.default).map((c) => c.id) ?? [];
+  const cols = query.cols ? chooseColumns(query.cols, defaults) : null;
+  const isDefaultSort = query.sort === defaultSort.key && query.dir === defaultSort.dir;
+  return { ...query, cols, sort: isDefaultSort ? null : query.sort, dir: isDefaultSort ? null : query.dir };
 }

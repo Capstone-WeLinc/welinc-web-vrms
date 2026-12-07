@@ -158,3 +158,26 @@ export function columnOrder(all: string[], shown: string[]): string[] {
 export function shownAfterMove(order: string[], shown: string[]): string[] {
   return order.filter((id) => shown.includes(id));
 }
+
+/** What the server keeps for a saved report (AC-27): the filters without columns, sort or paging. */
+export function savedBody(query: ReportQuery, shown: string[], sort: { key: string; dir: 'asc' | 'desc' }, options: { snapshot?: boolean } = {}) {
+  const params = toParams({ ...query, cols: null, sort: null, dir: null, page: 1 }, options);
+  // A preset period stays relative, so the default is written out too
+  if (!options.snapshot && query.period !== 'custom') params.set('period', query.period);
+  return { filters: Object.fromEntries(params), columns: shown, sort: { column: sort.key, dir: sort.dir } };
+}
+
+/** A saved report back into an address; `saved` stays so the page knows which one it is. */
+export function addressFromSaved(saved: { id: string; filters: Record<string, string>; columns: string[]; sort: { column: string; dir: 'asc' | 'desc' } }): URLSearchParams {
+  const out = new URLSearchParams(saved.filters);
+  if (saved.columns.length) out.set('cols', saved.columns.join(','));
+  out.set('sort', saved.sort.column);
+  out.set('dir', saved.sort.dir);
+  out.set('saved', saved.id);
+  return out;
+}
+
+/** True when two queries read the same, ignoring paging. */
+export function sameQuery(a: ReportQuery, b: ReportQuery): boolean {
+  return toParams({ ...a, page: 1 }).toString() === toParams({ ...b, page: 1 }).toString();
+}

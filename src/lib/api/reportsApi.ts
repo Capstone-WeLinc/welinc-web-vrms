@@ -115,9 +115,26 @@ export async function fetchReportFile(key: string, format: ExportFormat, query =
 
 export const getSavedReports = async () => (await api.get<SavedReport[]>('/vrms/reports/saved')).data;
 
+export interface SavedQuery {
+  filters: Record<string, string>;
+  columns: string[];
+  sort: { column: string; dir: 'asc' | 'desc' };
+}
+
+/** A saved report opened: its summary, its query, and what the report no longer offers. */
+export interface SavedReportView extends SavedReport, SavedQuery {
+  hiddenForRole?: number;
+  ignored?: { columns: string[]; filters: string[] };
+}
+
+export const getSavedReport = async (id: string) => (await api.get<SavedReportView>(`/vrms/reports/saved/${id}`)).data;
+
+export const createSavedReport = async (body: SavedQuery & { reportKey: string; name: string; description?: string | null; shared?: boolean }) =>
+  (await api.post<SavedReport>('/vrms/reports/saved', body, { quiet: true })).data;
+
 export const updateSavedReport = async (
   id: string,
-  change: { lastUpdatedAt: string; name?: string; description?: string | null; shared?: boolean },
+  change: Partial<SavedQuery> & { lastUpdatedAt: string; name?: string; description?: string | null; shared?: boolean },
 ) => (await api.patch<SavedReport>(`/vrms/reports/saved/${id}`, change)).data;
 
 export const copySavedReport = async (id: string) => (await api.post<SavedReport>(`/vrms/reports/saved/${id}/copy`, {})).data;
