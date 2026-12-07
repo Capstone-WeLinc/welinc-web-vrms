@@ -45,6 +45,10 @@ interface StatusCardProps {
   onOutsource?: () => void;
   /** Spec 0038, 0002 AC-29: "Bring back in house…" in the ⋮ menu. */
   onBringBack?: () => void;
+  /** Boards R5 and R6: the title bar holds the ⋮ menu and the buttons; the card keeps the facts and the reason. */
+  menuInTitle?: boolean;
+  /** The reason is shown elsewhere (the mechanic's clock bar). */
+  hideReason?: boolean;
 }
 
 /**
@@ -52,7 +56,7 @@ interface StatusCardProps {
  * divider, only with a cancel move and an editable view. Spec 0033, AC-1: Change status… sits
  * above Cancel ticket, in any status, for whoever holds ticket.status.override.
  */
-function MoreActions({
+export function MoreActions({
   ticketId,
   cancel,
   onCancel,
@@ -126,7 +130,7 @@ function StatusRow({ label, children }: { label: string; children: ReactNode }) 
 }
 
 /** Why the forward move waits. Only the two photo reasons become a link (AC-13); costs and uploads stay text. */
-function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketActions; onPhotos: () => void }) {
+export function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketActions; onPhotos: () => void }) {
   if (!actions.blocked) return null;
   return (
     <p id={id} className="text-body text-muted-foreground">
@@ -147,7 +151,7 @@ function BlockedReason({ id, actions, onPhotos }: { id: string; actions: TicketA
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource, onBringBack }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource, onBringBack, menuInTitle = false, hideReason = false }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -208,11 +212,13 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
           </StatusRow>
         )}
       </dl>
-      <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
+      {!menuInTitle && (
+        <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
+      )}
     </div>
   );
 
-  const reason = <BlockedReason id={blockedId} actions={actions} onPhotos={onPhotosBlocked} />;
+  const reason = hideReason ? null : <BlockedReason id={blockedId} actions={actions} onPhotos={onPhotosBlocked} />;
 
   const body = readOnly ? (
     <div className="flex flex-col items-start gap-1 text-body text-muted-foreground">
@@ -229,7 +235,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
       {/* The line leaves the primary and Return to mechanic to the fixed bar, so its reason stands alone;
           without a primary the bar has nothing, so Return stays. */}
       {line && reason}
-      {(line ? !primary && secondary : primary || secondary) && (
+      {(line ? !primary && secondary : !menuInTitle && (primary || secondary)) && (
         // AC-17: the primary first, so it sits on top when stacked; side by side it moves right, equal widths
         <div className="flex flex-col gap-2 @[280px]:flex-row-reverse">
           {primary && !line && (

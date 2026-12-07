@@ -10,8 +10,8 @@ import { useTicketFiles } from '../hooks/ticketFiles';
 import { formatManilaDateTime } from '../lib/photoCaption';
 import { documentRoomLeft } from '../lib/photoUpload';
 import { UploadQueueRow } from './UploadQueueRow';
+import { DOCUMENT_KINDS } from '../lib/documentKinds';
 
-const DOCUMENT_KINDS = new Set(['RECEIPT', 'OTHER_DOCUMENT']);
 
 /** A ticket can hold 100 documents; the newest this many show until someone asks for the rest. */
 const RECENT_DOCUMENTS = 10;

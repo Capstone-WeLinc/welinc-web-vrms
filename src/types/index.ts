@@ -411,6 +411,58 @@ export interface RepairTicket {
   outsourceJob?: OutsourceJob | null;
   /** Spec 0038: how many trips to a shop this ticket has had, open or ended. */
   outsourceJobCount?: number;
+  /** Spec 0039, AC-25: the server's review checks; sent at For verification and after close. */
+  verifyChecks?: VerifyChecks;
+  /** Spec 0039, AC-31: the ticket's time log; not sent until the time log is built. */
+  timeLog?: TicketTimeLog;
+}
+
+/** Spec 0039, AC-25: a thing the review panel shows as one amber pill. Time flags join once spec 0039 is built. */
+export type VerifyFlag =
+  | 'STEPS_NOT_TICKED'
+  | 'NO_FIX_NOTE'
+  | 'NO_AFTER_PHOTO'
+  | 'OVER_USUAL'
+  | 'UNDER_USUAL'
+  | 'TYPED_MORE'
+  | 'TYPED_LESS'
+  | 'NO_TIME_LOGGED';
+
+export interface VerifyIssueChecks {
+  issueId: string;
+  flags: VerifyFlag[];
+  stepsTotal: number;
+  stepsUnticked: number;
+  firstUntickedStep: string | null;
+  hasFixNote: boolean;
+}
+
+export interface VerifyChecks {
+  /** Every pill: the ticket's flags plus all issues' flags. */
+  count: number;
+  flags: VerifyFlag[];
+  afterPhotoCount: number;
+  issues: VerifyIssueChecks[];
+}
+
+/** Spec 0039, AC-31 (provisional until the backend lands): one person's time on the ticket. */
+export interface TicketTimePerson {
+  userId: string;
+  name: string;
+  loggedSeconds: number;
+  running: boolean;
+  /** When the clock last stopped (ISO), for "Paused at 11:58". */
+  stoppedAt: string | null;
+}
+
+export interface TicketTimeLog {
+  /** Everyone's logged time added up. */
+  loggedSeconds: number;
+  people: TicketTimePerson[];
+  /** The viewer's own clock; null when the viewer is not on the ticket. */
+  mine: { running: boolean; startedAt: string | null; loggedSeconds: number; pausedOnOther: string | null } | null;
+  /** Per issue, for the review panel's bars (usual time in seconds is null without a guide). */
+  issues?: { issueId: string; loggedSeconds: number; usualSeconds: number | null; typedSeconds: number | null }[];
 }
 
 /** Spec 0038, 0004 AC-41: outsource.approvalThreshold (PHP) and outsource.overAuthorizedPercent. */

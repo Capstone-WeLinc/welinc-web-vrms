@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BreadcrumbTail } from '../../../components/layout/Breadcrumbs';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { BackLink } from '../../../components/shared/BackLink';
@@ -70,7 +71,6 @@ import { useHasTabBar } from '../../../components/layout/useNavSections';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import type { ExpediteRequest, IssueResolution, RepairIssue, RepairStatus, RepairTicket } from '../../../types';
-import { ActivitySection } from '../components/ActivitySection';
 import { Callout } from '../../../components/shared/Callout';
 import { CostsSection } from '../components/CostsSection';
 import { AssignMechanicDialog } from '../components/AssignMechanicDialog';
@@ -81,9 +81,16 @@ import { IssuesSection } from '../components/IssuesSection';
 import { PhotosCard } from '../components/PhotosCard';
 import { TicketNoteDialog } from '../components/TicketNoteDialog';
 import type { CloseExtras } from '../lib/resolutionForm';
-import { DetailsCard, NotesCard, PeopleCard, StatusCard } from '../components/TicketSidePanel';
+import { DetailsCard, MoreActions, NotesCard, PeopleCard, StatusCard, BlockedReason } from '../components/TicketSidePanel';
 import { TicketHeader } from '../components/TicketHeader';
-import { DocumentsCard } from '../components/DocumentsCard';
+import { TicketLinks } from '../components/TicketLinks';
+import { TicketActionButtons } from '../components/TicketActionButtons';
+import { ClockBar } from '../components/ClockBar';
+import { ThingsToLookAt } from '../components/ThingsToLookAt';
+import { TimePeopleCard } from '../components/TimePeopleCard';
+import { TruckCard } from '../components/TruckCard';
+import { CostsSummaryCard } from '../components/CostsSummaryCard';
+import { PriorityBadge } from '../../../components/shared/PriorityBadge';
 import { EditDetailsDialog } from '../components/edit/EditDetailsDialog';
 import { DueDateDialog } from '../components/due/DueDateDialog';
 import { localToIso, type DueDateValues } from '../lib/dueDateEdit';
@@ -100,7 +107,6 @@ import { editNeedsReason, issueRemovalSummary, ticketEditable } from '../lib/tic
 import { photosInFlight, PHOTOS_SECTION_ID } from '../lib/photoUpload';
 import {
   canWorkTicket,
-  COSTS_SECTION_ID,
   hasCosts,
   isClosed,
   primaryTarget,
@@ -119,12 +125,6 @@ function backLink(ticket: RepairTicket | null, from: unknown) {
 }
 
 const motion = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-
-function scrollToCosts() {
-  const section = document.getElementById(COSTS_SECTION_ID);
-  section?.scrollIntoView({ behavior: motion() });
-  section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-}
 
 export function RepairDetailPage() {
   const { repairId = '' } = useParams<{ repairId: string }>();
@@ -150,6 +150,9 @@ export function RepairDetailPage() {
   const [shopSend, setShopSend] = useState(false);
   // Spec 0038, 0003 AC-32: the Close shop job dialog
   const [shopClose, setShopClose] = useState(false);
+  // Boards R5 and R6: Costs is a summary line, Breakdown opens the full card; Truck's More details opens the record
+  const [costsOpen, setCostsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // Spec 0038, 0004 AC-42: the approve confirm or the return reason
   const [shopDecision, setShopDecision] = useState<'return' | 'bringBack' | null>(null);
   const viewerId = useAuthStore((state) => state.user?.id);
@@ -640,25 +643,6 @@ export function RepairDetailPage() {
       {/* Spec 0027, AC-9: "VRMS › Repair tickets › REP-…" */}
       <BreadcrumbTail label={rep} />
       <BackLink to={back.to} label={back.label} />
-      <TicketHeader ticket={ticket} />
-      {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
-      {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
-      <ExpediteBanner
-        requests={ticket.expediteRequests ?? []}
-        now={loadedAt}
-        onAccept={respondsToSystems ? (request) => setExpedite({ request, kind: 'accept' }) : null}
-        onDecline={respondsToSystems ? (request) => setExpedite({ request, kind: 'decline' }) : null}
-      />
-      {/* Spec 0034, AC-4: the waiting transfer request with what this caller may do */}
-      {ticket.transferRequest && (
-        <TransferBanner
-          request={ticket.transferRequest}
-          now={loadedAt}
-          onApprove={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('approve') : null}
-          onReject={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('reject') : null}
-          onWithdraw={!readOnly && ticket.transferRequest.canWithdraw ? () => void withdrawRequest(ticket.transferRequest!.id) : null}
-        />
-      )}
       {transfer === 'request' && (
         <RequestTransferDialog
           open
@@ -773,46 +757,23 @@ export function RepairDetailPage() {
               {node}
             </LiveFlash>
           );
-          const status = (variant: 'card' | 'line') => (
-            <StatusCard
-              ticket={ticket}
-              now={loadedAt}
-              readOnly={readOnly}
-              actions={shown}
-              variant={variant}
-              onPrimary={() => setDialog('primary')}
-              onSecondary={() => setDialog('secondary')}
-              onCancel={() => setDialog('cancel')}
-              onPhotosBlocked={goToPhotos}
-              onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
-              onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
-              onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
-              onBringBack={canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
-            />
-          );
           const notes = <NotesCard ticket={ticket} />;
-          const people = (
-            <PeopleCard
-              ticket={ticket}
-              action={
-                canEditMechanics || canAskTransfer ? (
-                  <div className="flex gap-2">
-                    {/* Spec 0034, AC-1: a mechanic on the ticket asks to hand it off */}
-                    {canAskTransfer && (
-                      <Button variant="outline" size="sm" onClick={() => setTransfer('request')}>
-                        Request transfer
-                      </Button>
-                    )}
-                    {canEditMechanics && (
-                      <Button variant="outline" size="sm" aria-label="Edit mechanics" onClick={() => edits.open('mechanics', ticket)}>
-                        Edit
-                      </Button>
-                    )}
-                  </div>
-                ) : null
-              }
-            />
-          );
+          const peopleAction =
+            canEditMechanics || canAskTransfer ? (
+              <div className="flex gap-2">
+                {/* Spec 0034, AC-1: a mechanic on the ticket asks to hand it off */}
+                {canAskTransfer && (
+                  <Button variant="outline" size="sm" onClick={() => setTransfer('request')}>
+                    Request transfer
+                  </Button>
+                )}
+                {canEditMechanics && (
+                  <Button variant="outline" size="sm" aria-label="Edit mechanics" onClick={() => edits.open('mechanics', ticket)}>
+                    Edit
+                  </Button>
+                )}
+              </div>
+            ) : null;
           const details = (
             <DetailsCard
               ticket={ticket}
@@ -826,8 +787,21 @@ export function RepairDetailPage() {
               }
             />
           );
-          // Spec 0017, AC-27: receipts and other documents are cost paperwork
-          const documents = seesCosts ? <DocumentsCard /> : null;
+          // Spec 0039, AC-25 (board Verify-B): the chief's review panel; AC-31 (board Mech-A): the mechanic's clock bar.
+          // Both need the wide layout; below 1024px the status line and the fixed bar do their jobs.
+          // The server sends verifyChecks on every response; the panel is for a verifier at For verification or after Close
+          const reviewView = wide && holdsVerify && !!ticket.verifyChecks && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED');
+          const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!(shown.primary || shown.secondary || ticket.timeLog?.mine);
+          const titleButtons = wide && !readOnly && !mechBar && !reviewView;
+          const buttons = (layout: 'inline' | 'equal') => (
+            <TicketActionButtons actions={shown} layout={layout} onPrimary={() => setDialog('primary')} onSecondary={() => setDialog('secondary')} />
+          );
+          const reason = <BlockedReason id="primary-blocked" actions={shown} onPhotos={goToPhotos} />;
+          const people = ticket.timeLog ? (
+            <TimePeopleCard timeLog={ticket.timeLog} viewerId={viewerId} title={holdsVerify ? 'Time' : 'People'} action={peopleAction} />
+          ) : (
+            <PeopleCard ticket={ticket} action={peopleAction} />
+          );
           // Spec 0029 (child 0003), AC-16: what this repair puts at risk, while it is open
           const upcoming = tripsVehicleId ? (
             <DetailSection title="Upcoming trips">
@@ -835,23 +809,102 @@ export function RepairDetailPage() {
               <UpcomingTripsList state={trips} />
             </DetailSection>
           ) : null;
+          const truck = <TruckCard ticket={ticket} trips={trips} onMore={() => setDetailsOpen(true)} />;
+          const costs = seesCosts ? flash([ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum, ticket.timeLog?.loggedSeconds], <CostsSummaryCard ticket={ticket} onOpen={() => setCostsOpen(true)} />) : null;
           return (
             <>
+              <TicketHeader
+                ticket={ticket}
+                badge={reviewView && ticket.priority ? <PriorityBadge priority={ticket.priority} /> : undefined}
+                actions={
+                  <>
+                    <TicketLinks ticketId={ticket.id} repairNumber={rep} showDocuments={seesCosts} />
+                    {titleButtons && buttons('inline')}
+                    {wide && (
+                      <MoreActions
+                        ticketId={ticket.id}
+                        cancel={!readOnly ? (cancel ?? null) : null}
+                        onCancel={() => setDialog('cancel')}
+                        onOverride={!readOnly && overridesStatus ? () => edits.open('override', ticket) : undefined}
+                        onOutsource={!readOnly && ticket.can.outsource ? () => setShopSend(true) : undefined}
+                        onBringBack={!readOnly && canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
+                      />
+                    )}
+                  </>
+                }
+              />
+              {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
+              {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
+              <ExpediteBanner
+                requests={ticket.expediteRequests ?? []}
+                now={loadedAt}
+                onAccept={respondsToSystems ? (request) => setExpedite({ request, kind: 'accept' }) : null}
+                onDecline={respondsToSystems ? (request) => setExpedite({ request, kind: 'decline' }) : null}
+              />
+              {/* Spec 0034, AC-4: the waiting transfer request with what this caller may do */}
+              {ticket.transferRequest && (
+                <TransferBanner
+                  request={ticket.transferRequest}
+                  now={loadedAt}
+                  onApprove={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('approve') : null}
+                  onReject={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('reject') : null}
+                  onWithdraw={!readOnly && ticket.transferRequest.canWithdraw ? () => void withdrawRequest(ticket.transferRequest!.id) : null}
+                />
+              )}
+              {mechBar && (
+                <ClockBar timeLog={ticket.timeLog} note={shown.blocked ? reason : shown.note}>
+                  {buttons('inline')}
+                </ClockBar>
+              )}
               {/* The main column keeps its place in the tree at every width, so a resize never resets the issue rows */}
-              <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+              <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
                 {wide && (
-                  <aside aria-label="Ticket summary" className="sticky top-20 col-start-3 row-start-1 flex min-w-0 flex-col gap-4">
-                    {flash([ticket.status, ticket.priority, ticket.dueAt], status('card'))}
+                  <aside aria-label="Ticket summary" className="sticky top-20 flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-85">
+                    {reviewView ? (
+                      <ThingsToLookAt ticket={ticket} buttons={buttons('equal')} reason={reason} />
+                    ) : (
+                      flash(
+                        [ticket.status, ticket.priority, ticket.dueAt],
+                        <StatusCard
+                          ticket={ticket}
+                          now={loadedAt}
+                          readOnly={readOnly}
+                          actions={shown}
+                          menuInTitle
+                          hideReason={mechBar}
+                          onPrimary={() => setDialog('primary')}
+                          onSecondary={() => setDialog('secondary')}
+                          onCancel={() => setDialog('cancel')}
+                          onPhotosBlocked={goToPhotos}
+                          onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+                        />,
+                      )
+                    )}
                     {flash([ticket.remarks, ticket.issueDescription], notes)}
-                    {flash(ticket.mechanics, people)}
-                    {flash([ticket.vehiclePlate, ticket.driverName, ticket.odometerReading, ticket.accountType, ticket.corporation, ticket.garageLocation], details)}
-                    {upcoming}
-                    {documents}
+                    {!(ticket.timeLog && holdsVerify) && flash(ticket.mechanics, people)}
+                    {truck}
+                    {costs}
                   </aside>
                 )}
 
-                <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-                  {!wide && flash([ticket.status, ticket.priority, ticket.dueAt], status('line'))}
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                  {!wide && flash([ticket.status, ticket.priority, ticket.dueAt], (
+                    <StatusCard
+                      ticket={ticket}
+                      now={loadedAt}
+                      readOnly={readOnly}
+                      actions={shown}
+                      variant="line"
+                      onPrimary={() => setDialog('primary')}
+                      onSecondary={() => setDialog('secondary')}
+                      onCancel={() => setDialog('cancel')}
+                      onPhotosBlocked={goToPhotos}
+                      onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+                      onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
+                      onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
+                      onBringBack={canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
+                    />
+                  ))}
                   {!wide && flash([ticket.remarks, ticket.issueDescription], notes)}
                   {/* Spec 0038, 0002 AC-22: the open shop job, above the work */}
                   {ticket.outsourceJob && (
@@ -906,17 +959,12 @@ export function RepairDetailPage() {
                     }
                   />
                   ))}
+                  {/* Board Verify-B: the chief's Time card sits under the issues */}
+                  {wide && ticket.timeLog && holdsVerify && flash(ticket.mechanics, people)}
                   <PhotosCard ticket={ticket} blockedBy={shown.blockedBy} />
-                  {seesCosts &&
-                    flash(
-                      [ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum],
-                      <CostsSection ticket={ticket} readOnly={readOnly} onSaved={replace} onReload={reload} />,
-                    )}
+                  {!wide && costs}
                   {!wide && flash(ticket.mechanics, people)}
-                  {!wide && flash([ticket.vehiclePlate, ticket.driverName, ticket.odometerReading, ticket.accountType, ticket.corporation, ticket.garageLocation], details)}
-                  {!wide && upcoming}
-                  {!wide && documents}
-                  <ActivitySection ticketId={ticket.id} />
+                  {!wide && truck}
                 </div>
               </div>
 
@@ -929,6 +977,28 @@ export function RepairDetailPage() {
                   onAction={() => setDialog('primary')}
                   onSecondary={() => setDialog('secondary')}
                 />
+              )}
+
+              {/* Truck's More details: the whole record, with the trips from BMS */}
+              <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+                <DialogContent className="max-h-11/12 overflow-y-auto sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle className="sr-only">Truck details</DialogTitle>
+                  </DialogHeader>
+                  {details}
+                  {upcoming}
+                </DialogContent>
+              </Dialog>
+              {/* Costs' Breakdown: the full costs card, Edit costs included */}
+              {seesCosts && (
+                <Dialog open={costsOpen} onOpenChange={setCostsOpen}>
+                  <DialogContent className="max-h-11/12 overflow-y-auto sm:max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle className="sr-only">Costs</DialogTitle>
+                    </DialogHeader>
+                    <CostsSection ticket={ticket} readOnly={readOnly} onSaved={replace} onReload={reload} />
+                  </DialogContent>
+                </Dialog>
               )}
             </>
           );
@@ -967,7 +1037,7 @@ export function RepairDetailPage() {
                     onClick={() => {
                       setDialog(null);
                       // After the dialog's close animation hands focus back, move to Costs.
-                      window.setTimeout(scrollToCosts, 250);
+                      window.setTimeout(() => setCostsOpen(true), 250);
                     }}
                   >
                     Go to costs
