@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
+import { columnOrder, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
 
 const parse = (s: string) => parseQuery(new URLSearchParams(s));
 
@@ -83,5 +83,17 @@ describe('columns', () => {
   it('the default choice leaves the address clean', () => {
     expect(chooseColumns(['a', 'b'], ['a', 'b'])).toBeNull();
     expect(chooseColumns(['b', 'a'], ['a', 'b'])).toEqual(['b', 'a']);
+  });
+});
+
+describe('column order', () => {
+  it('lists shown columns first, then the hidden ones', () => {
+    expect(columnOrder(['a', 'b', 'c', 'd'], ['c', 'a'])).toEqual(['c', 'a', 'b', 'd']);
+  });
+  it('ignores shown ids the report does not know', () => {
+    expect(columnOrder(['a', 'b'], ['x', 'b'])).toEqual(['b', 'a']);
+  });
+  it('keeps only the checked ones after a move', () => {
+    expect(shownAfterMove(['b', 'a', 'c', 'd'], ['a', 'c', 'b'])).toEqual(['b', 'a', 'c']);
   });
 });

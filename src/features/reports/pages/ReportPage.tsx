@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Columns3, ListFilter as FilterIcon } from 'lucide-react';
+import { ChevronRight, ListFilter as FilterIcon } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { BreadcrumbTail } from '@/components/layout/Breadcrumbs';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAuthStore } from '@/store/authStore';
 import type { SummaryTile } from '@/lib/api/reportsApi';
+import { ColumnsPopover } from '../components/ColumnsPopover';
 import { FilterChips } from '../components/FilterChips';
 import { FiltersPanel } from '../components/ReportFilters';
 import { DetailsMenu, ReportHeadline } from '../components/ReportHeadline';
@@ -96,10 +97,11 @@ export function ReportPage() {
             <div className="flex items-center gap-2">
               <DetailsMenu reportKey={key} summary={shown?.summary ?? null} />
               {info.columns && (
-                <Button variant="outline" size="sm" disabled>
-                  <Columns3 aria-hidden="true" />
-                  Columns
-                </Button>
+                <ColumnsPopover
+                  columns={info.columns}
+                  shown={shown?.columns.map((c) => c.id) ?? info.columns.filter((c) => c.default).map((c) => c.id)}
+                  onChange={(cols) => setQuery(withChange(query, { cols }))}
+                />
               )}
             </div>
           </div>

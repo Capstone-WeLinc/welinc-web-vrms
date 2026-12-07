@@ -147,3 +147,14 @@ export function toggleColumn(shown: string[], id: string, all: string[]): string
   const next = [...shown, id];
   return next.sort((a, b) => all.indexOf(a) - all.indexOf(b));
 }
+
+/** The picker's list: the shown columns first, in shown order, then the hidden ones in natural order. */
+export function columnOrder(all: string[], shown: string[]): string[] {
+  const known = shown.filter((id) => all.includes(id));
+  return [...known, ...all.filter((id) => !known.includes(id))];
+}
+
+/** The shown columns after a drag: the picker's order, keeping only the checked ones. */
+export function shownAfterMove(order: string[], shown: string[]): string[] {
+  return order.filter((id) => shown.includes(id));
+}
