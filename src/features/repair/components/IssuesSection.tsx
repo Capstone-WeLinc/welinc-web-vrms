@@ -77,6 +77,7 @@ export function IssuesSection({ ticket, canWork, onChanged, onStale, onRefresh, 
   return (
     <DetailSection
       title="Issues"
+      className="md:gap-2"
       action={
         edit || runStatus ? (
           <div className="flex flex-wrap justify-end gap-2">

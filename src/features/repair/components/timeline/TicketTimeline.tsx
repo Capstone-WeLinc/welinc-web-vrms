@@ -35,9 +35,10 @@ interface TicketTimelineProps {
   ticketId: string;
   /**
    * `card`: the ticket page's folded Activity card (spec 0024, AC-15), closed on every visit, the 5
-   * newest when opened, Show all for the rest. `inline`: inside the truck history, every entry by page.
+   * newest when opened, Show all for the rest. `inline`: inside the truck history, every entry by page. `panel`:
+   * the ticket page's Activity drawer: the same list as `inline`, and it marks the ticket seen like the card.
    */
-  variant: 'card' | 'inline';
+  variant: 'card' | 'inline' | 'panel';
 }
 
 /**
@@ -61,7 +62,7 @@ export function TicketTimeline({ ticketId, variant }: TicketTimelineProps) {
   const newest = state.status === 'ready' ? state.events[0] : undefined;
   // Spec 0037, AC-14: the ticket page marks the ticket seen up to its newest entry, after the first
   // load has read the old seen time (the truck history's inline timelines don't)
-  useMarkSeen(ticketId, card ? newest?.at : undefined);
+  useMarkSeen(ticketId, card || variant === 'panel' ? newest?.at : undefined);
 
   const body = (
     <TimelineBody

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Callout } from '../../../components/shared/Callout';
@@ -5,39 +6,41 @@ import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/Fro
 import { PlateText } from '../../../components/shared/PlateText';
 import type { RepairTicket } from '../../../types';
 import { formatPeso } from '../../../lib/utils/format';
-import { issueDisplayText, stripSystem } from '../lib/issueRow';
 
 /**
- * Spec 0024, AC-11 (`docs/context/vrms/design.md`, Naming a ticket): the plate leads, then the model,
- * then the main issue; the ticket ID sits alone below, never breaking. The garage is in Details (Record).
+ * Boards TICKET-R5 and R6 (spec 0024, AC-11, amended by spec 0039 AC-31): the plate leads, then the model, with the
+ * priority beside them; the ticket's own links and buttons sit on the right of the same row (`actions`). The ticket
+ * ID lives in the breadcrumb, so a line under the title appears only for the VMMS, repeat and shop chips.
  */
-export function TicketHeader({ ticket }: { ticket: RepairTicket }) {
-  const first = ticket.issues?.[0];
+export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket; badge?: ReactNode; actions?: ReactNode }) {
+  const hasChips = !!(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource || ticket.isRepeatRepair || ticket.outsideShopName);
   return (
-    <header className="mb-4 flex flex-col gap-1.5 border-b border-border pb-4 md:mb-6">
-      <h1 className="flex min-w-0 flex-col gap-1.5 text-foreground">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <PlateText plate={ticket.vehiclePlate} />
-          {ticket.vehicleModel && <span className="text-body font-medium text-muted-strong">{ticket.vehicleModel}</span>}
-        </span>
-        {first && <span className="line-clamp-1 text-heading font-semibold break-words md:text-title">{issueDisplayText(stripSystem(first.description))}</span>}
-      </h1>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground tabular-nums">
-        <span className="whitespace-nowrap">{ticket.repairNumber}</span>
-        {/* Spec 0029, AC-12 */}
-        {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
-          <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
-        )}
-        {/* Spec 0029 (child 0005), AC-29 */}
-        {ticket.isRepeatRepair && <RecurringIssueChip />}
-        {/* Spec 0029, AC-36 */}
-        {ticket.outsideShopName && (
-          <span className="inline-flex items-center gap-1 text-muted-strong">
-            <Store aria-hidden="true" className="size-4" />
-            At {ticket.outsideShopName}
-          </span>
-        )}
-      </p>
+    <header className="mb-4 flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
+          <PlateText plate={ticket.vehiclePlate} className="text-title" />
+          {ticket.vehicleModel && <span className="text-title font-medium text-muted-strong">{ticket.vehicleModel}</span>}
+          {badge}
+        </h1>
+        {actions && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{actions}</div>}
+      </div>
+      {hasChips && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-strong">
+          {/* Spec 0029, AC-12 */}
+          {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
+            <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
+          )}
+          {/* Spec 0029 (child 0005), AC-29 */}
+          {ticket.isRepeatRepair && <RecurringIssueChip />}
+          {/* Spec 0029, AC-36 */}
+          {ticket.outsideShopName && (
+            <span className="inline-flex items-center gap-1 text-muted-strong">
+              <Store aria-hidden="true" className="size-4" />
+              At {ticket.outsideShopName}
+            </span>
+          )}
+        </p>
+      )}
       {/* Spec 0029 (child 0005), AC-28: a beyond repair close and VMMS's answer */}
       {ticket.retirement && <RetirementCallout ticket={ticket} />}
       {ticket.previousTicket && (
