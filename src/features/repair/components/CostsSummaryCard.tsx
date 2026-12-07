@@ -15,13 +15,15 @@ export function CostsSummaryCard({ ticket, onOpen }: { ticket: RepairTicket; onO
   const typed = (ticket.issues ?? []).reduce((sum, issue) => sum + (issue.hoursSpent ?? 0), 0);
   const logged = ticket.timeLog?.loggedSeconds;
   return (
-    <Card role="region" aria-label="Costs" className="gap-1 p-4 md:p-5">
+    <Card role="region" aria-label="Costs" className="gap-1 p-4 md:gap-1 md:p-5">
       <div className="flex min-h-9 items-center justify-between gap-3">
         <h2 className="text-group font-semibold text-foreground">Costs</h2>
         <span className="flex items-baseline gap-3">
-          <span className="font-mono text-heading font-semibold tabular-nums text-foreground">
-            {total != null && hasCosts(ticket) ? formatPeso(total) : 'None yet'}
-          </span>
+          {total != null && hasCosts(ticket) ? (
+            <span className="font-mono text-heading font-semibold tabular-nums text-foreground">{formatPeso(total)}</span>
+          ) : (
+            <span className="text-body text-muted-strong">None yet</span>
+          )}
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onOpen}>
             Breakdown
           </Button>

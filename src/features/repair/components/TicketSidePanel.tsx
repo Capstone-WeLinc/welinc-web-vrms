@@ -271,9 +271,10 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   }
   return (
     // A container, so the buttons pair up by the card's own width, not the screen's (AC-17)
-    <Card role="region" aria-label="Status" className="@container gap-3 p-4 md:p-5">
+    <Card role="region" aria-label="Status" className="@container gap-3 p-4 md:gap-3 md:p-5">
       {badges}
-      {body}
+      {/* With the buttons in the title bar the body can be empty: leave no gap under the rows */}
+      {(!menuInTitle || readOnly || actions.note || (actions.blocked && !hideReason)) && body}
     </Card>
   );
 }
@@ -416,7 +417,7 @@ export function PeopleCard({ ticket, action }: { ticket: RepairTicket; action?: 
   // Spec 0033, AC-5: a closed ticket names its verifier, the Admin who closed it by override, or nobody
   const closer = closedBy(ticket);
   return (
-    <DetailSection title="People" action={action}>
+    <DetailSection title="People" action={action} className="md:gap-3">
       <dl className="flex flex-col gap-3">
         <DetailItem label={mechanics.length === 1 ? 'Mechanic' : 'Mechanics'}>
           {mechanics.length === 0 ? (

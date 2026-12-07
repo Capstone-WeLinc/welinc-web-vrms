@@ -643,7 +643,10 @@ export function RepairDetailPage() {
     <div key={ticket.id} className={barLabel ? (barSecondary ? 'pb-36 md:pb-20 lg:pb-0' : 'pb-20 lg:pb-0') : undefined}>
       {/* Spec 0027, AC-9: "VRMS › Repair tickets › REP-…" */}
       <BreadcrumbTail label={rep} />
-      <BackLink to={back.to} label={back.label} />
+      {/* From 1024px the breadcrumb is the way back (boards R5 and R6 draw no Back link) */}
+      <div className="lg:hidden">
+        <BackLink to={back.to} label={back.label} />
+      </div>
       {transfer === 'request' && (
         <RequestTransferDialog
           open
@@ -792,7 +795,8 @@ export function RepairDetailPage() {
           // Both need the wide layout; below 1024px the status line and the fixed bar do their jobs.
           // The server sends verifyChecks on every response; the panel is for a verifier at For verification or after Close
           const reviewView = wide && holdsVerify && !!ticket.verifyChecks && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED');
-          const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!(shown.primary || shown.secondary || ticket.timeLog?.mine);
+          // The bar is the clock's home: without a time log the buttons sit in the title bar like the chief's
+          const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!ticket.timeLog?.mine;
           const titleButtons = wide && !readOnly && !mechBar && !reviewView;
           const buttons = (layout: 'inline' | 'equal') => (
             <TicketActionButtons actions={shown} layout={layout} onPrimary={() => setDialog('primary')} onSecondary={() => setDialog('secondary')} />

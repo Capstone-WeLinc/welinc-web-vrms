@@ -34,7 +34,7 @@ export function TruckCard({ ticket, trips, onMore }: TruckCardProps) {
   const next = nextTrip(trips.trips);
   const early = next ? leavesBeforeDue(next, ticket.dueAt) : false;
   return (
-    <Card role="region" aria-label="Truck" className="gap-3 p-4 md:p-5">
+    <Card role="region" aria-label="Truck" className="gap-3 p-4 md:gap-3 md:p-5">
       <div className="flex min-h-9 items-center justify-between gap-3">
         <h2 className="text-group font-semibold text-foreground">Truck</h2>
         <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onMore}>
