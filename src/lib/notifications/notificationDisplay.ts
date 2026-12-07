@@ -7,16 +7,37 @@ import type { NotificationItem } from '../api/notificationsApi';
  * AC-8 and Value sourcing ("Click: target route"): an allow list from `targetType` to a route.
  * An unknown type doesn't navigate.
  */
-export function targetPath(target: NotificationItem['actionTarget']): string | null {
+export function targetPath(target: NotificationItem['actionTarget'], data: NotificationItem['data'] = {}): string | null {
   if (!target) return null;
   switch (target.type) {
     case 'REPAIR_TICKET':
       return `/repairs/${encodeURIComponent(target.id)}`;
     case 'REFERRAL':
       return `/repairs?view=referrals&referral=${encodeURIComponent(target.id)}`;
+    // Spec 0041, AC-37: the target id is the subscription's; the report is in the item's data
+    case 'REPORT':
+      return reportPath(data);
+    case 'REPORT_SUBSCRIPTIONS':
+      return '/reports#scheduled';
     default:
       return null;
   }
+}
+
+/** The report with the period the send covered, or the saved report it came from. */
+function reportPath(data: NotificationItem['data']): string | null {
+  const text = (key: string) => (typeof data[key] === 'string' ? (data[key] as string) : '');
+  const key = text('reportKey');
+  if (!key) return '/reports';
+  const params = new URLSearchParams();
+  if (text('savedReportId')) params.set('saved', text('savedReportId'));
+  if (text('from') && text('to')) {
+    params.set('period', 'custom');
+    params.set('from', text('from'));
+    params.set('to', text('to'));
+  }
+  const query = params.toString();
+  return `/reports/${encodeURIComponent(key)}${query ? `?${query}` : ''}`;
 }
 
 /** AC-5: the badge text: nothing at 0, `99+` above 99. */

@@ -3,14 +3,14 @@ import api from './axios';
 // Spec 0031, API surface: the person's own bell. Every call is quiet: the bell shows its own
 // error state, so a failed read never raises a toast.
 
-export type NotificationTargetType = 'REPAIR_TICKET' | 'REFERRAL';
+export type NotificationTargetType = 'REPAIR_TICKET' | 'REFERRAL' | 'REPORT' | 'REPORT_SUBSCRIPTIONS';
 
 /** AC-27: VMMS's inbox item plus the additive VRMS fields. */
 export interface NotificationItem {
   id: string;
   source: 'vrms';
   type: string;
-  category: 'REPAIR' | 'VERIFICATION' | 'DEADLINE' | 'INTEGRATION';
+  category: 'REPAIR' | 'VERIFICATION' | 'DEADLINE' | 'INTEGRATION' | 'REPORTS';
   title: string;
   message: string;
   severity: 'INFO' | 'WARNING' | 'CRITICAL';
@@ -110,7 +110,7 @@ export function notificationStreamUrl(): string {
 export interface NotificationPreference {
   type: string;
   label: string;
-  group: 'Your work' | 'Requests' | 'Verification' | 'Deadlines' | 'Other systems';
+  group: 'Your work' | 'Requests' | 'Verification' | 'Deadlines' | 'Other systems' | 'Reports';
   bell: boolean;
   /** `all`: always on. `assigned`: overdue, off only for alerts you get as a verifier. */
   bellLocked: 'all' | 'assigned' | 'none';

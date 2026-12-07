@@ -101,6 +101,11 @@ describe('getNavSections', () => {
     expect(paths(ADMIN.filter((key) => key !== 'audit.view'))).not.toContain('/audit-logs');
   });
 
+  it('shows Reports under Analytics only with reports.view (spec 0041, AC-1)', () => {
+    expect(paths([...ADMIN, 'reports.view'])).toContain('/reports');
+    expect(paths(ADMIN)).not.toContain('/reports');
+  });
+
   it('shows Analytics only with analytics.view (spec 0011, AC-22a)', () => {
     expect(paths(ADMIN.filter((key) => key !== 'analytics.view'))).not.toContain('/analytics');
     expect(nav([...CHIEF, 'analytics.view'])[2]).toMatchObject({ title: 'Insights', items: [{ to: '/analytics' }, { to: '/knowledge-base' }] });

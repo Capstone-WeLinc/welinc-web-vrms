@@ -33,6 +33,10 @@ export type PermissionKey =
   | 'integration.respond'
   | 'audit.view'
   | 'analytics.view'
+  // Spec 0041, AC-31
+  | 'reports.view'
+  | 'reports.export'
+  | 'reports.manage'
   | 'config.read'
   | 'mechanics.view'
   | 'vehicle.manage'

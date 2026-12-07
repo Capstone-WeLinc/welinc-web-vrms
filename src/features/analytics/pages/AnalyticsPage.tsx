@@ -1,6 +1,7 @@
 import { formatPesoCompact } from '../../../lib/utils/format';
 import { useState } from 'react';
-import { BarChart2, Car, RefreshCw, Clock, Zap, FileText } from 'lucide-react';
+import { BarChart2, Car, RefreshCw, Clock, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs';
@@ -10,15 +11,13 @@ import { Callout } from '../../../components/shared/Callout';
 import { OverviewTab } from '../components/OverviewTab';
 import { VehiclesTab } from '../components/VehiclesTab';
 import { AiInsightsTab } from '../components/AiInsightsTab';
-import { ReportsTab } from '../components/ReportsTab';
 import { fmt } from '../utils';
-import { useModuleOn } from '../../../lib/permissions/usePermissions';
+import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
 
 const TABS = [
   { key: 'overview', label: 'Fleet Overview', icon: BarChart2 },
   { key: 'vehicles', label: 'Vehicle & Costs', icon: Car },
   { key: 'ai', label: 'AI Insights', icon: Zap },
-  { key: 'reports', label: 'Reports', icon: FileText },
 ] as const;
 
 type TabKey = typeof TABS[number]['key'];
@@ -27,6 +26,8 @@ export function AnalyticsPage() {
   const [tab, setTab] = useState<TabKey>('overview');
   // Spec 0012, AC-13: the AI Insights tab hides while AI is off; the rest of the page works
   const aiOn = useModuleOn('ai');
+  // Spec 0041, AC-5: the lists and exports live in Reports now
+  const canSeeReports = useCan('reports.view');
   const tabs = aiOn ? TABS : TABS.filter(t => t.key !== 'ai');
   const shownTab: TabKey = !aiOn && tab === 'ai' ? 'overview' : tab;
   const data = useAnalyticsData(aiOn);
@@ -45,6 +46,14 @@ export function AnalyticsPage() {
           <span className="inline-flex items-center gap-1.5">
             <Clock aria-hidden="true" className="size-4" />
             {loading ? 'Loading…' : `Updated ${lastUpdated}`}
+            {canSeeReports && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <Link to="/reports" className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  Lists and exports moved to Reports
+                </Link>
+              </>
+            )}
           </span>
         }
         action={
@@ -88,7 +97,6 @@ export function AnalyticsPage() {
         <TabsContent value="overview"><OverviewTab {...data} /></TabsContent>
         <TabsContent value="vehicles"><VehiclesTab {...data} /></TabsContent>
         {aiOn && <TabsContent value="ai"><AiInsightsTab {...data} /></TabsContent>}
-        <TabsContent value="reports"><ReportsTab {...data} /></TabsContent>
       </Tabs>
     </div>
   );

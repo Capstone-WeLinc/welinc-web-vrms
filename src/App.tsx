@@ -10,6 +10,8 @@ import { UsersPage } from './features/user-management/pages/UsersPage';
 import { AuditLogsPage } from './features/audit-logs/pages/AuditLogsPage';
 import { ProfilePage } from './features/auth/pages/ProfilePage';
 import { AnalyticsPage } from './features/analytics/pages/AnalyticsPage';
+import { ReportPage } from './features/reports/pages/ReportPage';
+import { ReportsPage } from './features/reports/pages/ReportsPage';
 import { KnowledgeEditorPage } from './features/knowledge-base/pages/KnowledgeEditorPage';
 import { KnowledgeEntryPage } from './features/knowledge-base/pages/KnowledgeEntryPage';
 import { KnowledgeLibraryPage } from './features/knowledge-base/pages/KnowledgeLibraryPage';
@@ -212,6 +214,22 @@ function App() {
             element={
               <RequirePermission keys={['analytics.view']} label="Analytics" module="analytics">
                 <AnalyticsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <RequirePermission keys={['reports.view']} label="Reports">
+                <ReportsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="reports/:key"
+            element={
+              <RequirePermission keys={['reports.view']} label="Reports">
+                <ReportPage />
               </RequirePermission>
             }
           />

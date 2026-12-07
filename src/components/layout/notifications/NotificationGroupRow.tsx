@@ -39,7 +39,7 @@ export function NotificationGroupRow({
   const updates = updatesText(group.itemCount);
   const open = (item: NotificationItem) => {
     panel.markGroupRead(group);
-    onNavigate(targetPath(item.actionTarget));
+    onNavigate(targetPath(item.actionTarget, item.data));
   };
   const itemsId = `notification-group-${group.key}`;
 

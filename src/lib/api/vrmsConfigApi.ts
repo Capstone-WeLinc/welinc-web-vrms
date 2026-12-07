@@ -69,7 +69,7 @@ export interface LookupOption {
 }
 
 /** The active values of a generic lookup list, such as `corporation` (spec 0016, AC-19). */
-export async function getLookup(list: 'corporation' | 'vehicle_type'): Promise<LookupOption[]> {
+export async function getLookup(list: 'corporation' | 'vehicle_type' | 'outsource_reason'): Promise<LookupOption[]> {
   const response = await api.get<LookupOption[]>(`/vrms/lookups/${list}`);
   return response.data;
 }
