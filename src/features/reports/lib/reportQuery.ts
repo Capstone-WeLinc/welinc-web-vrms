@@ -181,3 +181,8 @@ export function addressFromSaved(saved: { id: string; filters: Record<string, st
 export function sameQuery(a: ReportQuery, b: ReportQuery): boolean {
   return toParams({ ...a, page: 1 }).toString() === toParams({ ...b, page: 1 }).toString();
 }
+
+/** The filters a schedule of a ready made report keeps: everything shown except the period (AC-35). */
+export function scheduleFilters(filters: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter(([name]) => !['period', 'from', 'to'].includes(name)));
+}

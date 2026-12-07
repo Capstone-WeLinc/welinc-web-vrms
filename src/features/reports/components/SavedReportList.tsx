@@ -62,7 +62,7 @@ export function SavedReportList({ saved, search, onClearSearch, onDeleted }: Pro
   const remove = async (item: SavedReport) => {
     const ok = await confirm({
       title: `Delete ${item.name}?`,
-      description: item.shared ? 'Everyone loses it, and subscriptions to it stop.' : 'Your subscriptions to it stop too.',
+      description: item.shared ? 'Everyone loses it, and schedules for it stop.' : 'Your schedules for it stop too.',
       confirmText: 'Delete',
       tone: 'destructive',
     });

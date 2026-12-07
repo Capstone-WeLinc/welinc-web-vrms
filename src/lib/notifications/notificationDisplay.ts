@@ -18,7 +18,7 @@ export function targetPath(target: NotificationItem['actionTarget'], data: Notif
     case 'REPORT':
       return reportPath(data);
     case 'REPORT_SUBSCRIPTIONS':
-      return '/reports#subscriptions';
+      return '/reports#scheduled';
     default:
       return null;
   }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, ListFilter as FilterIcon } from 'lucide-react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { CalendarClock, ChevronRight, ListFilter as FilterIcon } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { BreadcrumbTail } from '@/components/layout/Breadcrumbs';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { BackLink } from '@/components/shared/BackLink';
@@ -14,8 +14,9 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAuthStore } from '@/store/authStore';
 import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
-import { getSavedReport, updateSavedReport, type SavedReportView, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
+import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
 import { useCan } from '@/lib/permissions/usePermissions';
+import { ScheduleDialog } from '../components/ScheduleDialog';
 import { ExportMenu } from '../components/ExportMenu';
 import { SaveDialog } from '../components/SaveDialog';
 import { SaveMenu } from '../components/SaveMenu';
@@ -29,9 +30,10 @@ import { useReport } from '../hooks/useReport';
 import { useReportInfo } from '../hooks/useReportInfo';
 import { useReportExport } from '../hooks/useReportExport';
 import { useSavedReports } from '../hooks/useSavedReports';
+import { useSubscriptions } from '../hooks/useSubscriptions';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
-import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, setFilter, toExportQuery, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
-import { emptyText } from '../lib/reports';
+import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
+import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
 
 // Spec 0041, UI `/reports/:key` (locked board Reports-R5-B2): a Filters panel and one table card,
 // both as tall as the laptop screen leaves, the table scrolling inside its card.
@@ -50,6 +52,8 @@ export function ReportPage() {
   const canExport = useCan('reports.export');
   const [loadedView, setSavedView] = useState<SavedReportView | null>(null);
   const [saveDialog, setSaveDialog] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const subscriptions = useSubscriptions();
   const [savingChanges, setSavingChanges] = useState(false);
   const savedId = params.get('saved');
   const savedView = savedId && loadedView?.id === savedId ? loadedView : null;
@@ -146,6 +150,10 @@ export function ReportPage() {
         action={
           <div className="flex gap-2 *:w-auto">
             <SaveMenu saved={!!savedView} canEdit={!!savedView?.canEdit} dirty={dirty} saving={savingChanges} onSave={() => setSaveDialog(true)} onSaveChanges={() => void saveChanges()} onDiscard={() => savedView && setParams(addressFromSaved(savedView), { replace: true })} />
+            <ScheduleButton
+              onClick={() => setScheduling(true)}
+              current={subscriptions.items?.find((s) => (savedView ? s.savedReportId === savedView.id : !s.savedReportId && s.reportKey === key))?.frequency}
+            />
             {canExport && (
               <ExportMenu
                 total={report.error ? null : shown ? total : null}
@@ -228,6 +236,16 @@ export function ReportPage() {
           )}
         </section>
       </div>
+      {scheduling && (
+        <ScheduleDialog
+          report={info}
+          savedId={savedView?.id}
+          filters={scheduleFilters(body.filters)}
+          name={savedView?.name}
+          onClose={() => setScheduling(false)}
+          onScheduled={subscriptions.reload}
+        />
+      )}
       {saveDialog && (
         <SaveDialog
           reportKey={key}
@@ -255,4 +273,24 @@ function normalized(query: ReportQuery, info: ReportInfo, defaultSort: { key: st
   const cols = query.cols ? chooseColumns(query.cols, defaults) : null;
   const isDefaultSort = query.sort === defaultSort.key && query.dir === defaultSort.dir;
   return { ...query, cols, sort: isDefaultSort ? null : query.sort, dir: isDefaultSort ? null : query.dir };
+}
+
+function ScheduleButton({ onClick, current }: { onClick: () => void; current?: Frequency }) {
+  // Scheduled: the label says how often, and the button leads to the list that changes or stops it
+  if (current) {
+    return (
+      <Button variant="outline" asChild>
+        <Link to="/reports#scheduled">
+          <CalendarClock aria-hidden="true" />
+          Scheduled · {FREQUENCY_LABELS[current]}
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Button variant="outline" onClick={onClick}>
+      <CalendarClock aria-hidden="true" />
+      Schedule
+    </Button>
+  );
 }

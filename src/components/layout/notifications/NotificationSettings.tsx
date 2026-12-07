@@ -141,8 +141,8 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
                 {/* Spec 0041, AC-40: which reports come to you is managed on the Reports page */}
                 {group === 'Reports' && (
                   <Button variant="link" size="sm" asChild className="mx-1">
-                    <Link to="/reports#subscriptions" onClick={() => onNavigate(null)}>
-                      Manage your report subscriptions
+                    <Link to="/reports#scheduled" onClick={() => onNavigate(null)}>
+                      Manage your scheduled reports
                     </Link>
                   </Button>
                 )}

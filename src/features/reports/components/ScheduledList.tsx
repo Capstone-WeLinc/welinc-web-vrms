@@ -17,32 +17,32 @@ import { getApiErrorMessage } from '@/lib/api/errors';
 import { unsubscribe, updateSubscription, type Frequency, type Subscription } from '@/lib/api/reportsApi';
 import type { useSubscriptions } from '../hooks/useSubscriptions';
 import { FREQUENCY_LABELS, subscriptionLine } from '../lib/reports';
-import { SubscribedChip } from './SubscribedChip';
+import { ScheduledChip } from './ScheduledChip';
 
 /** Spec 0041, AC-40: what is sent to the caller, with its changes in a ⋮ menu. */
-export function SubscriptionList({ subscriptions }: { subscriptions: ReturnType<typeof useSubscriptions> }) {
+export function ScheduledList({ subscriptions }: { subscriptions: ReturnType<typeof useSubscriptions> }) {
   const { items, error, reload } = subscriptions;
 
   if (error) return <ErrorState kind="tile" subject="list" message={error} onRetry={reload} />;
   if (!items) return <Skeleton className="m-2 h-24" />;
   if (items.length === 0) {
-    return <EmptyState icon={Mail} title="Nothing is sent to you yet" description="Subscribe to a report to get it every morning or month." />;
+    return <EmptyState icon={Mail} title="Nothing is scheduled yet" description="Schedule a report to get it every morning or month." />;
   }
 
   const act = async (work: () => Promise<unknown>) => {
     try {
       await work();
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Your subscription was not changed.'), 'error');
+      showToast(getApiErrorMessage(err, 'The schedule was not changed.'), 'error');
     }
     reload();
   };
 
   const remove = async (item: Subscription) => {
     const ok = await confirm({
-      title: `Unsubscribe from ${item.name}?`,
+      title: `Stop the schedule for ${item.name}?`,
       description: 'It stops coming to your notifications and email.',
-      confirmText: 'Unsubscribe',
+      confirmText: 'Stop schedule',
       tone: 'destructive',
     });
     if (ok) await act(() => unsubscribe(item.id));
@@ -56,7 +56,7 @@ export function SubscriptionList({ subscriptions }: { subscriptions: ReturnType<
             <span className="block truncate text-body font-semibold text-foreground">{item.name}</span>
             <span className="block text-small text-muted-foreground">{subscriptionLine(item)}</span>
           </span>
-          <SubscribedChip frequency={FREQUENCY_LABELS[item.frequency]} />
+          <ScheduledChip frequency={FREQUENCY_LABELS[item.frequency]} />
           <MoreMenu label={`More actions for ${item.name}`}>
             <DropdownMenuLabel>Change frequency</DropdownMenuLabel>
             <DropdownMenuRadioGroup
@@ -77,7 +77,7 @@ export function SubscriptionList({ subscriptions }: { subscriptions: ReturnType<
               Skip when empty
             </DropdownMenuCheckboxItem>
             <DropdownMenuItem variant="destructive" onSelect={() => void remove(item)}>
-              Unsubscribe
+              Stop schedule
             </DropdownMenuItem>
           </MoreMenu>
         </li>

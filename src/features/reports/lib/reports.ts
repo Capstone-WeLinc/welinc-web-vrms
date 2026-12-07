@@ -4,7 +4,7 @@ import type { CellValue, ColumnType, Frequency, ReportGroup, ReportInfo, Subscri
 
 export const GROUPS: ReportGroup[] = ['Daily operations', 'Repairs', 'Costs', 'People'];
 
-export type View = 'all' | 'favorites' | 'saved' | 'subscriptions' | 'exports' | ReportGroup;
+export type View = 'all' | 'favorites' | 'saved' | 'scheduled' | 'exports' | ReportGroup;
 
 export const FREQUENCY_LABELS: Record<Frequency, string> = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' };
 
@@ -65,7 +65,7 @@ export function searchReports<T extends { title?: string; name?: string; descrip
 
 export function inView(reports: ReportInfo[], view: View, favorites: string[]): ReportInfo[] {
   // The Yours views list their own rows; the panel keeps following the whole library
-  if (view === 'all' || view === 'saved' || view === 'subscriptions' || view === 'exports') return reports;
+  if (view === 'all' || view === 'saved' || view === 'scheduled' || view === 'exports') return reports;
   if (view === 'favorites') return reports.filter((r) => favorites.includes(r.key));
   return reports.filter((r) => r.group === view);
 }

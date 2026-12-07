@@ -12,7 +12,7 @@ import { DATE_BASIS, emptyText, exportBlocked, formatCell } from '../lib/reports
 import { FavoriteButton } from './FavoriteButton';
 import { REPORT_ICONS } from './reportIcons';
 import { ReportSample } from './ReportSample';
-import { SubscribedChip } from './SubscribedChip';
+import { ScheduledChip } from './ScheduledChip';
 
 const FORMATS: ExportFormat[] = ['csv', 'xlsx', 'pdf'];
 
@@ -25,10 +25,10 @@ interface Props {
   saved: SavedReport[];
   /** "Daily" when the caller already subscribes */
   subscribed: string | undefined;
-  onSubscribe: () => void;
+  onSchedule: () => void;
 }
 
-export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSubscribe }: Props) {
+export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSchedule }: Props) {
   const { data, error, retry } = useReportSample(report.key);
   const canExport = useCan('reports.export');
   const Icon = REPORT_ICONS[report.key];
@@ -48,7 +48,7 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
             <BasisIcon aria-hidden="true" className="size-3.5" />
             {DATE_BASIS[report.dateBasis]}
           </p>
-          {subscribed && <SubscribedChip frequency={subscribed} className="ml-2" />}
+          {subscribed && <ScheduledChip frequency={subscribed} className="ml-2" />}
         </div>
         <FavoriteButton title={report.title} on={favorite} onToggle={onToggleFavorite} />
       </div>
@@ -122,9 +122,9 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
           </DropdownMenu>
         )}
         {!subscribed && (
-          <Button variant="outline" onClick={onSubscribe}>
+          <Button variant="outline" onClick={onSchedule}>
             <Mail aria-hidden="true" className="size-4" />
-            Subscribe
+            Schedule
           </Button>
         )}
       </div>

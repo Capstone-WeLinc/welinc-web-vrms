@@ -45,7 +45,7 @@ export function ReportRail({ reports, view, onView, favoriteCount, exportCount, 
       })}
       {heading('Yours')}
       {item('saved', 'Saved reports', FileText, savedCount)}
-      {item('subscriptions', 'Sent to you', Mail, subscriptionCount)}
+      {item('scheduled', 'Scheduled reports', Mail, subscriptionCount)}
       {item('exports', 'Recent exports', Download, exportCount)}
     </nav>
   );

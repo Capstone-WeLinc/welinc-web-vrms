@@ -10,27 +10,33 @@ import { subscribeToReport, type Frequency, type ReportInfo } from '@/lib/api/re
 import { FREQUENCY_COVERS, FREQUENCY_LABELS, sendTime } from '../lib/reports';
 
 interface Props {
-  report: ReportInfo;
+  report: Pick<ReportInfo, 'key' | 'title' | 'frequencies'>;
+  /** A saved report is scheduled by its id; it follows the saved filters at each send */
+  savedId?: string;
+  /** A ready made report keeps the filters shown now (never the period) */
+  filters?: Record<string, string>;
+  /** What the dialog names: the saved name when saved */
+  name?: string;
   onClose: () => void;
-  onSubscribed: () => void;
+  onScheduled: () => void;
 }
 
 /** Spec 0041, AC-35: only the report's own frequencies, and whether to skip an empty one. */
-export function SubscribeDialog({ report, onClose, onSubscribed }: Props) {
+export function ScheduleDialog({ report, savedId, filters, name, onClose, onScheduled }: Props) {
   const [frequency, setFrequency] = useState<Frequency>(report.frequencies[0]);
   const [skipWhenEmpty, setSkip] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const subscribe = async () => {
+  const schedule = async () => {
     setSaving(true);
     try {
-      const made = await subscribeToReport({ reportKey: report.key, frequency, skipWhenEmpty });
-      showToast(`Subscribed. Next one: ${sendTime(made.nextRunAt)}.`, 'success');
-      onSubscribed();
+      const made = await subscribeToReport(savedId ? { savedReportId: savedId, frequency, skipWhenEmpty } : { reportKey: report.key, filters, frequency, skipWhenEmpty });
+      showToast(`Scheduled. Next one: ${sendTime(made.nextRunAt)}.`, 'success');
+      onScheduled();
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'You were not subscribed.'));
+      setError(getApiErrorMessage(err, 'The report was not scheduled.'));
       setSaving(false);
     }
   };
@@ -39,15 +45,15 @@ export function SubscribeDialog({ report, onClose, onSubscribed }: Props) {
     <ResponsiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Subscribe to ${report.title}`}
-      description="Comes to your notifications and your email."
+      title="Schedule this report"
+      description={`${name ?? report.title}. Comes to your notifications and your email.`}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={saving} onClick={() => void subscribe()}>
-            {saving ? 'Subscribing…' : 'Subscribe'}
+          <Button disabled={saving} onClick={() => void schedule()}>
+            {saving ? 'Scheduling…' : 'Schedule'}
           </Button>
         </>
       }

@@ -13,7 +13,7 @@ export function useSubscriptions() {
         setItems(list);
         setError('');
       })
-      .catch((err) => setError(getApiErrorMessage(err, 'Your subscriptions could not be loaded.')));
+      .catch((err) => setError(getApiErrorMessage(err, 'Your scheduled reports could not be loaded.')));
   }, []);
 
   useEffect(() => {

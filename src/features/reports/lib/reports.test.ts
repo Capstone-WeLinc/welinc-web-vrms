@@ -25,7 +25,7 @@ describe('reports landing rules (spec 0041)', () => {
     expect(targetPath(target, { reportKey: 'repair-costs', from: '2026-11-01', to: '2026-12-01' })).toBe(
       '/reports/repair-costs?period=custom&from=2026-11-01&to=2026-12-01',
     );
-    expect(targetPath({ type: 'REPORT_SUBSCRIPTIONS', id: 's1' })).toBe('/reports#subscriptions');
+    expect(targetPath({ type: 'REPORT_SUBSCRIPTIONS', id: 's1' })).toBe('/reports#scheduled');
   });
 
   it('searches names and descriptions, ignoring case (AC-47)', () => {

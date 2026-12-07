@@ -145,7 +145,7 @@ export const deleteSavedReport = async (id: string) => {
 
 export const getSubscriptions = async () => (await api.get<Subscription[]>('/vrms/reports/subscriptions')).data;
 
-export const subscribeToReport = async (body: { reportKey: string; frequency: Frequency; skipWhenEmpty: boolean }) =>
+export const subscribeToReport = async (body: { reportKey?: string; savedReportId?: string; filters?: Record<string, string>; frequency: Frequency; skipWhenEmpty: boolean }) =>
   (await api.post<Subscription>('/vrms/reports/subscriptions', body)).data;
 
 export const updateSubscription = async (id: string, change: { frequency?: Frequency; skipWhenEmpty?: boolean }) =>

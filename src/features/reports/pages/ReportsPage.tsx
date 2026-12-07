@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,8 @@ import { ReportList } from '../components/ReportList';
 import { ReportPanel } from '../components/ReportPanel';
 import { ReportRail } from '../components/ReportRail';
 import { SavedReportList } from '../components/SavedReportList';
-import { SubscribeDialog } from '../components/SubscribeDialog';
-import { SubscriptionList } from '../components/SubscriptionList';
+import { ScheduleDialog } from '../components/ScheduleDialog';
+import { ScheduledList } from '../components/ScheduledList';
 import { useSavedReports } from '../hooks/useSavedReports';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import { useReportExport } from '../hooks/useReportExport';
@@ -29,10 +29,13 @@ export function ReportsPage() {
   const subscriptions = useSubscriptions();
   // The paused notice and the notification settings link here (AC-40)
   const { hash } = useLocation();
-  const [view, setView] = useState<View>(hash === '#subscriptions' ? 'subscriptions' : 'all');
-  const [subscribing, setSubscribing] = useState(false);
+  const [view, setView] = useState<View>(hash === '#scheduled' ? 'scheduled' : 'all');
+  const [scheduling, setScheduling] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
+
+  // The old anchor (earlier notifications and links) lands on the new one
+  if (hash === '#subscriptions') return <Navigate to="/reports#scheduled" replace />;
 
   const shown = reports ? searchReports(inView(reports, view, favorites), search) : [];
   // The panel follows the list: the picked report while it is listed, else the first one
@@ -66,7 +69,7 @@ export function ReportsPage() {
             subscriptionCount={subscriptions.items?.length ?? 0}
           />
           <div className={`flex min-w-0 flex-col gap-1 p-3 ${BOX}`}>
-            {view !== 'exports' && view !== 'subscriptions' && (
+            {view !== 'exports' && view !== 'scheduled' && (
               <div className="relative shrink-0">
                 <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input type="search" aria-label="Search reports" placeholder="Search reports" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
@@ -83,8 +86,8 @@ export function ReportsPage() {
                 />
               ) : view === 'saved' ? (
                 <SavedReportList saved={saved} search={search} onClearSearch={() => setSearch('')} onDeleted={subscriptions.reload} />
-              ) : view === 'subscriptions' ? (
-                <SubscriptionList subscriptions={subscriptions} />
+              ) : view === 'scheduled' ? (
+                <ScheduledList subscriptions={subscriptions} />
               ) : (
                 <ReportList
                   subscribed={subscribed}
@@ -109,14 +112,14 @@ export function ReportsPage() {
                 onExport={(format) => void run(`${selected.key}:${format}`, selected.key, format)}
                 saved={saved.items?.filter((s) => s.reportKey === selected.key) ?? []}
                 subscribed={subscribed[selected.key]}
-                onSubscribe={() => setSubscribing(true)}
+                onSchedule={() => setScheduling(true)}
               />
             </div>
           )}
         </div>
       )}
-      {selected && subscribing && (
-        <SubscribeDialog report={selected} onClose={() => setSubscribing(false)} onSubscribed={subscriptions.reload} />
+      {selected && scheduling && (
+        <ScheduleDialog report={selected} onClose={() => setScheduling(false)} onScheduled={subscriptions.reload} />
       )}
     </>
   );

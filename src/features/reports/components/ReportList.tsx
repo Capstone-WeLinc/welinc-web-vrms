@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { GROUPS } from '../lib/reports';
 import { FavoriteButton } from './FavoriteButton';
 import { REPORT_ICONS } from './reportIcons';
-import { SubscribedChip } from './SubscribedChip';
+import { ScheduledChip } from './ScheduledChip';
 
 interface Props {
   reports: ReportInfo[];
@@ -64,7 +64,7 @@ export function ReportList({ reports, selected, onSelect, favorites, subscribed,
                         <span className="block truncate text-small text-muted-foreground">{report.description}</span>
                       </span>
                     </button>
-                    {subscribed[report.key] && <SubscribedChip frequency={subscribed[report.key]} />}
+                    {subscribed[report.key] && <ScheduledChip frequency={subscribed[report.key]} />}
                     <FavoriteButton title={report.title} on={favorites.includes(report.key)} onToggle={() => onToggleFavorite(report.key)} />
                   </li>
                 );
