@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { CellValue, ColumnType, ReportPreview } from '@/lib/api/reportsApi';
 import { formatCell } from '../lib/reports';
 
-function Cell({ value, type }: { value: CellValue; type: ColumnType }) {
+export function Cell({ value, type }: { value: CellValue; type: ColumnType }) {
   if (value === null || value === '') return null;
   if (type === 'plate') return <PlateText plate={String(value)} />;
   if (type === 'status') return <StatusBadge status={String(value)} />;
