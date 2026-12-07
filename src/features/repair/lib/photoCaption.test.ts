@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Attachment } from '../../../lib/api/attachmentsApi';
 import { formatManilaDateTime, photoAlt, photoCaption, photoMarks, photoName } from './photoCaption';
 
@@ -118,4 +118,13 @@ describe('photoName and photoAlt', () => {
     expect(photoAlt(p, 'After')).toBe('After photo by Mia Mechanic, Nov 1 10:42. Taken before work started. Added after return');
     expect(photoAlt(photo(), 'Before')).toBe(photoName(photo(), 'Before'));
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

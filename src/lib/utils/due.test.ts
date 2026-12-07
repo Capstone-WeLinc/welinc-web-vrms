@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RepairTicket } from '../../types';
 import { dayCount, dueLabel, dueValue, isDueSoon, isOverdue, spanText, toTime, wholeDays } from './due';
 
@@ -146,4 +146,13 @@ describe('Pending approval (spec 0038, 0002 AC-21)', () => {
   it('still counts an Outsourced ticket past its return date as overdue', () => {
     expect(isOverdue({ ...pending, status: 'OUTSOURCED' }, now)).toBe(true);
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

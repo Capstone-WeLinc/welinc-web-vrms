@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { dayKey, formatCalendarDay, formatDateTime, formatIsoDate, formatReadableDate, formatShortDate, monthKey } from './format';
 
 // Suite spec 0023: dates on screen read as words; ISO stays for exports and keys.
@@ -41,4 +41,13 @@ describe('readable dates (suite spec 0023)', () => {
     expect(formatCalendarDay('2026-11-29', NOW)).toBe('Nov 29');
     expect(formatCalendarDay('2025-11-29T00:00:00Z', NOW)).toBe('Nov 29, 2025');
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

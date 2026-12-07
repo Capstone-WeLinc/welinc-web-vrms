@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DeletionRequest } from '../../../lib/api/authApi';
 import {
   DELETION_REASON_MAX,
@@ -73,4 +73,13 @@ describe('deletionCardState', () => {
   it('lets you ask again at once after a cancel', () => {
     expect(deletionCardState(request({ status: 'CANCELLED' }))).toEqual({ kind: 'none' });
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });
