@@ -864,7 +864,7 @@ export function RepairDetailPage() {
             </DetailSection>
           ) : null;
           const truck = <TruckCard ticket={ticket} trips={trips} onMore={() => setDetailsOpen(true)} />;
-          const costs = seesCosts ? flash([ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum, ticket.timeLog?.totals.allSeconds], <CostsSummaryCard ticket={ticket} onOpen={() => setCostsOpen(true)} />) : null;
+          const costs = seesCosts ? flash([ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum], <CostsSummaryCard ticket={ticket} onOpen={() => setCostsOpen(true)} />) : null;
           const switchedPlate = switchedState?.ticketId === ticket.id ? switchedState.plate : null;
           return (
             <>
