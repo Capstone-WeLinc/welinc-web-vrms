@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { TicketTimeLog } from '../../../types';
 import {
+  entryMarkLabels,
+  entryRemovedLabel,
+  formatEntrySpan,
   formatLogged,
+  groupEntriesByDay,
   hoursToSeconds,
   issueHoursBar,
   issueHoursLine,
@@ -143,5 +147,78 @@ describe('issueHoursBar and issueHoursLine', () => {
     expect(issueHoursLine({ loggedHours: 4.25, usualHours: 2.5, enteredHours: 4.25 })).toBe(
       'Logged 4 h 15 m, usual 2 h 30 m, typed 4 h 15 m',
     );
+  });
+});
+
+describe('entries list helpers (Part 2)', () => {
+  it('formats finished and running spans in Manila time', () => {
+    const baseMarks = sampleTimeLog.entries[0].marks;
+    // 02:55 UTC = 10:55 Manila; 03:58 UTC = 11:58 Manila
+    expect(
+      formatEntrySpan({
+        startedAt: '2026-12-08T02:55:00.000Z',
+        endedAt: '2026-12-08T03:58:00.000Z',
+        marks: baseMarks,
+      }),
+    ).toBe('10:55 to 11:58');
+    expect(
+      formatEntrySpan({
+        startedAt: '2026-12-08T02:55:00.000Z',
+        endedAt: null,
+        marks: baseMarks,
+      }),
+    ).toBe('10:55, running');
+  });
+
+  it('lists plain words for every mark and formats removed entries', () => {
+    // 10:00 UTC = 18:00 Manila
+    expect(
+      entryMarkLabels({
+        web: true,
+        offline: true,
+        adjusted: true,
+        backdated: true,
+        autoStoppedAt: '2026-12-08T10:00:00.000Z',
+        corrected: { at: '2026-12-08T11:00:00.000Z', byName: 'Chief Mechanic' },
+        removed: null,
+      }),
+    ).toEqual([
+      'Web',
+      'Offline',
+      'Adjusted',
+      'Added late',
+      'Stopped by itself at 18:00',
+      'Corrected by Chief Mechanic',
+    ]);
+    expect(
+      entryRemovedLabel({
+        ...sampleTimeLog.entries[0].marks,
+        removed: { at: '2026-12-08T05:00:00.000Z', byName: 'Chief Mechanic', reason: 'Wrong truck clocked' },
+      }),
+    ).toBe('Removed by Chief Mechanic: Wrong truck clocked');
+  });
+
+  it('sorts entries newest first and groups them by Manila calendar day with readable dates', () => {
+    const older = {
+      ...sampleTimeLog.entries[0],
+      id: 'e-old',
+      startedAt: '2026-12-07T01:00:00.000Z',
+      endedAt: '2026-12-07T02:00:00.000Z',
+    };
+    const middle = {
+      ...sampleTimeLog.entries[0],
+      id: 'e-mid',
+      startedAt: '2026-12-08T01:00:00.000Z',
+      endedAt: '2026-12-08T02:00:00.000Z',
+    };
+    const newest = {
+      ...sampleTimeLog.entries[0],
+      id: 'e-new',
+      startedAt: '2026-12-08T03:00:00.000Z',
+    };
+    const groups = groupEntriesByDay([older, middle, newest]);
+    expect(groups.map((g) => g.heading)).toEqual(['Dec 8, 2026', 'Dec 7, 2026']);
+    expect(groups[0].entries.map((e) => e.id)).toEqual(['e-new', 'e-mid']);
+    expect(groups[1].entries.map((e) => e.id)).toEqual(['e-old']);
   });
 });

@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { RepairTicket, TicketTimeLog, TicketTimePerson } from '../../../types';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { formatClockTime, formatDateTime } from '../../../lib/utils/format';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { initialsOf } from '../lib/people';
 import { formatLogged } from '../lib/timeLog';
+import { TimeEntriesSheet } from './TimeEntriesSheet';
 
 function PersonRow({ person }: { person: TicketTimePerson }) {
   return (
@@ -36,17 +38,17 @@ interface TimePeopleCardProps {
   title: 'People' | 'Time';
   /** The mechanics Edit and Request transfer controls on the People card. */
   action?: ReactNode;
-  /** Optional Entries / View entries link control next to the logged total. */
-  entriesAction?: ReactNode;
 }
 
 /** Spec 0039, AC-31: the ticket's logged total, each person's total, and the People card's reporter/verifier facts. */
-export function TimePeopleCard({ ticket, timeLog, title, action, entriesAction }: TimePeopleCardProps) {
+export function TimePeopleCard({ ticket, timeLog, title, action }: TimePeopleCardProps) {
+  const [entriesOpen, setEntriesOpen] = useState(false);
   const people = timeLog.totals.perPerson;
   const mechanics = ticket.mechanics ?? [];
   const closer = closedBy(ticket);
   const reportedBy = ticket.reportedByName;
   const hasMeta = Boolean(reportedBy || closer);
+  const entriesLabel = title === 'Time' ? 'View entries' : 'Entries';
 
   return (
     <DetailSection title={title} className="md:gap-3" action={action}>
@@ -54,7 +56,9 @@ export function TimePeopleCard({ ticket, timeLog, title, action, entriesAction }
         <span>
           Logged <span className="font-semibold text-foreground tabular-nums">{formatLogged(timeLog.totals.allSeconds)}</span>
         </span>
-        {entriesAction}
+        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-caption font-medium" onClick={() => setEntriesOpen(true)}>
+          {entriesLabel}
+        </Button>
       </div>
       {people.length > 0 ? (
         <ul className="flex flex-col gap-3">
@@ -88,6 +92,7 @@ export function TimePeopleCard({ ticket, timeLog, title, action, entriesAction }
           {closer?.kind === 'none' && <DetailItem label="Verification">{CLOSED_BY_LABEL.none}</DetailItem>}
         </dl>
       )}
+      <TimeEntriesSheet open={entriesOpen} onOpenChange={setEntriesOpen} timeLog={timeLog} />
     </DetailSection>
   );
 }

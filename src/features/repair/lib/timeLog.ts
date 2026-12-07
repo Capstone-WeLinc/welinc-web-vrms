@@ -1,4 +1,5 @@
-import type { TicketTimeLog, VerifyIssueChecks } from '../../../types';
+import { dayKey, formatClockTime, formatReadableDate, formatShortDate } from '../../../lib/utils/format';
+import type { TicketTimeEntry, TicketTimeEntryMarks, TicketTimeLog, VerifyIssueChecks } from '../../../types';
 
 /** Spec 0039, AC-31: "1 h 05 m", "35 m", "4 h" (screens say hours and minutes, never decimals). */
 export function formatLogged(seconds: number): string {
@@ -75,4 +76,57 @@ export function issueHoursLine(
 /** Extra status-patch fields: sends `clockSource: 'WEB'` ONLY when the ticket already has `timeLog` (safe against older backends). */
 export function statusClockExtras(timeLog: TicketTimeLog | undefined): { clockSource?: 'WEB' } {
   return timeLog ? { clockSource: 'WEB' } : {};
+}
+
+/** Formats an entry's start and end in Manila time: "10:55 to 11:58" or "10:55, running". */
+export function formatEntrySpan(entry: Pick<TicketTimeEntry, 'startedAt' | 'endedAt' | 'marks'>): string {
+  const start = formatClockTime(entry.startedAt);
+  if (!entry.endedAt) {
+    return entry.marks.removed ? start : `${start}, running`;
+  }
+  const end = formatClockTime(entry.endedAt);
+  if (dayKey(entry.startedAt) !== dayKey(entry.endedAt)) {
+    return `${start} to ${formatShortDate(entry.endedAt)} ${end}`;
+  }
+  return `${start} to ${end}`;
+}
+
+/** Plain words for an entry's non-removal marks, joined with commas on screen. */
+export function entryMarkLabels(marks: TicketTimeEntryMarks): string[] {
+  const labels: string[] = [];
+  if (marks.web) labels.push('Web');
+  if (marks.offline) labels.push('Offline');
+  if (marks.adjusted) labels.push('Adjusted');
+  if (marks.backdated) labels.push('Added late');
+  if (marks.autoStoppedAt) labels.push(`Stopped by itself at ${formatClockTime(marks.autoStoppedAt)}`);
+  if (marks.corrected) labels.push(`Corrected by ${marks.corrected.byName}`);
+  return labels;
+}
+
+/** Removal line for a struck-through entry, or null when the entry is active. */
+export function entryRemovedLabel(marks: TicketTimeEntryMarks): string | null {
+  if (!marks.removed) return null;
+  return `Removed by ${marks.removed.byName}: ${marks.removed.reason}`;
+}
+
+export interface TimeEntryDayGroup {
+  day: string;
+  heading: string;
+  entries: TicketTimeEntry[];
+}
+
+/** Sorts entries newest first and groups them by Manila calendar day with a readable heading. */
+export function groupEntriesByDay(entries: TicketTimeEntry[]): TimeEntryDayGroup[] {
+  const sorted = [...entries].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  const groups = new Map<string, TimeEntryDayGroup>();
+  for (const entry of sorted) {
+    const day = dayKey(entry.startedAt);
+    const existing = groups.get(day);
+    if (existing) {
+      existing.entries.push(entry);
+    } else {
+      groups.set(day, { day, heading: formatReadableDate(entry.startedAt), entries: [entry] });
+    }
+  }
+  return [...groups.values()];
 }
