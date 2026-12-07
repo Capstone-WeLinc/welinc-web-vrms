@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -19,13 +20,20 @@ function DueResult({ value }: { value: string }) {
   return <>{value}</>;
 }
 
-export function Cell({ column, value }: { column: Column; value: CellValue }) {
+export function Cell({ column, value, ticket }: { column: Column; value: CellValue; ticket?: CellValue }) {
   if (value === null || value === '') return null;
   if (column.type === 'plate') return <PlateText plate={String(value)} />;
   if (column.type === 'status') return <StatusBadge status={String(value)} />;
   if (column.type === 'priority') return <PriorityBadge priority={String(value)} />;
   if (column.id === 'dueResult' || column.id === 'dueState') return <DueResult value={String(value)} />;
-  if (column.id === 'ticketId') return <span className="font-mono text-primary">{String(value)}</span>;
+  if (column.id === 'ticketId') {
+    if (!ticket) return <span className="font-mono">{String(value)}</span>;
+    return (
+      <Link to={`/repairs/${ticket}`} className="rounded font-mono text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        {String(value)}
+      </Link>
+    );
+  }
   const text = formatCell(value, column.type);
   // Whole pesos, no ".00"
   return <>{column.type === 'peso' ? text.replace(/\.00$/, '') : text}</>;
@@ -87,7 +95,7 @@ export function ReportTable({ columns, rows, totalsRow, sort, sortable, onSort, 
               <tr key={i} className="hover:bg-muted/50">
                 {columns.map((c) => (
                   <td key={c.id} className={cn('border-b border-border px-4 py-2.5 whitespace-nowrap', NUMERIC.includes(c.type) && 'text-right tabular-nums')}>
-                    <Cell column={c} value={row[c.id] ?? null} />
+                    <Cell column={c} value={row[c.id] ?? null} ticket={row.ticketUuid} />
                   </td>
                 ))}
               </tr>
@@ -132,21 +140,21 @@ function Cards({ columns, rows, loading }: { columns: Column[]; rows: ReportPrev
         <li key={i} className="flex flex-col gap-1 px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">
-              <Cell column={first} value={row[first.id] ?? null} />
+              <Cell column={first} value={row[first.id] ?? null} ticket={row.ticketUuid} />
             </span>
             {badge && <Cell column={badge} value={row[badge.id] ?? null} />}
           </div>
           <p className="flex flex-wrap gap-x-3 text-body">
             {rest.slice(0, 2).map((c) => (
               <span key={c.id}>
-                <Cell column={c} value={row[c.id] ?? null} />
+                <Cell column={c} value={row[c.id] ?? null} ticket={row.ticketUuid} />
               </span>
             ))}
           </p>
           <p className="flex flex-wrap gap-x-3 text-small text-muted-strong">
             {rest.slice(2).map((c) => (
               <span key={c.id}>
-                {c.label}: <Cell column={c} value={row[c.id] ?? null} />
+                {c.label}: <Cell column={c} value={row[c.id] ?? null} ticket={row.ticketUuid} />
               </span>
             ))}
           </p>

@@ -7,10 +7,11 @@ import { Switch } from '@/components/ui/switch';
 import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { subscribeToReport, type Frequency, type ReportInfo } from '@/lib/api/reportsApi';
-import { FREQUENCY_COVERS, FREQUENCY_LABELS, sendTime } from '../lib/reports';
+import { useAuthStore } from '@/store/authStore';
+import { FREQUENCY_COVERS, FREQUENCY_LABELS, nextSendWords, sendTime } from '../lib/reports';
 
 interface Props {
-  report: Pick<ReportInfo, 'key' | 'title' | 'frequencies'>;
+  report: Pick<ReportInfo, 'key' | 'title' | 'frequencies' | 'nextRuns'>;
   /** A saved report is scheduled by its id; it follows the saved filters at each send */
   savedId?: string;
   /** A ready made report keeps the filters shown now (never the period) */
@@ -27,6 +28,8 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
   const [skipWhenEmpty, setSkip] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const email = useAuthStore((s) => s.user?.email);
+  const next = report.nextRuns?.[frequency];
 
   const schedule = async () => {
     setSaving(true);
@@ -46,7 +49,7 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
       open
       onOpenChange={(open) => !open && onClose()}
       title="Schedule this report"
-      description={`${name ?? report.title}. Comes to your notifications and your email.`}
+      description={next ? `${name ?? report.title}.` : `${name ?? report.title}. Comes to your notifications and your email.`}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -66,7 +69,14 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
             </ChoiceChip>
           ))}
         </ChoiceChipGroup>
-        <p className="text-small text-muted-foreground">{FREQUENCY_COVERS[frequency]}</p>
+        <div className="text-small text-muted-foreground">
+          <p>{FREQUENCY_COVERS[frequency]}</p>
+          {next && (
+            <p className="wrap-anywhere">
+              Next: {nextSendWords(next)}, to {email ?? 'your email'} and your notifications.
+            </p>
+          )}
+        </div>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="skip-empty">Skip when there's nothing to report</Label>
           <Switch id="skip-empty" checked={skipWhenEmpty} onCheckedChange={setSkip} />

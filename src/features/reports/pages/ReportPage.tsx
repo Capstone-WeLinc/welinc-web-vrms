@@ -33,9 +33,9 @@ import { useReportExport } from '../hooks/useReportExport';
 import { useSavedReports } from '../hooks/useSavedReports';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
-import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
+import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ReportQuery } from '../lib/reportQuery';
 import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
-import { rowNoun } from '../lib/reportView';
+import { drillOf, rowNoun } from '../lib/reportView';
 import { MoreMenu } from '@/components/shared/MoreMenu';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { exportBlocked } from '../lib/reports';
@@ -118,8 +118,8 @@ export function ReportPage() {
   const empty = !report.loading && !report.error && report.data?.rows.length === 0;
 
   const drill = (tile: SummaryTile) => {
-    if (!tile.drill) return;
-    setQuery(setFilter(query, tile.drill.filter as ListFilter, tile.drill.value.split(',')));
+    const target = drillOf(tile);
+    if (target) setQuery(setFilter(query, target.filter, target.values));
   };
 
   const filterProps = { filters, query, onChange: setQuery, choices };

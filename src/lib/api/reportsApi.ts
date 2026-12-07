@@ -21,6 +21,8 @@ export interface ReportInfo {
   columns?: { id: string; label: string; type: ColumnType; default: boolean; sortable: boolean }[];
   defaultSort?: { key: string; dir: 'asc' | 'desc' };
   summary?: { id: string; label: string; type: ColumnType }[];
+  /** When a schedule made now would first send, per frequency (absent from an older backend) */
+  nextRuns?: Partial<Record<Frequency, string>>;
 }
 
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -59,6 +61,8 @@ export interface SummaryTile {
   value: CellValue;
   /** Optional until the backend sends it: the filter a caption tile sets when clicked */
   drill?: { filter: string; value: string } | null;
+  /** The counts behind a percent, without the repairs that have no due date */
+  ratio?: { count: number; of: number };
 }
 
 export interface ReportPreview {
@@ -69,6 +73,7 @@ export interface ReportPreview {
   /** Unknown columns and filters named in the request (AC-34) */
   ignored?: { columns: string[]; filters: string[] };
   sort?: { key: string; dir: 'asc' | 'desc' };
+  /** `ticketUuid` is not a column: the ticket a row links to, on the reports that have one */
   rows: Record<string, CellValue>[];
   total: number;
   page?: number;
@@ -95,6 +100,9 @@ export const getReportCatalog = async () => (await api.get<ReportInfo[]>('/vrms/
 
 export const getReportPreview = async (key: string, params: Record<string, string>) =>
   (await api.get<ReportPreview>(`/vrms/reports/${key}`, { params })).data;
+
+/** Who has closed tickets the caller may read, for the "Verified by" filter. */
+export const getReportVerifiers = async () => (await api.get<{ id: string; name: string }[]>('/vrms/reports/verifiers', { quiet: true })).data;
 
 export const getFavoriteReports = async () => (await api.get<string[]>('/vrms/reports/favorites')).data;
 

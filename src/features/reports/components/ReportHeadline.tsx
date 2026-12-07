@@ -2,8 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ReportPreview, SummaryTile } from '@/lib/api/reportsApi';
-import { formatCell } from '../lib/reports';
-import { captionText, splitTiles, tileText } from '../lib/reportView';
+import { captionText, detailText, drillOf, splitTiles, tileText } from '../lib/reportView';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /** The one figure of the table card, its caption, and Details (spec 0041, Headline). */
@@ -22,8 +21,8 @@ export function ReportHeadline({ reportKey, summary, onDrill, loading }: { repor
         <p className="text-body text-muted-strong">
           {parts.caption.map((t, i) => (
             <span key={t.id}>
-              {i > 0 && ' · '}
-              {t.drill ? (
+              {i > 0 && ', '}
+              {drillOf(t) ? (
                 <button type="button" onClick={() => onDrill(t)} className="rounded font-semibold text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
                   {captionText(reportKey, t, summary)}
                 </button>
@@ -55,7 +54,7 @@ export function DetailsMenu({ reportKey, summary }: { reportKey: string; summary
           {parts.details.map((t) => (
             <div key={t.id} className="flex items-baseline justify-between gap-6">
               <dt className="text-body text-muted-strong">{t.label}</dt>
-              <dd className="text-body font-semibold tabular-nums">{formatCell(t.value, t.type) || '–'}</dd>
+              <dd className="text-body font-semibold tabular-nums">{detailText(t)}</dd>
             </div>
           ))}
         </dl>

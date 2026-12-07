@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportInfo } from '@/lib/api/reportsApi';
 import { targetPath } from '@/lib/notifications/notificationDisplay';
-import { exportBlocked, failureReason, formatCell, inView, searchReports, subscriptionLine } from './reports';
+import { exportBlocked, failureReason, formatCell, inView, searchReports, subscriptionLine, nextSendWords } from './reports';
 
 const report = (key: string, title: string, group: ReportInfo['group']): ReportInfo => ({
   key,
@@ -56,5 +56,16 @@ describe('reports landing rules (spec 0041)', () => {
     expect(failureReason('ok')).toBeNull();
     expect(failureReason('failed: PDF_TOO_MANY_ROWS')).toBe('Too many rows for PDF');
     expect(failureReason('failed: ERROR')).toBe('The export failed');
+  });
+});
+
+describe('nextSendWords', () => {
+  // 12:00 on Dec 8 in Manila
+  const now = new Date('2026-12-08T04:00:00Z');
+
+  it('names today and tomorrow, and dates the rest', () => {
+    expect(nextSendWords('2026-12-08T09:00:00Z', now)).toBe('today at 17:00');
+    expect(nextSendWords('2026-12-08T23:00:00Z', now)).toBe('tomorrow at 07:00');
+    expect(nextSendWords('2026-12-13T23:00:00Z', now)).toMatch(/^Mon.*14.* at 07:00$/);
   });
 });

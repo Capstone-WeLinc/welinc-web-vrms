@@ -20,6 +20,18 @@ const slot = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short'
 
 export const sendTime = (iso: string) => slot.format(new Date(iso));
 
+const manilaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' });
+const dayWords = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
+const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Manila' });
+
+/** "tomorrow at 07:00": today and tomorrow by name, later days by date, Manila time. */
+export function nextSendWords(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const day = manilaDay.format(at);
+  const name = day === manilaDay.format(now) ? 'today' : day === manilaDay.format(new Date(now.getTime() + 86_400_000)) ? 'tomorrow' : dayWords.format(at);
+  return `${name} at ${clock.format(at)}`;
+}
+
 /** The line under a subscription: when it sends next, or why it doesn't. */
 export function subscriptionLine(item: Pick<Subscription, 'nextRunAt' | 'filters' | 'pausedReason' | 'skipWhenEmpty'>): string {
   const when = item.pausedReason ? 'Paused: you no longer have access' : `Next ${sendTime(item.nextRunAt)}`;

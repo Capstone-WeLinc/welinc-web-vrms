@@ -1,6 +1,6 @@
 import type { SummaryTile } from '@/lib/api/reportsApi';
 import { formatCell } from './reports';
-import type { ListFilter } from './reportQuery';
+import { LIST_FILTERS, type ListFilter } from './reportQuery';
 
 // Spec 0041, "Headline per report" and the filter table: the pure rules of /reports/:key.
 
@@ -55,18 +55,33 @@ const HEADLINE_LABELS: Record<string, string> = {
   closed: 'closed in the period',
 };
 
-/** Caption words: "36 of 42" for the closed count next to an on time headline, else "6 late". */
+/** Caption words: "36 of 40" for the closed count next to an on time headline, else "6 late". */
 export function captionText(key: string, tile: SummaryTile, tiles: SummaryTile[]): string {
   const value = formatCell(tile.value, tile.type) || '–';
   if (key === 'completed-repairs' && tile.id === 'closed') {
-    const closed = Number(tile.value);
-    const late = tiles.find((t) => t.id === 'late')?.value;
-    const percent = tiles.find((t) => t.id === 'onTimePercent')?.value;
-    // The late count is exact; the percent is the fallback until the server sends it
-    const onTime = typeof late === 'number' ? closed - late : typeof percent === 'number' ? Math.round((closed * percent) / 100) : null;
-    if (onTime !== null && Number.isFinite(closed)) return `${onTime} of ${value}`;
+    const percent = tiles.find((t) => t.id === 'onTimePercent');
+    if (percent?.ratio) return `${percent.ratio.count} of ${percent.ratio.of}`;
+    // An older server sends no ratio. No percent means nothing had a due date, so no fraction.
+    if (typeof percent?.value === 'number') {
+      const closed = Number(tile.value);
+      const late = tiles.find((t) => t.id === 'late')?.value;
+      const onTime = typeof late === 'number' ? closed - late : Math.round((closed * percent.value) / 100);
+      if (Number.isFinite(onTime)) return `${onTime} of ${value}`;
+    }
   }
   return `${value} ${tile.label.toLowerCase()}`;
+}
+
+/** A tile's value under Details, with the counts behind a percent. */
+export function detailText(tile: SummaryTile): string {
+  const value = formatCell(tile.value, tile.type) || '–';
+  return tile.ratio ? `${value} (${tile.ratio.count} of ${tile.ratio.of})` : value;
+}
+
+/** The filter a caption tile sets; null for a tile without one, or one this page doesn't know. */
+export function drillOf(tile: SummaryTile): { filter: ListFilter; values: string[] } | null {
+  const filter = LIST_FILTERS.find((f) => f === tile.drill?.filter);
+  return filter && tile.drill ? { filter, values: tile.drill.value.split(',') } : null;
 }
 
 /** The filters in the panel order of the spec's table; the first five show, the rest sit under More filters. */
