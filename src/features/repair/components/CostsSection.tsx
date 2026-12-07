@@ -15,6 +15,7 @@ import { updateRepairCosts, type UpdateCostsPayload } from '../../../lib/api/rep
 import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, STALE_TICKET_MESSAGE } from '../lib/nextAction';
+import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 
 const STALE_COSTS_MESSAGE = 'Costs changed since you opened this. Check the current values before saving again.';
@@ -260,7 +261,11 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
         name="laborCost"
         label="Labor cost (₱)"
         required
-        description="Enter 0 if there was no labor charge."
+        description={
+          ticket.timeLog
+            ? `Logged ${formatLogged(ticket.timeLog.totals.allSeconds)}. Enter 0 if there was no labor charge.`
+            : 'Enter 0 if there was no labor charge.'
+        }
         render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="decimal" autoComplete="off" />}
       />
 

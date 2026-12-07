@@ -32,11 +32,19 @@ function ChangeNote({ note }: { note: string }) {
  * Change rows: when, who, what, before and after, and the note (spec 0012, AC-26). `units` adds
  * each value setting's unit to its numbers.
  */
-export function ChangeList({ changes, units = {} }: { changes: HistoryChange[]; units?: Record<string, string> }) {
+export function ChangeList({
+  changes,
+  units = {},
+  timeKeys,
+}: {
+  changes: HistoryChange[];
+  units?: Record<string, string>;
+  timeKeys?: ReadonlySet<string>;
+}) {
   return (
     <ul className="flex flex-col divide-y divide-border">
       {changes.map((change) => {
-        const sides = changeSides(change, units[change.key]);
+        const sides = changeSides(change, units[change.key], timeKeys?.has(change.key) === true);
         return (
           <li key={change.id} className="flex flex-col gap-0.5 py-2 text-body first:pt-0 last:pb-0">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

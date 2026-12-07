@@ -9,7 +9,7 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getSettingChanges, type HistoryChange, type HistoryKind } from '../../../lib/api/settingsApi';
 import { useSettings } from '../hooks/useSettings';
-import { HISTORY_PAGE_SIZE, unitsByKey } from '../lib/changes';
+import { HISTORY_PAGE_SIZE, timeKeysOf, unitsByKey } from '../lib/changes';
 import { ChangeList } from './ChangeList';
 
 const FILTERS: { value: HistoryKind; label: string }[] = [
@@ -34,7 +34,9 @@ export function HistorySection() {
   const [more, setMore] = useState<More | null>(null);
   // Only for the units beside each value; the history shows without them if this fails
   const settings = useSettings();
-  const units = unitsByKey(settings.data?.settings ?? []);
+  const catalog = settings.data?.settings ?? [];
+  const units = unitsByKey(catalog);
+  const timeKeys = timeKeysOf(catalog);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +88,7 @@ export function HistorySection() {
   } else {
     body = (
       <>
-        <ChangeList changes={current.rows} units={units} />
+        <ChangeList changes={current.rows} units={units} timeKeys={timeKeys} />
         {currentMore?.error && <p className="text-body text-destructive">{currentMore.error}</p>}
         {current.next && (
           <Button type="button" variant="outline" className="self-start" onClick={loadMore} loading={currentMore?.loading === true}>

@@ -13,7 +13,7 @@ import { hasCosts } from '../lib/nextAction';
 export function CostsSummaryCard({ ticket, onOpen }: { ticket: RepairTicket; onOpen: () => void }) {
   const total = ticket.totalCost ?? null;
   const typed = (ticket.issues ?? []).reduce((sum, issue) => sum + (issue.hoursSpent ?? 0), 0);
-  const logged = ticket.timeLog?.loggedSeconds;
+  const logged = ticket.timeLog?.totals.allSeconds;
   return (
     <Card role="region" aria-label="Costs" className="gap-1 p-4 md:gap-1 md:p-5">
       <div className="flex min-h-9 items-center justify-between gap-3">

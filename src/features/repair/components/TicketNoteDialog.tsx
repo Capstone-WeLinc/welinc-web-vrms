@@ -44,6 +44,8 @@ interface TicketNoteDialogProps {
   children?: ReactNode;
   /** Send for verification: one "What fixed it" block per issue (spec 0007, AC-30). */
   resolutionIssues?: RepairIssue[];
+  /** Spec 0039: prefilled hours per issue when nothing is saved on that issue yet. */
+  suggestedHours?: { issueId: string; hours: number }[];
   /**
    * Spec 0029 (child 0005): the move to Closed asks for the closing odometer (AC-31) and, for
    * whoever may ask VMMS, offers "Beyond repair" (AC-28).
@@ -72,6 +74,7 @@ export function TicketNoteDialog({
   destructive = false,
   children,
   resolutionIssues,
+  suggestedHours,
   close,
   onSubmit,
   finalFocusRef,
@@ -87,7 +90,7 @@ export function TicketNoteDialog({
     resolver: zodResolver(noteFormSchema(requiredMessage, minLength, close?.opening)),
     defaultValues: {
       note: '',
-      resolutions: resolutionDefaults(resolutionIssues),
+      resolutions: resolutionDefaults(resolutionIssues, suggestedHours),
       ...(close && { close: closeDefaults(close.opening) }),
     },
   });

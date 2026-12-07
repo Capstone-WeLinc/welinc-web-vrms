@@ -25,10 +25,12 @@ export function RecentChanges({
   keys,
   refreshToken,
   units,
+  timeKeys,
 }: {
   keys: ReadonlySet<string>;
   refreshToken: number;
   units?: Record<string, string>;
+  timeKeys?: ReadonlySet<string>;
 }) {
   const canSee = useCan('settings.manage');
   const joined = [...keys].sort().join(',');
@@ -43,7 +45,7 @@ export function RecentChanges({
       ) : recent.length === 0 ? (
         <p className="text-body text-muted-foreground">No changes yet.</p>
       ) : (
-        <ChangeList changes={recent} units={units} />
+        <ChangeList changes={recent} units={units} timeKeys={timeKeys} />
       )}
       <Link to="/settings/history" className="text-body font-medium text-primary underline-offset-4 hover:underline focus-visible:underline">
         See the full history

@@ -133,6 +133,12 @@ export function getConflictCode(err: unknown): string | undefined {
   return err.response.data?.code;
 }
 
+/** The `code` on any error response body, such as 404 ENTRY_NOT_FOUND (spec 0039). */
+export function getApiErrorCode(err: unknown): string | undefined {
+  if (!isAxiosError<{ code?: string }>(err)) return undefined;
+  return err.response?.data?.code;
+}
+
 /** The form field a 400 names, such as `note` on a publish (spec 0044, AC-26). */
 export function getFieldName(err: unknown): string | undefined {
   if (!isAxiosError<{ field?: string }>(err) || err.response?.status !== 400) return undefined;

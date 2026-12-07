@@ -2,6 +2,7 @@ import api from './axios';
 import { refreshNavCounts } from '../navCounts';
 import type {
   AccountType,
+  ClockSwitched,
   CreateRepairPayload,
   IssueResolution,
   PriorityLevel,
@@ -10,6 +11,7 @@ import type {
   RepairIssueStep,
   RepairStatus,
   RepairTicket,
+  TicketTimeEntry,
 } from '../../types';
 import type { FixOffer } from './aiApi';
 import type { RepairView } from '../../features/repair/lib/repairViews';
@@ -114,13 +116,48 @@ export async function updateRepairStatus(
     beyondRepairReason?: string;
     /** Optional with beyond repair, pesos, sent to VMMS. */
     estimatedRepairCost?: number;
+    /** Spec 0039: sent only when the ticket already carries `timeLog`. */
+    clockSource?: 'WEB';
   },
-): Promise<RepairTicket> {
-  const response = await api.patch<RepairTicket>(`/vrms/repairs/${repairId}/status`, {
+): Promise<RepairTicket & { clockSwitched?: ClockSwitched | null }> {
+  const response = await api.patch<RepairTicket & { clockSwitched?: ClockSwitched | null }>(`/vrms/repairs/${repairId}/status`, {
     status,
     ...extras,
   });
   refreshNavCounts(); // spec 0027, AC-7: the sidebar counts follow your own moves
+  return response.data;
+}
+
+export interface StartTimeResponse {
+  entry: TicketTimeEntry;
+  alreadyRunning: boolean;
+  switched: ClockSwitched | null;
+  adjusted: boolean;
+  trimmed: boolean;
+}
+
+export interface PauseTimeResponse {
+  entry: TicketTimeEntry | null;
+  deleted: boolean;
+  adjusted: boolean;
+  trimmed: boolean;
+}
+
+/** Spec 0039: start the viewer's clock from the web; sends no `at`. */
+export async function startTicketTime(repairId: string, entryId: string): Promise<StartTimeResponse> {
+  const response = await api.post<StartTimeResponse>(`/vrms/repairs/${encodeURIComponent(repairId)}/time/start`, {
+    entryId,
+    source: 'WEB',
+  });
+  return response.data;
+}
+
+/** Spec 0039: pause the viewer's running clock entry from the web. */
+export async function pauseTicketTime(repairId: string, entryId: string): Promise<PauseTimeResponse> {
+  const response = await api.post<PauseTimeResponse>(`/vrms/repairs/${encodeURIComponent(repairId)}/time/pause`, {
+    entryId,
+    source: 'WEB',
+  });
   return response.data;
 }
 
