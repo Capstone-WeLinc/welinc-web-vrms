@@ -1,9 +1,14 @@
-// Suite spec 0022: dates show `2026-10-14`, times `10:25`, both in Asia/Manila whatever the
-// device's zone. Only day and month headings keep words.
+// Suite spec 0023: dates on screen read as words (`Nov 30`, `Nov 30, 2025`), times `10:25`, both in
+// Asia/Manila whatever the device's zone. ISO `2026-10-14` is for exports, file names, grouping keys
+// and anything a machine reads (`formatIsoDate`, `dayKey`, `monthKey`).
 const ZONE = 'Asia/Manila';
 const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const TIME = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'short', month: 'short', day: 'numeric' });
+const SHORT = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'short', day: 'numeric' });
+const YEAR = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric' });
+const CAL_SHORT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const CAL_LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 const READABLE = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric' });
 const MONTH_HEADING = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', year: 'numeric' });
 
@@ -13,7 +18,7 @@ function formatWith(format: Intl.DateTimeFormat, value: string | Date) {
   return Number.isFinite(date.getTime()) ? format.format(date) : '—';
 }
 
-/** `2026-10-14 10:25` */
+/** `Oct 14 10:25`, or `Oct 14, 2025 10:25` outside the current year. */
 export function formatDate(value: string | Date) {
   return formatDateTime(value);
 }
@@ -40,8 +45,23 @@ export function formatHours(hours: number) {
   return `${hoursFormat.format(hours)} h`;
 }
 
-/** `2026-10-14` */
-export function formatShortDate(value: string | Date) {
+/** `Oct 14` in the current Manila year, else `Oct 14, 2025`. For tight cells and lists. */
+export function formatShortDate(value: string | Date, now: Date = new Date()) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return YEAR.format(date) === YEAR.format(now) ? SHORT.format(date) : READABLE.format(date);
+}
+
+/** A calendar day with no zone (`2026-11-29`, as BMS sends it) as words: `Nov 29`, `Nov 29, 2025` outside this year. Never shifts zone. */
+export function formatCalendarDay(day: string, now: Date = new Date()) {
+  const date = new Date(`${day.slice(0, 10)}T12:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return day;
+  const sameYear = date.getUTCFullYear() === Number(YEAR.format(now));
+  return (sameYear ? CAL_SHORT : CAL_LONG).format(date);
+}
+
+/** `2026-10-14`: exports, file names and anything machine read; never shown as a label. */
+export function formatIsoDate(value: string | Date) {
   return formatWith(DATE, value);
 }
 
@@ -55,7 +75,7 @@ export function formatClockTime(value: string | Date) {
   return formatWith(TIME, value);
 }
 
-/** `2026-10-14 10:25` */
+/** `Oct 14 10:25`, or `Oct 14, 2025 10:25` outside the current year. */
 export function formatDateTime(value: string | Date) {
   const date = formatShortDate(value);
   return date === '—' ? date : `${date} ${formatClockTime(value)}`;
@@ -73,7 +93,7 @@ export function monthKey(value: string | Date) {
 
 /** Manila `YYYY-MM-DD` key for grouping by day. */
 export function dayKey(value: string | Date) {
-  return formatShortDate(value);
+  return formatIsoDate(value);
 }
 
 /** "Today", "Yesterday", else `Mon, Oct 18`, plus `, 2025` outside the current year. Manila calendar days. */

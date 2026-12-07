@@ -13,7 +13,7 @@ export const deleteAccountSchema = z.object({
 
 export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
-/** `2026-11-12`, in Asia/Manila whatever the device's zone; a dash for a bad date. */
+/** `Nov 12`, in Asia/Manila whatever the device's zone; a dash for a bad date. */
 export function formatManilaDay(value: string | Date): string {
   return formatShortDate(value);
 }

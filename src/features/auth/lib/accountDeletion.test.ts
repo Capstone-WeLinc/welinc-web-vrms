@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DeletionRequest } from '../../../lib/api/authApi';
 import {
   DELETION_REASON_MAX,
@@ -40,11 +40,11 @@ describe('deleteAccountSchema', () => {
 
 describe('formatManilaDay', () => {
   it('shows the Manila day even when UTC is still the day before', () => {
-    expect(formatManilaDay('2026-11-12T20:00:00.000Z')).toBe('2026-11-13');
+    expect(formatManilaDay('2026-11-12T20:00:00.000Z')).toBe('Nov 13');
   });
 
   it('accepts a Date', () => {
-    expect(formatManilaDay(new Date('2026-11-12T01:00:00.000Z'))).toBe('2026-11-12');
+    expect(formatManilaDay(new Date('2026-11-12T01:00:00.000Z'))).toBe('Nov 12');
   });
 
   it('shows a dash for a bad date', () => {
@@ -73,4 +73,13 @@ describe('deletionCardState', () => {
   it('lets you ask again at once after a cancel', () => {
     expect(deletionCardState(request({ status: 'CANCELLED' }))).toEqual({ kind: 'none' });
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

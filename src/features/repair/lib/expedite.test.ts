@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   acceptBody,
   acceptExpediteSchema,
@@ -22,8 +22,8 @@ describe('stepUpPriority (AC-19)', () => {
 
 describe('trip wording (AC-16)', () => {
   it('shows the calendar day BMS sent, with the dispatch time when there is one', () => {
-    expect(tripWhen({ serviceDate: '2026-11-29', dispatchTime: '06:30' })).toBe('2026-11-29 06:30');
-    expect(tripWhen({ serviceDate: '2026-12-01', dispatchTime: null })).toBe('2026-12-01');
+    expect(tripWhen({ serviceDate: '2026-11-29', dispatchTime: '06:30' })).toBe('Nov 29 06:30');
+    expect(tripWhen({ serviceDate: '2026-12-01', dispatchTime: null })).toBe('Dec 1');
   });
 
   it('names the statuses and passes a new one through readably', () => {
@@ -33,7 +33,7 @@ describe('trip wording (AC-16)', () => {
   });
 
   it('says when BMS needs the truck, or nothing', () => {
-    expect(neededByDay('2026-12-01')).toBe('2026-12-01');
+    expect(neededByDay('2026-12-01')).toBe('Dec 1');
     expect(neededByDay(null)).toBeNull();
   });
 });
@@ -58,4 +58,13 @@ describe('acceptBody (AC-19)', () => {
     expect(acceptExpediteSchema.safeParse({ priority: 'HIGH', dueAt: 'soon' }).success).toBe(false);
     expect(acceptExpediteSchema.safeParse({ priority: 'HIGH', dueAt: '' }).success).toBe(true);
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PriorityLevel } from '../../../types';
 import type { UpcomingTrip } from '../../../lib/api/expediteApi';
+import { formatCalendarDay } from '../../../lib/utils/format';
 
 // Spec 0029 (child 0003): the pure rules behind the Upcoming trips card and the expedite banner.
 
@@ -12,9 +13,9 @@ export function stepUpPriority(priority: PriorityLevel): PriorityLevel {
   return ORDER[Math.min(at + 1, ORDER.length - 1)];
 }
 
-/** `2026-11-29` plus ` 06:30` when BMS has a dispatch time. BMS sends calendar values, so nothing shifts zone. */
+/** `Nov 29` plus ` 06:30` when BMS has a dispatch time. BMS sends calendar values, so nothing shifts zone. */
 export function tripWhen(trip: Pick<UpcomingTrip, 'serviceDate' | 'dispatchTime'>): string {
-  const day = trip.serviceDate.slice(0, 10);
+  const day = formatCalendarDay(trip.serviceDate);
   if (!trip.dispatchTime) return day;
   const [h, min] = trip.dispatchTime.split(':');
   return `${day} ${h.padStart(2, '0')}:${min.padStart(2, '0')}`;
@@ -27,9 +28,9 @@ export function tripStatusLabel(status: string): string {
   return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ');
 }
 
-/** `2026-12-01`, the day BMS needs the truck by, or null when BMS gave no date. */
+/** `Dec 1`, the day BMS needs the truck by, or null when BMS gave no date. */
 export function neededByDay(neededBy: string | null): string | null {
-  return neededBy ? neededBy.slice(0, 10) : null;
+  return neededBy ? formatCalendarDay(neededBy) : null;
 }
 
 /** A stored ISO time as the value of a `datetime-local` input, in the browser's time zone. */

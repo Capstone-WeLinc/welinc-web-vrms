@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Attachment, AttachmentKind, AttachmentKindInfo, AttachmentList } from '../../../lib/api/attachmentsApi';
 import {
   documentRoomLeft,
@@ -216,8 +216,8 @@ describe('photoGroups (spec 0018, AC-16; spec 0024, AC-13)', () => {
 describe('photoCaption (spec 0018)', () => {
   it('names the group, and still shows an older photo’s issue tag', () => {
     const tagged = { ...attachment('b1', 'VEHICLE_PHOTO'), issueId: 'i1' };
-    expect(photoCaption(tagged, new Map([['i1', 'Issue 1: Brakes']])).description).toBe('Before\n2026-11-01 10:42\nIssue 1: Brakes');
-    expect(photoCaption(attachment('a1', 'PROOF'), new Map()).description).toBe('After\n2026-11-01 10:42');
+    expect(photoCaption(tagged, new Map([['i1', 'Issue 1: Brakes']])).description).toBe('Before\nNov 1 10:42\nIssue 1: Brakes');
+    expect(photoCaption(attachment('a1', 'PROOF'), new Map()).description).toBe('After\nNov 1 10:42');
   });
 });
 
@@ -261,7 +261,7 @@ describe('typeProblem for documents (AC-4, AC-27)', () => {
 
 describe('formatManilaDateTime (AC-24 caption)', () => {
   it('shows Asia/Manila time whatever the device zone', () => {
-    expect(formatManilaDateTime('2026-11-01T02:42:00Z')).toBe('2026-11-01 10:42');
+    expect(formatManilaDateTime('2026-11-01T02:42:00Z')).toBe('Nov 1 10:42');
   });
 });
 
@@ -283,4 +283,13 @@ describe('photoNeededHint (spec 0024, AC-13)', () => {
   it('gives no hint for a reason that is not a photo', () => {
     expect(photoNeededHint(null)).toBeNull();
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });

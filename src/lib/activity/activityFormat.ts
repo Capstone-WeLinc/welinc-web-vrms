@@ -1,6 +1,6 @@
 import type { ActivityCatalog, ActivityEvent } from '../api/activityApi';
 import type { SystemView } from '../../types';
-import { dayKey, formatClockTime, formatDayHeading } from '../utils/format';
+import { dayKey, formatClockTime, formatDayHeading, formatReadableDate } from '../utils/format';
 
 // Spec 0011, AC-19 and AC-20: how an account event reads. Pure, so Vitest covers it.
 
@@ -24,9 +24,9 @@ export function manilaTime(value: string | Date): string {
   return formatClockTime(value);
 }
 
-/** `2026-11-12 10:42:05` in Manila, for the time's tooltip. */
+/** `Nov 12, 2026 10:42:05` in Manila, for the time's tooltip. */
 export function manilaFull(value: string | Date): string {
-  return valid(value) ? `${dayKey(value)} ${MANILA_SECONDS.format(new Date(value))} (Manila time)` : '—';
+  return valid(value) ? `${formatReadableDate(value)} ${MANILA_SECONDS.format(new Date(value))} (Manila time)` : '—';
 }
 
 export interface ActivityDay {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AuditChange } from '../../../types';
 import {
   costDetailLines,
@@ -168,7 +168,7 @@ describe('ticketEditLines', () => {
     const at = '2026-12-01T01:00:00.000Z';
     const [line] = ticketEditLines({ changes: [c('dueAt', null, at)] });
     expect(line.startsWith('Due: None → ')).toBe(true);
-    expect(line).toContain('2026');
+    expect(line).toMatch(/→ Dec 1(, 2026)? 09:00$/);
     expect(ticketEditLines({ changes: [c('dueAt', at, null)] })[0].endsWith('→ None')).toBe(true);
   });
 
@@ -253,4 +253,13 @@ describe('issueReviewLines', () => {
     expect(issueReviewLines({ changes: [c('reviewMark', 'GOOD', null), c('issueId', null, 'i1')] })).toEqual(['Cleared']);
     expect(eventText({ type: 'ISSUE_REVIEWED', actor: null } as never)).toBe('An issue on this ticket was checked');
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });
