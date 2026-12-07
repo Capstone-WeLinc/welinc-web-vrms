@@ -16,6 +16,7 @@ import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
 import { useCan } from '@/lib/permissions/usePermissions';
+import { FilterSheet } from '../components/FilterSheet';
 import { ScheduleDialog } from '../components/ScheduleDialog';
 import { ExportMenu } from '../components/ExportMenu';
 import { SaveDialog } from '../components/SaveDialog';
@@ -34,6 +35,11 @@ import { useSubscriptions } from '../hooks/useSubscriptions';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
 import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
 import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
+import { rowNoun } from '../lib/reportView';
+import { MoreMenu } from '@/components/shared/MoreMenu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { exportBlocked } from '../lib/reports';
+import { FORMAT_LABELS } from '../hooks/useReportExport';
 
 // Spec 0041, UI `/reports/:key` (locked board Reports-R5-B2): a Filters panel and one table card,
 // both as tall as the laptop screen leaves, the table scrolling inside its card.
@@ -148,6 +154,30 @@ export function ReportPage() {
         title={savedView?.name ?? info.title}
         context={context}
         action={
+          phone ? (
+            <MoreMenu label="Report actions" triggerClassName="self-end">
+              <DropdownMenuItem onSelect={() => (savedView && dirty && savedView.canEdit ? void saveChanges() : setSaveDialog(true))}>
+                {savedView ? (dirty && savedView.canEdit ? 'Save changes' : 'Save as new') : 'Save'}
+              </DropdownMenuItem>
+              {savedView && dirty && (
+                <DropdownMenuItem onSelect={() => setParams(addressFromSaved(savedView), { replace: true })}>Discard changes</DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => setScheduling(true)}>Schedule</DropdownMenuItem>
+              {canExport &&
+                (['csv', 'xlsx', 'pdf'] as const).map((format) => {
+                  const reason = shown ? exportBlocked(format, total) : null;
+                  return (
+                    <DropdownMenuItem
+                      key={format}
+                      disabled={!shown || !!reason || !!exportBusy || !!report.error || empty}
+                      onSelect={() => void runExport(`${key}:${format}`, key, format, toExportQuery(query, { snapshot: !!snapshot }) + (savedId ? `&savedId=${savedId}` : ''))}
+                    >
+                      {exportBusy === `${key}:${format}` ? `Preparing ${FORMAT_LABELS[format]}…` : `Export ${FORMAT_LABELS[format]}`}
+                    </DropdownMenuItem>
+                  );
+                })}
+            </MoreMenu>
+          ) : (
           <div className="flex gap-2 *:w-auto">
             <SaveMenu saved={!!savedView} canEdit={!!savedView?.canEdit} dirty={dirty} saving={savingChanges} onSave={() => setSaveDialog(true)} onSaveChanges={() => void saveChanges()} onDiscard={() => savedView && setParams(addressFromSaved(savedView), { replace: true })} />
             <ScheduleButton
@@ -163,6 +193,7 @@ export function ReportPage() {
               />
             )}
           </div>
+          )
         }
       />
       <div className="grid min-h-0 flex-1 gap-4" style={{ gridTemplateColumns: !phone && panelOpen ? '264px minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
@@ -236,6 +267,20 @@ export function ReportPage() {
           )}
         </section>
       </div>
+      {phone && (
+        <FilterSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          filters={filters}
+          query={query}
+          onChange={setQuery}
+          choices={choices}
+          onClear={() => setQuery(clearFilters(query))}
+          canClear={count > 0}
+          total={report.error ? null : shown ? total : null}
+          noun={rowNoun(key)}
+        />
+      )}
       {scheduling && (
         <ScheduleDialog
           report={info}

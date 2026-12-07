@@ -133,3 +133,13 @@ export const GROUP_OPTIONS = [
   { value: 'month', label: 'Month' },
   { value: 'year', label: 'Year' },
 ];
+
+/** What a row is on each report, for "Show 42 repairs" on the phone sheet. */
+const NOUNS: Record<string, { singular: string; plural: string }> = {
+  'repair-costs': { singular: 'period', plural: 'periods' },
+  'repairs-per-vehicle': { singular: 'truck', plural: 'trucks' },
+  'mechanic-workload': { singular: 'mechanic', plural: 'mechanics' },
+  'outsourced-repairs': { singular: 'job order', plural: 'job orders' },
+};
+
+export const rowNoun = (key: string) => NOUNS[key] ?? { singular: 'repair', plural: 'repairs' };
