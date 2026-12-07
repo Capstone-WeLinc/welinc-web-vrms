@@ -9,7 +9,7 @@ import { useNavOpen } from './useNavOpen';
 /*
   Suite spec 0016 AC-16 (design.md, Layout and navigation: Sidebar; board Sidebars8): idle pages
   in sidebar-idle, hover sidebar-hover, the current page sidebar-current with white semibold text.
-  No gold edge, no dot. Section labels never fold; a sidebar-line separates sections. Spec 0027:
+  No coloured edge, no dot. Section labels never fold; a sidebar-line separates sections. Spec 0027:
   only a page with sub pages opens and closes, and its sub pages carry the counts.
 */
 export const ITEM_CLASSES =
@@ -31,7 +31,7 @@ export function CollapsedTooltip({ label, collapsed, children }: { label: string
   );
 }
 
-/** A mono count bubble (AC-5, AC-6): gold with navy text when hot, else sidebar-count. */
+/** A mono count bubble (AC-5, AC-6): red with white text when hot, else sidebar-count. */
 function Bubble({ count, hot, name }: { count: number; hot: boolean; name: string }) {
   return (
     <>
@@ -39,7 +39,7 @@ function Bubble({ count, hot, name }: { count: number; hot: boolean; name: strin
         aria-hidden="true"
         className={cn(
           'ml-auto shrink-0 rounded-full px-1.5 tabular-nums text-caption',
-          hot ? 'bg-highlight text-highlight-foreground' : 'bg-sidebar-count text-sidebar-foreground',
+          hot ? 'bg-destructive text-destructive-foreground' : 'bg-sidebar-count text-sidebar-foreground',
         )}
       >
         {countText(count)}
@@ -49,12 +49,12 @@ function Bubble({ count, hot, name }: { count: number; hot: boolean; name: strin
   );
 }
 
-/** Collapsed, a bubble becomes an 8px dot on the icon, gold when hot (AC-6). */
+/** Collapsed, a bubble becomes an 8px dot on the icon, red when hot (AC-6). */
 function Dot({ hot }: { hot: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('absolute top-1.5 right-2.5 size-2 rounded-full', hot ? 'bg-highlight' : 'bg-sidebar-idle')}
+      className={cn('absolute top-1.5 right-2.5 size-2 rounded-full', hot ? 'bg-destructive' : 'bg-sidebar-idle')}
     />
   );
 }

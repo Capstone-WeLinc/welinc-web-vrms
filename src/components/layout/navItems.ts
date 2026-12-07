@@ -35,7 +35,7 @@ export interface NavItem {
   countKey?: keyof NavCounts;
   /** The count, filled in from the counts; 0 or none shows nothing. */
   count?: number;
-  /** The count waits on the viewer (AC-6, the VRMS hot list): gold. */
+  /** The count waits on the viewer (AC-6, the VRMS hot list): red. */
   hot?: boolean;
 }
 

@@ -11,7 +11,14 @@ export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
 export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
 /** The search adds Best match (AC-8). */
 export type SearchSort = EntrySort | 'best';
-export type UsagePeriod = '90d' | '12m' | 'all';
+/** The usage presets; `custom` sends the day range instead of a period. */
+export type UsagePeriod = '30d' | '3m' | '12m' | 'ytd' | 'custom';
+export interface UsageRange {
+  period: UsagePeriod;
+  /** `YYYY-MM-DD`, used only for `custom`. */
+  from: string;
+  to: string;
+}
 export type EntryView = 'needs-review' | 'drafts' | 'inactive';
 
 export interface IssueCategory {
@@ -48,6 +55,10 @@ export interface KnowledgeEntrySummary {
   appliesTo: { models: string[]; plates: string[] };
   /** Whole percent fixed first time, or null below the minimum number of uses. */
   fixedFirstTime: number | null;
+  /** The counts behind the percent, and the repeat window; older servers leave them out. */
+  fixedFirstTimeCount?: number;
+  ratedUses?: number;
+  repeatWindowDays?: number;
   usualHours: number | null;
   symptom: string;
   partNames: string[];
@@ -100,7 +111,8 @@ export interface EntryPartLine {
 }
 
 export interface AppliesTo {
-  truckModels: { make: string; model: string; label: string }[];
+  /** `years` is a ready phrase such as "2016 to 2022"; older servers leave it out. */
+  truckModels: { make: string; model: string; label: string; years?: string | null }[];
   trucks: { vehicleId: string; plate: string; model: string; retired: boolean }[];
 }
 
@@ -142,10 +154,23 @@ export interface KnowledgeEntryDetail {
   version: number | null;
   component: { id: string; name: string; isActive: boolean } | null;
   appliesTo: AppliesTo;
+  /** Fleet trucks the guide applies to, of `fleet` in all; older servers leave it out. */
+  appliesToCount?: { trucks: number; fleet: number };
   /** Editors only: the open draft of the next version. */
   draft?: EntryDraftSummary | null;
   /** Spec 0044, AC-20: the one plain result. */
-  headline?: { percent: number | null; uses: number; fixedFirstTime: number; minUses: number; period: UsagePeriod; label: string };
+  headline?: {
+    percent: number | null;
+    uses: number;
+    fixedFirstTime: number;
+    minUses: number;
+    period: UsagePeriod;
+    label: string;
+    /** The counts behind the percent and the repeat window; older servers leave them out. */
+    fixedFirstTimeCount?: number;
+    ratedUses?: number;
+    repeatWindowDays?: number;
+  };
   /** The red strip while an Unsafe flag is open, for everyone. */
   openUnsafe?: { flaggedAt: string; note: string | null } | null;
   /** Editors only: warnings in words (AC-27). */
@@ -153,11 +178,15 @@ export interface KnowledgeEntryDetail {
   /** Editors only: what Mark reviewed leaves alone. */
   alsoWaiting?: { suggestedChanges: number; feedbackRows: number; unsafeFlags: number } | null;
   stats: EntryStats;
-  repeatVehicles: { plate: string; count: number; lastAt: string }[];
+  repeatVehicles: { plate: string; count: number; lastAt: string; make?: string | null; model?: string | null; lastGarage?: string | null }[];
   /** Editors only. */
-  recentTickets?: { id: string; repairNumber: string; status: RepairStatus; plate: string; createdAt: string }[];
+  recentTickets?: { id: string; repairNumber: string; status: RepairStatus; plate: string; createdAt: string; make?: string | null; model?: string | null; garage?: string | null }[];
   createdByEmail: string;
   updatedByEmail: string;
+  /** Who published the latest version; null for a guide never published by a named person. */
+  publishedByName?: string | null;
+  /** When the latest version was published; null for a never published draft. */
+  publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -431,15 +460,35 @@ export interface EntryUsage {
   followed: { count: number; of: number; share: number | null };
   notFollowed: { reason: string; count: number }[];
   flags: { reason: string; count: number }[];
-  repeatRepairs: { count: number; links: { fromTicketId: string; fromNumber: string; laterTicketId: string; laterNumber: string }[] };
+  repeatRepairs: {
+    count: number;
+    links: {
+      fromTicketId: string;
+      fromNumber: string;
+      laterTicketId: string;
+      laterNumber: string;
+      plate?: string;
+      make?: string | null;
+      model?: string;
+      garage?: string | null;
+      backAfterDays?: number;
+    }[];
+  };
   returnedAtVerify: { count: number; of: number };
-  trend: { month: string; uses: number; fixedFirstTime: number }[];
+  trend: { month: string; uses: number; fixedFirstTime: number; cameBack?: number }[];
+  /** The days counted (ISO); `to` is null while the range runs to today. Older servers leave these out. */
+  range?: { from: string | null; to: string | null };
+  repeatWindowDays?: number;
+  fixedFirstTimeCount?: number;
+  ratedUses?: number;
+  funnel?: { suggested: number; picked: number; skipped: number; followedToEnd: number; stoppedEarly: number; fixedFirstTime: number; cameBack: number };
   /** Every group on this guide's tickets; `inReview` once it reached the threshold. */
   ticketChanges: (TicketChangeGroup & { decided: boolean; inReview: boolean })[];
 }
 
-export async function getEntryUsage(id: string, period: UsagePeriod): Promise<EntryUsage> {
-  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params: { period } })).data;
+export async function getEntryUsage(id: string, range: UsageRange): Promise<EntryUsage> {
+  const params = range.period === 'custom' ? { from: range.from, to: range.to } : { period: range.period };
+  return (await api.get<EntryUsage>(`/vrms/knowledge/entries/${id}/usage`, { params })).data;
 }
 
 // ── To review (spec 0044, AC-27 to AC-30) ─────────────────────────────────

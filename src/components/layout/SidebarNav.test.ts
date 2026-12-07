@@ -25,12 +25,12 @@ describe('SidebarNav', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
-  it('shows gold only on hot counts, no bubble for 0, 99+ above 99, and a spoken name', () => {
+  it('shows red only on hot counts, no bubble for 0, 99+ above 99, and a spoken name', () => {
     const html = render('/repairs?view=open');
 
     expect(html).toContain('3 waiting for sign off');
     expect(html).not.toContain('0 assigned to you');
-    expect(html).toMatch(/bg-highlight[^>]*>3</);
+    expect(html).toMatch(/bg-destructive[^>]*>3</);
     expect(html).toMatch(/bg-sidebar-count[^>]*>12</);
   });
 
@@ -44,6 +44,6 @@ describe('SidebarNav', () => {
 
   it('shows the hot total on a closed parent', () => {
     // Knowledge base is closed on the dashboard: its 140 suggestions read 99+ on the parent.
-    expect(render('/dashboard')).toMatch(/bg-highlight[^>]*>99\+</);
+    expect(render('/dashboard')).toMatch(/bg-destructive[^>]*>99\+</);
   });
 });

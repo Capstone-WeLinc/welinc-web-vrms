@@ -4,7 +4,6 @@ import { BookOpen, Plus, SearchX, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { lastPage } from '../../../components/shared/data-table/types';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { useCan } from '../../../lib/permissions/usePermissions';
@@ -13,8 +12,9 @@ import { LibraryToolbar } from '../components/LibraryToolbar';
 import { SuggestDialog } from '../components/SuggestDialog';
 import { SystemRail } from '../components/SystemRail';
 import { useCategories, useEntryList, useEntrySearch } from '../hooks/useKnowledgeData';
+import { useMoreRows } from '../hooks/useMoreRows';
 import { useLibraryFilters } from '../hooks/useLibraryFilters';
-import { LIBRARY_PAGE_SIZE, libraryParams, searchParams } from '../lib/libraryFilters';
+import { libraryParams, searchParams } from '../lib/libraryFilters';
 
 // The old page kept made up SOPs in the browser; nothing reads them any more (AC-11).
 const OLD_ARTICLES_KEY = 'welinc_kb_articles';
@@ -25,13 +25,14 @@ const PANEL = 'rounded-xl border border-transparent bg-card shadow-card';
 export function KnowledgeLibraryPage() {
   const isEditor = useCan('knowledge.edit');
   // Editors write entries themselves; a reader with knowledge.suggest sends a suggestion
+  const canManage = useCan('lookups.manage');
   const suggests = useCan('knowledge.suggest') && !isEditor;
   const location = useLocation();
-  const { filters, page, searchText, setSearchText, clearSearch, setFilters, setPage, clearFilters } = useLibraryFilters(isEditor);
+  const { filters, searchText, setSearchText, clearSearch, setFilters, clearFilters } = useLibraryFilters(isEditor);
   // The list call (never with q) feeds the rail's counts and the model list; while a search is
   // typed, the rows come from the search call instead (AC-13).
-  const base = useEntryList(libraryParams(filters, page));
-  const found = useEntrySearch(searchParams(filters, page));
+  const base = useEntryList(libraryParams(filters, 1));
+  const found = useEntrySearch(searchParams(filters, 1));
   const searching = filters.q !== '';
   const list = searching
     ? { ...found, data: found.data && base.data ? { ...base.data, data: found.data.data, total: found.data.total } : undefined }
@@ -48,13 +49,10 @@ export function KnowledgeLibraryPage() {
     }
   }, []);
 
-  // A page past the last one (entries deactivated since the link was made) moves to the last page.
-  const total = list.data?.total ?? 0;
-  const last = lastPage(total, LIBRARY_PAGE_SIZE);
-  const pastEnd = list.state === 'ready' && total > 0 && page > last;
-  useEffect(() => {
-    if (pastEnd) setPage(last);
-  }, [pastEnd, last, setPage]);
+  // The first batch answers the filters; the rest load as the reader scrolls (reset by a new key).
+  const firstParams = libraryParams(filters, 1);
+  const firstSearch = searchParams(filters, 1);
+  const more = useMoreRows(list.data ? JSON.stringify([firstParams, firstSearch]) : null, firstParams, firstSearch);
 
   const newEntry = isEditor ? (
     <Button asChild>
@@ -70,7 +68,7 @@ export function KnowledgeLibraryPage() {
     body = (
       <ErrorState kind="page" title="Couldn’t load the knowledge base." message={list.errorMessage ?? 'Check your connection, then try again.'} onRetry={list.retry} retryText="Retry" />
     );
-  } else if (list.state === 'loading' || pastEnd || !list.data) {
+  } else if (list.state === 'loading' || !list.data) {
     body = <EntryResultsSkeleton />;
   } else if (base.data?.libraryTotal === 0) {
     body = (
@@ -115,12 +113,13 @@ export function KnowledgeLibraryPage() {
   } else {
     body = (
       <EntryResults
-        entries={list.data.data}
+        entries={[...list.data.data, ...more.rows]}
         total={list.data.total}
-        page={page}
+        loadingMore={more.loading}
+        moreError={more.error}
         isEditor={isEditor}
         from={location.pathname + location.search}
-        onPageChange={setPage}
+        onLoadMore={more.loadMore}
       />
     );
   }
@@ -131,12 +130,7 @@ export function KnowledgeLibraryPage() {
       value={filters}
       systems={categories.data ?? []}
       counts={base.data?.categoryCounts ?? null}
-      viewCounts={{
-        'needs-review': base.data?.viewCounts?.needsReview,
-        drafts: base.data?.viewCounts?.drafts,
-        inactive: base.data?.viewCounts?.inactive,
-      }}
-      isEditor={isEditor}
+      canManage={canManage}
       onChange={onChange}
     />
   );
@@ -161,6 +155,17 @@ export function KnowledgeLibraryPage() {
               model={filters.model}
               models={base.data?.truckModels ?? []}
               onModelChange={(model) => setFilters({ model })}
+              view={filters.view}
+              viewCounts={
+                base.data?.viewCounts
+                  ? {
+                      active: Math.max(0, base.data.libraryTotal - base.data.viewCounts.drafts - base.data.viewCounts.inactive),
+                      drafts: base.data.viewCounts.drafts,
+                      inactive: base.data.viewCounts.inactive,
+                    }
+                  : undefined
+              }
+              onViewChange={(view) => setFilters({ view })}
               isEditor={isEditor}
               onSearchTextChange={setSearchText}
               onClearSearch={clearSearch}

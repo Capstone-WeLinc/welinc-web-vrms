@@ -21,11 +21,11 @@ export function MarkReviewedButton({ entry, onDone, onStale }: { entry: Knowledg
       waiting && waiting.suggestedChanges > 0 ? plural(waiting.suggestedChanges, 'suggested change', 'suggested changes') : null,
     ].filter(Boolean);
     const ok = await confirm({
-      title: `Mark “${entry.name}” as reviewed?`,
+      title: `Is “${entry.name}” still correct?`,
       description:
         `${warnings.length > 0 ? `This clears its warnings: ${warnings.map((r) => r.text.toLowerCase()).join(', ')}. ` : 'It has no warnings to clear. '}` +
         `Rates start counting again from today.${still.length > 0 ? ` Still waiting: ${still.join(', ')}.` : ''}`,
-      confirmText: 'Mark reviewed',
+      confirmText: 'Still correct',
     });
     if (!ok) return;
     setBusy(true);
@@ -47,7 +47,7 @@ export function MarkReviewedButton({ entry, onDone, onStale }: { entry: Knowledg
 
   return (
     <Button type="button" variant="outline" size="sm" className="shrink-0" loading={busy} onClick={() => void run()}>
-      Review
+      Still correct
     </Button>
   );
 }

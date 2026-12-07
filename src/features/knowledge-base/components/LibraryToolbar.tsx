@@ -1,9 +1,10 @@
 import { Search, X } from 'lucide-react';
+import { Combobox } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { SearchSort, TruckModelOption } from '../../../lib/api/knowledgeApi';
-import { SEARCH_MAX_LENGTH, sortsFor } from '../lib/libraryFilters';
+import { SEARCH_MAX_LENGTH, sortsFor, STATUS_VIEWS, type LibraryView } from '../lib/libraryFilters';
 
 interface LibraryToolbarProps {
   searchText: string;
@@ -13,14 +14,18 @@ interface LibraryToolbarProps {
   model: string;
   models: TruckModelOption[];
   onModelChange: (model: string) => void;
+  view: LibraryView;
+  /** Guides per status for the Status menu; editors only. */
+  viewCounts?: Partial<Record<LibraryView, number>>;
+  onViewChange: (view: LibraryView) => void;
   isEditor: boolean;
   onSearchTextChange: (text: string) => void;
   onClearSearch: () => void;
   onSortChange: (sort: SearchSort) => void;
 }
 
-/** One large search box and the sort menu (spec 0044, AC-5 and AC-8). */
-export function LibraryToolbar({ searchText, sort, q, model, models, onModelChange, isEditor, onSearchTextChange, onClearSearch, onSortChange }: LibraryToolbarProps) {
+/** One large search box, the truck model picker, the Status menu (editors) and the sort menu (spec 0044, AC-5 and AC-8). */
+export function LibraryToolbar({ searchText, sort, q, model, models, onModelChange, view, viewCounts, onViewChange, isEditor, onSearchTextChange, onClearSearch, onSortChange }: LibraryToolbarProps) {
   return (
     <div role="search" aria-label="Search the knowledge base" className="flex min-w-0 flex-1 items-center gap-2">
       <div className="relative min-w-0 flex-1">
@@ -48,16 +53,31 @@ export function LibraryToolbar({ searchText, sort, q, model, models, onModelChan
         )}
       </div>
       {models.length > 0 && (
-        <Select value={model} onValueChange={onModelChange}>
-          <SelectTrigger aria-label="Truck model" className="h-11 w-40 shrink-0">
+        <Combobox
+          aria-label="Truck model"
+          className="h-11 w-44 shrink-0"
+          value={model}
+          onValueChange={onModelChange}
+          placeholder="All truck models"
+          searchPlaceholder="Search truck models"
+          emptyText="No truck model matches."
+          options={[
+            { value: 'all', label: 'All truck models' },
+            ...models.map((m) => ({ value: m.key, label: `${m.label} (${m.count})`, keywords: [m.label] })),
+          ]}
+        />
+      )}
+      {isEditor && (
+        <Select value={view} onValueChange={(next) => onViewChange(next as LibraryView)}>
+          <SelectTrigger aria-label="Status" className="h-11 w-36 shrink-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="all">All truck models</SelectItem>
-              {models.map((m) => (
-                <SelectItem key={m.key} value={m.key}>
-                  {m.label} ({m.count})
+              {STATUS_VIEWS.map((v) => (
+                <SelectItem key={v.value} value={v.value}>
+                  {v.label}
+                  {viewCounts?.[v.value] != null && ` (${viewCounts[v.value]})`}
                 </SelectItem>
               ))}
             </SelectGroup>

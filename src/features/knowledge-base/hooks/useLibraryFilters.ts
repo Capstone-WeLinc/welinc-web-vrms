@@ -10,12 +10,11 @@ import {
 const SEARCH_DELAY_MS = 300;
 
 /**
- * The library's filters and page in the URL (spec 0007, AC-8). Every change replaces the history
- * entry and goes back to page 1. The search box text is local and reaches `q` 300ms after typing stops.
+ * The library's filters in the URL (spec 0007, AC-8). Every change replaces the history entry. The search box text is local and reaches `q` 300ms after typing stops.
  */
 export function useLibraryFilters(isEditor: boolean) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { filters, page } = readLibraryState(searchParams, isEditor);
+  const { filters } = readLibraryState(searchParams, isEditor);
   const [searchText, setSearchTextState] = useState(filters.q);
   const timer = useRef<number | undefined>(undefined);
 
@@ -28,13 +27,10 @@ export function useLibraryFilters(isEditor: boolean) {
         const state = readLibraryState(current, isEditor);
         const next = { ...state.filters, ...patch };
         const keys = Object.keys(patch) as (keyof LibraryFilterValues)[];
-        return keys.some((k) => next[k] !== state.filters[k]) ? writeLibraryState(next, 1) : current;
+        return keys.some((k) => next[k] !== state.filters[k]) ? writeLibraryState(next) : current;
       },
       { replace: true },
     );
-
-  const setPage = (nextPage: number) =>
-    setSearchParams((current) => writeLibraryState(readLibraryState(current, isEditor).filters, nextPage), { replace: true });
 
   const setSearchText = (text: string) => {
     setSearchTextState(text);
@@ -51,8 +47,8 @@ export function useLibraryFilters(isEditor: boolean) {
   const clearFilters = () => {
     window.clearTimeout(timer.current);
     setSearchTextState('');
-    setSearchParams(writeLibraryState(DEFAULT_LIBRARY_FILTERS, 1), { replace: true });
+    setSearchParams(writeLibraryState(DEFAULT_LIBRARY_FILTERS), { replace: true });
   };
 
-  return { filters, page, searchText, setSearchText, clearSearch, setFilters, setPage, clearFilters };
+  return { filters, searchText, setSearchText, clearSearch, setFilters, clearFilters };
 }

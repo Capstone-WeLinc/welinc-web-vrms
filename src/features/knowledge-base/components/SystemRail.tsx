@@ -1,31 +1,35 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Settings2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import type { IssueCategory } from '../../../lib/api/knowledgeApi';
-import { LOOK_AT_VIEWS, type LibraryFilterValues, type LibraryView } from '../lib/libraryFilters';
+import type { LibraryFilterValues } from '../lib/libraryFilters';
 
 interface SystemRailProps {
   value: LibraryFilterValues;
   systems: IssueCategory[];
   /** Guides per system id in the current view; null until the list answers. */
   counts: Record<string, number> | null;
-  /** Totals for the "To look at" rows; left out for readers, who never see the group. */
-  viewCounts?: Partial<Record<LibraryView, number>>;
-  isEditor: boolean;
+  /** Whoever can manage categories gets a link to them at the foot. */
+  canManage: boolean;
   onChange: (patch: Partial<LibraryFilterValues>) => void;
 }
 
-/** The library's left rail: systems, then "To look at" for editors (spec 0044, AC-6). */
-export function SystemRail({ value, systems, counts, viewCounts, isEditor, onChange }: SystemRailProps) {
+/**
+ * The library's left rail: systems only. Suggestions is the one to-do list, and Drafts and Inactive
+ * are the toolbar's Status menu. The picked system is a filled row with the count beside it.
+ */
+export function SystemRail({ value, systems, counts, canManage, onChange }: SystemRailProps) {
   const total = counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : undefined;
-  const inActive = value.view === 'active';
 
   return (
-    <nav aria-label="Systems" className="flex flex-col gap-0.5">
-      <RailButton pressed={inActive && value.system === 'all'} count={total} onClick={() => onChange({ system: 'all', view: 'active' })}>
+    <nav aria-label="Systems" className="flex min-h-full flex-col gap-1">
+      <p className="px-3 pt-2 pb-1 text-label text-muted-foreground">Systems</p>
+      <RailButton pressed={value.system === 'all'} count={total} onClick={() => onChange({ system: 'all' })}>
         All systems
       </RailButton>
-      <p className="px-3 pt-3 pb-1 text-label text-muted-foreground">Systems</p>
+      <div aria-hidden="true" className="mx-3 my-1 border-t border-divider" />
       {systems.map((system) => (
         <RailButton
           key={system.id}
@@ -36,20 +40,14 @@ export function SystemRail({ value, systems, counts, viewCounts, isEditor, onCha
           {system.name}
         </RailButton>
       ))}
-      {isEditor && (
-        <>
-          <p className="px-3 pt-3 pb-1 text-label text-muted-foreground">To look at</p>
-          {LOOK_AT_VIEWS.map((view) => (
-            <RailButton
-              key={view.value}
-              pressed={value.view === view.value}
-              count={viewCounts?.[view.value]}
-              onClick={() => onChange({ view: view.value, system: 'all' })}
-            >
-              {view.label}
-            </RailButton>
-          ))}
-        </>
+      {canManage && (
+        <Link
+          to="/settings/lookups"
+          className="mt-auto flex min-h-11 items-center gap-2 rounded-lg border-t border-divider px-3 pt-2 text-body font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
+        >
+          <Settings2 aria-hidden="true" className="size-4" />
+          Manage systems
+        </Link>
       )}
     </nav>
   );
@@ -62,12 +60,21 @@ function RailButton({ pressed, count, onClick, children }: { pressed: boolean; c
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-body outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9',
-        pressed ? 'bg-info-bg font-semibold text-primary' : 'text-foreground',
+        'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-body outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9',
+        pressed ? 'bg-primary font-semibold text-primary-foreground' : 'text-foreground hover:bg-accent',
       )}
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {count != null && <span className="tabular-nums text-caption text-muted-foreground">{count}</span>}
+      {count != null && (
+        <span
+          className={cn(
+            'min-w-6 rounded-pill px-1.5 text-center text-caption tabular-nums',
+            pressed ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {count}
+        </span>
+      )}
     </button>
   );
 }
