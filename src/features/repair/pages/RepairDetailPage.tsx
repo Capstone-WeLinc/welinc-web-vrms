@@ -757,7 +757,7 @@ export function RepairDetailPage() {
           const shown = photosInFlight(queue.items) ? ticketActions(ticket, holdsVerify, true) : actions;
           // Spec 0037, AC-11: a card whose values changed in the background gets the landing flash
           const flash = (watch: unknown, node: ReactNode) => (
-            <LiveFlash watch={watch} ticketId={ticket.id} className="block rounded-xl">
+            <LiveFlash watch={watch} ticketId={ticket.id} className="block rounded-xl empty:hidden">
               {node}
             </LiveFlash>
           );
