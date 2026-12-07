@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
+
+const parse = (s: string) => parseQuery(new URLSearchParams(s));
+
+describe('parseQuery and toParams', () => {
+  it('defaults to this month and keeps the plain address plain', () => {
+    const q = parse('');
+    expect(q.period).toBe('this_month');
+    expect(toParams(q).toString()).toBe('');
+  });
+  it('round trips filters, columns, sort and page', () => {
+    const s = 'period=last_month&garageId=a%2Cb&priority=HIGH&cols=plate%2Cstatus&sort=plate&dir=desc&page=3';
+    expect(toParams(parse(s)).toString()).toBe(s);
+  });
+  it('treats from or to alone as custom', () => {
+    expect(parse('from=2026-11-01&to=2026-12-01').period).toBe('custom');
+  });
+  it('drops junk: bad page, bad dir, too many columns', () => {
+    const q = parse(`page=0&dir=up&cols=${Array.from({ length: 50 }, (_, i) => `c${i}`).join(',')}`);
+    expect(q.page).toBe(1);
+    expect(q.dir).toBeNull();
+    expect(q.cols).toHaveLength(40);
+  });
+  it('leaves the period out for snapshot reports', () => {
+    const q = parse('period=last_month');
+    expect(toParams(q, { snapshot: true }).has('period')).toBe(false);
+    expect(toRequest(q, { snapshot: true }).period).toBeUndefined();
+  });
+});
+
+describe('requests', () => {
+  it('sends the period and the page size', () => {
+    const r = toRequest(parse('page=2'));
+    expect(r).toMatchObject({ period: 'this_month', limit: '50', page: '2' });
+  });
+  it('exports the whole result without paging', () => {
+    expect(toExportQuery(parse('page=4&priority=HIGH'))).toBe('priority=HIGH&period=this_month');
+  });
+});
+
+describe('changes', () => {
+  it('goes back to page 1 on a filter change', () => {
+    const q = setFilter(parse('page=3'), 'priority', ['HIGH']);
+    expect(q.page).toBe(1);
+    expect(setFilter(q, 'priority', []).filters.priority).toBeUndefined();
+  });
+  it('counts filters and the period when it is not the default', () => {
+    expect(activeCount(parse(''))).toBe(0);
+    expect(activeCount(parse('period=today&priority=HIGH&garageId=a'))).toBe(3);
+    expect(activeCount(parse('period=today'), { snapshot: true })).toBe(0);
+  });
+  it('clears filters and the period', () => {
+    const q = clearFilters(parse('period=today&priority=HIGH&sort=plate'));
+    expect(activeCount(q)).toBe(0);
+    expect(q.sort).toBe('plate');
+  });
+});
+
+describe('nextSort', () => {
+  const def = { key: 'due', dir: 'asc' as const };
+  it('cycles ascending, descending, default', () => {
+    let q = nextSort(parse(''), 'plate', def);
+    expect([q.sort, q.dir]).toEqual(['plate', 'asc']);
+    q = nextSort(q, 'plate', def);
+    expect([q.sort, q.dir]).toEqual(['plate', 'desc']);
+    q = nextSort(q, 'plate', def);
+    expect([q.sort, q.dir]).toEqual([null, null]);
+  });
+  it('flips the default column from its own direction', () => {
+    expect(nextSort(parse(''), 'due', def).dir).toBe('desc');
+  });
+});
+
+describe('columns', () => {
+  const all = ['a', 'b', 'c', 'd'];
+  it('keeps at least one column', () => {
+    expect(toggleColumn(['a'], 'a', all)).toEqual(['a']);
+  });
+  it('puts a turned on column in its natural place', () => {
+    expect(toggleColumn(['a', 'c'], 'b', all)).toEqual(['a', 'b', 'c']);
+  });
+  it('the default choice leaves the address clean', () => {
+    expect(chooseColumns(['a', 'b'], ['a', 'b'])).toBeNull();
+    expect(chooseColumns(['b', 'a'], ['a', 'b'])).toEqual(['b', 'a']);
+  });
+});

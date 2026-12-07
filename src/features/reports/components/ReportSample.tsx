@@ -1,4 +1,4 @@
-import { PlateChip } from '@/components/shared/PlateChip';
+import { PlateText } from '@/components/shared/PlateText';
 import { PriorityBadge } from '@/components/shared/PriorityBadge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { CellValue, ColumnType, ReportPreview } from '@/lib/api/reportsApi';
@@ -6,7 +6,7 @@ import { formatCell } from '../lib/reports';
 
 function Cell({ value, type }: { value: CellValue; type: ColumnType }) {
   if (value === null || value === '') return null;
-  if (type === 'plate') return <PlateChip plate={String(value)} />;
+  if (type === 'plate') return <PlateText plate={String(value)} />;
   if (type === 'status') return <StatusBadge status={String(value)} />;
   if (type === 'priority') return <PriorityBadge priority={String(value)} />;
   return <>{formatCell(value, type)}</>;

@@ -15,6 +15,12 @@ export interface ReportInfo {
   group: ReportGroup;
   dateBasis: 'created' | 'closed' | 'due' | 'sent' | 'none';
   frequencies: Frequency[];
+  /** The filters the report supports, in the spec's order (absent from an older backend) */
+  filters?: string[];
+  /** Every column the caller may see, in the default order */
+  columns?: { id: string; label: string; type: ColumnType; default: boolean; sortable: boolean }[];
+  defaultSort?: { key: string; dir: 'asc' | 'desc' };
+  summary?: { id: string; label: string; type: ColumnType }[];
 }
 
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -46,11 +52,30 @@ export interface Subscription {
   pausedReason: 'NO_ACCESS' | 'DEACTIVATED' | null;
 }
 
+export interface SummaryTile {
+  id: string;
+  label: string;
+  type: ColumnType;
+  value: CellValue;
+  /** Optional until the backend sends it: the filter a caption tile sets when clicked */
+  drill?: { filter: string; value: string } | null;
+}
+
 export interface ReportPreview {
+  key?: string;
   columns: { id: string; label: string; type: ColumnType }[];
+  /** How many columns the caller's role may not see (costs) */
+  hiddenForRole?: number;
+  /** Unknown columns and filters named in the request (AC-34) */
+  ignored?: { columns: string[]; filters: string[] };
+  sort?: { key: string; dir: 'asc' | 'desc' };
   rows: Record<string, CellValue>[];
   total: number;
-  summary: { id: string; label: string; type: ColumnType; value: CellValue }[];
+  page?: number;
+  limit?: number;
+  summary: SummaryTile[];
+  /** Only Repair costs has one */
+  totalsRow?: Record<string, CellValue> | null;
 }
 
 export interface RecentExport {
