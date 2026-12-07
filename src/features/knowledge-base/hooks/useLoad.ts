@@ -10,7 +10,12 @@ type Loaded<T> =
  * key has answered, so the effect sets no state synchronously (React Compiler rule). A null key loads nothing.
  * Pass a module level `fetch` that reads everything it needs from the key, so it never changes.
  */
-export function useLoad<T>(key: string | null, fetch: (key: string) => Promise<T>, fallbackMessage: string) {
+export function useLoad<T>(
+  key: string | null,
+  fetch: (key: string) => Promise<T>,
+  fallbackMessage: string,
+  options?: { keepPrevious?: boolean },
+) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null);
   const fullKey = key == null ? null : `${attempt}:${key}`;
@@ -34,9 +39,10 @@ export function useLoad<T>(key: string | null, fetch: (key: string) => Promise<T
   }, [key, attempt, fetch, fallbackMessage]);
 
   const current = fullKey != null && loaded?.key === fullKey ? loaded : null;
+  const stale = fullKey != null && options?.keepPrevious && !current && loaded?.status === 'ready' ? loaded.data : null;
   return {
     state: (current ? current.status : 'loading') as 'loading' | 'error' | 'ready',
-    data: current?.status === 'ready' ? current.data : null,
+    data: current?.status === 'ready' ? current.data : stale,
     errorMessage: current?.status === 'error' ? current.message : undefined,
     errorCode: current?.status === 'error' ? current.code : undefined,
     retry: () => setAttempt((n) => n + 1),
