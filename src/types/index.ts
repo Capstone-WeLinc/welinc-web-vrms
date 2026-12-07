@@ -435,6 +435,9 @@ export interface VerifyIssueChecks {
   stepsUnticked: number;
   firstUntickedStep: string | null;
   hasFixNote: boolean;
+  loggedHours?: number | null;
+  usualHours?: number | null;
+  enteredHours?: number | null;
 }
 
 export interface VerifyChecks {
@@ -445,27 +448,59 @@ export interface VerifyChecks {
   issues: VerifyIssueChecks[];
 }
 
-/**
- * Spec 0039, AC-31. TODO(spec 0039): provisional shape, a guess until the time log backend exists; replace it with the
- * server's real types then. Until the detail carries `timeLog`, the clock bar, People/Time card and bars stay hidden.
- */
-export interface TicketTimePerson {
-  userId: string;
-  name: string;
-  loggedSeconds: number;
-  running: boolean;
-  /** When the clock last stopped (ISO), for "Paused at 11:58". */
-  stoppedAt: string | null;
+export type TimeEntrySource = 'PHONE' | 'WEB' | 'SYSTEM' | 'CHIEF';
+
+export interface TicketTimeEntryMarks {
+  web: boolean;
+  offline: boolean;
+  adjusted: boolean;
+  backdated: boolean;
+  autoStoppedAt: string | null;
+  corrected: { at: string; byName: string } | null;
+  removed: { at: string; byName: string; reason: string } | null;
 }
 
+export interface TicketTimeEntry {
+  id: string;
+  mechanicId: string;
+  mechanicName: string;
+  startedAt: string;
+  endedAt: string | null;
+  seconds: number;
+  startSource: TimeEntrySource;
+  endSource: TimeEntrySource | null;
+  endReason: string | null;
+  marks: TicketTimeEntryMarks;
+}
+
+export interface TicketTimePerson {
+  mechanicId: string;
+  name: string;
+  isMe: boolean;
+  seconds: number;
+  running: boolean;
+  runningSince: string | null;
+  lastEndedAt: string | null;
+}
+
+/** Spec 0039, AC-31: the ticket's mechanic time log; omitted by servers before spec 0039. */
 export interface TicketTimeLog {
-  /** Everyone's logged time added up. */
-  loggedSeconds: number;
-  people: TicketTimePerson[];
-  /** The viewer's own clock; null when the viewer is not on the ticket. */
-  mine: { running: boolean; startedAt: string | null; loggedSeconds: number; pausedOnOther: string | null } | null;
-  /** Per issue, for the review panel's bars (usual time in seconds is null without a guide). */
-  issues?: { issueId: string; loggedSeconds: number; usualSeconds: number | null; typedSeconds: number | null }[];
+  asOf: string;
+  entries: TicketTimeEntry[];
+  totals: {
+    allSeconds: number;
+    perPerson: TicketTimePerson[];
+  };
+  mineSeconds: number;
+  myRunningEntryId: string | null;
+  suggestedHours?: { issueId: string; hours: number }[];
+  can: { clock: boolean; manage: boolean };
+}
+
+export interface ClockSwitched {
+  entryId: string;
+  ticketId: string;
+  plate: string;
 }
 
 /** Spec 0038, 0004 AC-41: outsource.approvalThreshold (PHP) and outsource.overAuthorizedPercent. */

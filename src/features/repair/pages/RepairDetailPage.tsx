@@ -13,6 +13,7 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import { useToast } from '../../../context/toast';
 import {
+  getApiErrorCode,
   getApiErrorMessage,
   getApiErrorStatus,
   getConflictCode,
@@ -57,12 +58,14 @@ import {
   addTicketIssue,
   changeDueDate,
   editTicketDetails,
+  pauseTicketTime,
   resetDueDate,
   editTicketIssue,
   removeTicketIssue,
   saveIssueChecklist,
   overrideRepairStatus,
   setMechanics,
+  startTicketTime,
   unlockRepairTicket,
   updateRepairStatus,
   type EditDetailsPayload,
@@ -87,6 +90,7 @@ import { TicketHeader } from '../components/TicketHeader';
 import { TicketLinks } from '../components/TicketLinks';
 import { TicketActionButtons } from '../components/TicketActionButtons';
 import { ClockBar } from '../components/ClockBar';
+import { statusClockExtras } from '../lib/timeLog';
 import { ThingsToLookAt } from '../components/ThingsToLookAt';
 import { TimePeopleCard } from '../components/TimePeopleCard';
 import { TruckCard } from '../components/TruckCard';
@@ -156,6 +160,10 @@ export function RepairDetailPage() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   // Spec 0038, 0004 AC-42: the approve confirm or the return reason
   const [shopDecision, setShopDecision] = useState<'return' | 'bringBack' | null>(null);
+  // Spec 0039: clock start/pause in flight, and any paused clock on another truck until this page is left
+  const [clockBusy, setClockBusy] = useState(false);
+  const clockBusyRef = useRef(false);
+  const [switchedState, setSwitchedState] = useState<{ ticketId: string; plate: string } | null>(null);
   const viewerId = useAuthStore((state) => state.user?.id);
   // Spec 0038, AC-3: the shop job's money key sets the amount and closes jobs
   const setsShopAmount = useCan('ticket.outsource.costs');
@@ -419,7 +427,14 @@ export function RepairDetailPage() {
     extras: { remarks?: string; cancellationReason?: string; resolutions?: IssueResolution[] } & Partial<CloseExtras>,
   ) => {
     try {
-      const updated = await updateRepairStatus(ticket.id, to, { ...extras, lastUpdatedAt: ticket.updatedAt });
+      const updated = await updateRepairStatus(ticket.id, to, {
+        ...extras,
+        lastUpdatedAt: ticket.updatedAt,
+        ...statusClockExtras(ticket.timeLog),
+      });
+      if (updated.clockSwitched) {
+        setSwitchedState({ ticketId: ticket.id, plate: updated.clockSwitched.plate });
+      }
       setDialog(null);
       replace(updated);
       showToast(
@@ -431,6 +446,40 @@ export function RepairDetailPage() {
     } catch (err) {
       // Other 400s show their message inside the dialog, with the typed note kept
       if (!handleRefused(err)) throw err;
+    }
+  };
+
+  /** Spec 0039: Start or Pause the viewer's clock, then reload. Double clicks send only one request. */
+  const toggleClock = async () => {
+    if (!ticket.timeLog?.can.clock || clockBusyRef.current) return;
+    clockBusyRef.current = true;
+    setClockBusy(true);
+    const runningId = ticket.timeLog.myRunningEntryId;
+    try {
+      if (runningId) {
+        await pauseTicketTime(ticket.id, runningId);
+      } else {
+        const res = await startTicketTime(ticket.id, crypto.randomUUID());
+        if (res.switched) {
+          setSwitchedState({ ticketId: ticket.id, plate: res.switched.plate });
+        }
+      }
+      await reload();
+    } catch (err) {
+      const status = getApiErrorStatus(err);
+      const code = getApiErrorCode(err);
+      if ((status === 409 && code === 'TICKET_NOT_IN_PROGRESS') || (status === 404 && code === 'ENTRY_NOT_FOUND')) {
+        showToast(getApiErrorMessage(err, 'This ticket changed. Loaded the latest state.'), 'warning');
+        void reload();
+      } else {
+        showToast(
+          getApiErrorMessage(err, runningId ? 'Couldn’t pause your clock. Try again.' : 'Couldn’t start your clock. Try again.'),
+          'error',
+        );
+      }
+    } finally {
+      clockBusyRef.current = false;
+      setClockBusy(false);
     }
   };
 
@@ -795,15 +844,15 @@ export function RepairDetailPage() {
           // Both need the wide layout; below 1024px the status line and the fixed bar do their jobs.
           // The server sends verifyChecks on every response; the panel is for a verifier at For verification or after Close
           const reviewView = wide && holdsVerify && !!ticket.verifyChecks && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED');
-          // The bar is the clock's home: without a time log the buttons sit in the title bar like the chief's
-          const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!ticket.timeLog?.mine;
+          // The bar is the clock's home: without a time log (or without can.clock) the buttons sit in the title bar like the chief's
+          const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!ticket.timeLog?.can.clock;
           const titleButtons = wide && !readOnly && !mechBar && !reviewView;
           const buttons = (layout: 'inline' | 'equal') => (
             <TicketActionButtons actions={shown} layout={layout} onPrimary={() => setDialog('primary')} onSecondary={() => setDialog('secondary')} />
           );
           const reason = <BlockedReason id="primary-blocked" actions={shown} onPhotos={goToPhotos} />;
           const people = ticket.timeLog ? (
-            <TimePeopleCard timeLog={ticket.timeLog} viewerId={viewerId} title={holdsVerify ? 'Time' : 'People'} action={peopleAction} />
+            <TimePeopleCard ticket={ticket} timeLog={ticket.timeLog} title={holdsVerify ? 'Time' : 'People'} action={peopleAction} />
           ) : (
             <PeopleCard ticket={ticket} action={peopleAction} />
           );
@@ -815,7 +864,8 @@ export function RepairDetailPage() {
             </DetailSection>
           ) : null;
           const truck = <TruckCard ticket={ticket} trips={trips} onMore={() => setDetailsOpen(true)} />;
-          const costs = seesCosts ? flash([ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum, ticket.timeLog?.loggedSeconds], <CostsSummaryCard ticket={ticket} onOpen={() => setCostsOpen(true)} />) : null;
+          const costs = seesCosts ? flash([ticket.laborCost, ticket.partsCost, ticket.totalCost, ticket.isLumpSum, ticket.timeLog?.totals.allSeconds], <CostsSummaryCard ticket={ticket} onOpen={() => setCostsOpen(true)} />) : null;
+          const switchedPlate = switchedState?.ticketId === ticket.id ? switchedState.plate : null;
           return (
             <>
               <TicketHeader
@@ -861,7 +911,14 @@ export function RepairDetailPage() {
                 </div>
               )}
               {mechBar && (
-                <ClockBar timeLog={ticket.timeLog} note={shown.blocked ? reason : shown.note}>
+                <ClockBar
+                  timeLog={ticket.timeLog}
+                  loadedAt={loadedAt}
+                  onToggle={() => void toggleClock()}
+                  busy={clockBusy}
+                  switchedPlate={switchedPlate}
+                  note={shown.blocked ? reason : shown.note}
+                >
                   {buttons('inline')}
                 </ClockBar>
               )}

@@ -1,12 +1,12 @@
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import type { RepairTicket, TicketTimeLog, VerifyFlag } from '../../../types';
+import type { RepairTicket, VerifyFlag } from '../../../types';
 import { formatClockTime } from '../../../lib/utils/format';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { issueDisplayText, stripSystem } from '../lib/issueRow';
-import { formatLogged } from '../lib/timeLog';
+import { issueHoursBar, issueHoursLine } from '../lib/timeLog';
 import { checksFor, checksHeading, flagLabel } from '../lib/verifyChecks';
-import type { ReactNode } from 'react';
 
 /** The amber soft square pill of a thing to look at. */
 function FlagPill({ children }: { children: ReactNode }) {
@@ -14,14 +14,11 @@ function FlagPill({ children }: { children: ReactNode }) {
 }
 
 /** Hours against the usual time: the full bar is twice the usual time, a tick marks the usual time. */
-function HoursBar({ logged, usual }: { logged: number; usual: number | null }) {
-  const full = usual && usual > 0 ? usual * 2 : Math.max(logged, 1) * 1.25;
-  const width = Math.min(100, (logged / full) * 100);
-  const over = usual != null && usual > 0 && logged > usual * 1.5;
+function HoursBar({ widthPercent, over }: { widthPercent: number; over: boolean }) {
   return (
     <div role="presentation" className="relative mt-1.5 h-1.5 rounded-full bg-border">
-      <div className={cn('h-full rounded-full', over ? 'bg-primary' : 'bg-primary/40')} style={{ width: `${width}%` }} />
-      {usual != null && usual > 0 && <span className="absolute -top-0.5 h-2.5 w-px bg-foreground" style={{ left: '50%' }} />}
+      <div className={cn('h-full rounded-full', over ? 'bg-primary' : 'bg-primary/40')} style={{ width: `${widthPercent}%` }} />
+      <span className="absolute -top-0.5 h-2.5 w-px bg-foreground" style={{ left: '50%' }} />
     </div>
   );
 }
@@ -36,8 +33,8 @@ interface ThingsToLookAtProps {
 
 /**
  * Spec 0039, AC-25 (board TICKET-R6-Verify-B): the chief's verdict panel. The server computes every pill into
- * `verifyChecks`; this only lays them out. Per issue it shows the bar and the "Logged, usual, typed" line only when
- * the time log carries them. After Close the heading reads "Closed after review".
+ * `verifyChecks`; this only lays them out. Per issue it shows the bar (only when usual time exists) and the
+ * "Logged, usual, typed" line from `verifyChecks.issues[]`. After Close the heading reads "Closed after review".
  */
 export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps) {
   const checks = ticket.verifyChecks;
@@ -45,9 +42,6 @@ export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps)
   const closed = ticket.status === 'CLOSED';
   const heading = checksHeading(checks.count);
   const issues = ticket.issues ?? [];
-  const timeByIssue = new Map<string, NonNullable<TicketTimeLog['issues']>[number]>(
-    (ticket.timeLog?.issues ?? []).map((row) => [row.issueId, row]),
-  );
   return (
     <section aria-label="Review" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 md:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -67,7 +61,8 @@ export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps)
       <ol className="flex flex-col gap-3">
         {issues.map((issue, index) => {
           const own = checksFor(checks, issue.id);
-          const time = timeByIssue.get(issue.id);
+          const bar = issueHoursBar(own);
+          const hoursLine = issueHoursLine(own);
           const flags = own?.flags ?? [];
           const name = issueDisplayText(stripSystem(issue.description));
           return (
@@ -81,13 +76,8 @@ export function ThingsToLookAt({ ticket, buttons, reason }: ThingsToLookAtProps)
                   <FlagPill key={flag}>{flagLabel(flag, own ?? undefined)}</FlagPill>
                 ))}
               </div>
-              {time && <HoursBar logged={time.loggedSeconds} usual={time.usualSeconds} />}
-              {time && (
-                <p className="text-caption text-muted-strong tabular-nums">
-                  Logged {formatLogged(time.loggedSeconds)}, {time.usualSeconds ? `usual ${formatLogged(time.usualSeconds)}` : 'no usual time'}
-                  {time.typedSeconds != null && `, typed ${formatLogged(time.typedSeconds)}`}
-                </p>
-              )}
+              {bar && <HoursBar widthPercent={bar.widthPercent} over={bar.over} />}
+              {hoursLine && <p className="text-caption text-muted-strong tabular-nums">{hoursLine}</p>}
               {flags.some((f: VerifyFlag) => f === 'STEPS_NOT_TICKED' || f === 'NO_FIX_NOTE') && (
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {flags
