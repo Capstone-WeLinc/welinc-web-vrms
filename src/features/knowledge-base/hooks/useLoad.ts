@@ -5,6 +5,17 @@ type Loaded<T> =
   | { key: string; status: 'ready'; data: T }
   | { key: string; status: 'error'; message: string; code?: number };
 
+/** The last ready answer, kept on screen while `key` loads, when `keep` says the two keys belong together. */
+export function previousToKeep<T>(
+  loaded: { key: string; status: string; data?: T } | null,
+  key: string | null,
+  keep?: (previousKey: string, nextKey: string) => boolean,
+): T | null {
+  if (key == null || !keep || loaded?.status !== 'ready') return null;
+  const previousKey = loaded.key.slice(loaded.key.indexOf(':') + 1);
+  return keep(previousKey, key) ? (loaded.data ?? null) : null;
+}
+
 /**
  * Loads `fetch(key)` whenever `key` changes (or on retry). State is derived from whether the latest
  * key has answered, so the effect sets no state synchronously (React Compiler rule). A null key loads nothing.
@@ -14,7 +25,8 @@ export function useLoad<T>(
   key: string | null,
   fetch: (key: string) => Promise<T>,
   fallbackMessage: string,
-  options?: { keepPrevious?: boolean },
+  /** Keep the last answer on screen while a new key loads, when this says the two keys belong together. */
+  options?: { keepPrevious?: (previousKey: string, nextKey: string) => boolean },
 ) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null);
@@ -39,7 +51,7 @@ export function useLoad<T>(
   }, [key, attempt, fetch, fallbackMessage]);
 
   const current = fullKey != null && loaded?.key === fullKey ? loaded : null;
-  const stale = fullKey != null && options?.keepPrevious && !current && loaded?.status === 'ready' ? loaded.data : null;
+  const stale = current ? null : previousToKeep(loaded, key, options?.keepPrevious);
   return {
     state: (current ? current.status : 'loading') as 'loading' | 'error' | 'ready',
     data: current?.status === 'ready' ? current.data : stale,
