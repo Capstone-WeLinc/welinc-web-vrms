@@ -12,7 +12,8 @@ export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
 /** The search adds Best match (AC-8). */
 export type SearchSort = EntrySort | 'best';
 /** The usage presets; `custom` sends the day range instead of a period. */
-export type UsagePeriod = '30d' | '3m' | '12m' | 'ytd' | 'custom';
+export type UsagePeriod = '30d' | '3m' | '12m' | 'ytd' | 'all' | 'custom';
+export type TrendBucket = 'day' | 'week' | 'month';
 export interface UsageRange {
   period: UsagePeriod;
   /** `YYYY-MM-DD`, used only for `custom`. */
@@ -475,7 +476,8 @@ export interface EntryUsage {
     }[];
   };
   returnedAtVerify: { count: number; of: number };
-  trend: { month: string; uses: number; fixedFirstTime: number; cameBack?: number }[];
+  trendBucket: TrendBucket;
+  trend: { start: string; month: string; uses: number; fixedFirstTime: number; cameBack?: number }[];
   /** The days counted (ISO); `to` is null while the range runs to today. Older servers leave these out. */
   range?: { from: string | null; to: string | null };
   repeatWindowDays?: number;

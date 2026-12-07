@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { getVersions, type KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
+import { formatReadableDate } from '../../../lib/utils/format';
 import { useLoad } from '../hooks/useLoad';
 import { formatDay } from '../lib/entryFormat';
 import { statusChangeLabel } from '../lib/history';
@@ -43,8 +44,8 @@ export function HistoryTab({ entry, canRestore, onRestored }: HistoryTabProps) {
   const { versions, statusChanges, olderTickets } = history.data;
   const hasSide = statusChanges.length > 0 || olderTickets.length > 0;
   return (
-    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-      <Card className="gap-3 p-5 lg:col-span-2">
+    <div className={hasSide ? 'grid gap-4 lg:grid-cols-3 lg:items-start' : 'flex flex-col gap-4'}>
+      <Card className={hasSide ? 'gap-3 p-5 lg:col-span-2' : 'gap-3 p-5'}>
         <h2 className="text-group font-semibold text-foreground">Versions</h2>
         {versions.length === 0 ? (
           <p className="text-body text-muted-foreground">No versions yet. The first one is made when the guide is published.</p>
@@ -52,10 +53,12 @@ export function HistoryTab({ entry, canRestore, onRestored }: HistoryTabProps) {
           <ol className="flex flex-col divide-y divide-divider">
             {versions.map((v) => (
               <li key={v.number} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="text-body text-foreground tabular-nums">
-                    <span className="font-semibold">v{v.number}</span> by {v.publishedByName ?? v.publishedByEmail}, {formatDay(v.publishedAt)}
-                    {v.current && <span className="ml-2 inline-flex h-6 items-center rounded-md bg-primary/10 px-2 text-caption font-semibold text-primary">Current</span>}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-foreground tabular-nums">
+                    <span className="font-semibold">v{v.number}</span>
+                    {v.current && <span className="inline-flex h-6 items-center rounded-md bg-primary/10 px-2 text-caption font-semibold text-primary">Current</span>}
+                    <span>{formatReadableDate(v.publishedAt)}</span>
+                    <span className="text-muted-foreground">{v.publishedByName ?? v.publishedByEmail}</span>
                   </p>
                   {v.note && <p className="text-caption break-words text-muted-foreground">{v.note}</p>}
                 </div>

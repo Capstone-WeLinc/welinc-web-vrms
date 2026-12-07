@@ -32,7 +32,7 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
             {doing && <span className="truncate text-caption text-muted-foreground">{doing}</span>}
             <span className="text-caption text-muted-foreground">
               {entry.category.name}
-              {entry.component ? ` · ${entry.component.name}` : ''}
+              {entry.component ? ` / ${entry.component.name}` : ''}
             </span>
             {entry.highlight && (
               <span className="text-caption text-muted-foreground">

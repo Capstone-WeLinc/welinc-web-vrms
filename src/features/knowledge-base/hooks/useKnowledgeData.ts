@@ -31,7 +31,9 @@ const fetchUsage = (key: string) => {
   return getEntryUsage(id!, { period: period as UsagePeriod, from: from ?? '', to: to ?? '' });
 };
 
-/** The Usage tab's numbers; null loads nothing (the tab isn't open). */
+/** The Usage tab's numbers; null loads nothing (the tab isn't open). Keeps the previous period of the same guide on screen while a new one loads. */
 export function useEntryUsage(id: string | null, range: UsageRange) {
-  return useLoad(id && `${id}|${range.period}|${range.from}|${range.to}`, fetchUsage, 'Usage didn’t load.');
+  return useLoad(id && `${id}|${range.period}|${range.from}|${range.to}`, fetchUsage, 'Usage didn’t load.', {
+    keepPrevious: (previous, next) => previous.split('|')[0] === next.split('|')[0],
+  });
 }
