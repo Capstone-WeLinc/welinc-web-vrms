@@ -46,6 +46,7 @@ describe('the on time counts', () => {
     const tiles = [tile('onTimePercent', 90, { ratio: { count: 36, of: 40 } }), tile('closed', 42), tile('late', 4)];
     expect(captionText('completed-repairs', tiles[1], tiles)).toBe('36 of 40');
     expect(detailText({ ...tiles[0], type: 'percent' })).toBe('90% (36 of 40)');
+    expect(splitTiles('completed-repairs', tiles)?.details.map((t) => t.id)).toEqual(['closed']);
   });
 
   it('shows no fraction when nothing had a due date', () => {

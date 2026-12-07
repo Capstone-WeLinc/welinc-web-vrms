@@ -33,7 +33,9 @@ export function splitTiles(key: string, tiles: SummaryTile[]): Headline | null {
   const head = (plan && byId.get(plan.head)) ?? tiles[0];
   const caption = (plan?.caption ?? []).map((id) => byId.get(id)).filter((t): t is SummaryTile => !!t && t !== head);
   const used = new Set([head, ...caption]);
-  return { head, caption, details: tiles.filter((t) => !used.has(t)) };
+  // With a ratio the caption's closed slot reads the on time count, so the closed total goes under Details
+  const replaced = key === 'completed-repairs' && head.ratio ? 'closed' : null;
+  return { head, caption, details: tiles.filter((t) => !used.has(t) || t.id === replaced) };
 }
 
 /** "86% closed on time": a percent reads as value plus label, a count as number plus label. */
