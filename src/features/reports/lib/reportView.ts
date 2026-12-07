@@ -1,6 +1,6 @@
 import type { SummaryTile } from '@/lib/api/reportsApi';
 import { formatCell } from './reports';
-import { LIST_FILTERS, type ListFilter } from './reportQuery';
+import { LIST_FILTERS, type ListFilter, type ReportQuery } from './reportQuery';
 
 // Spec 0041, "Headline per report" and the filter table: the pure rules of /reports/:key.
 
@@ -84,6 +84,40 @@ export function detailText(tile: SummaryTile): string {
 export function drillOf(tile: SummaryTile): { filter: ListFilter; values: string[] } | null {
   const filter = LIST_FILTERS.find((f) => f === tile.drill?.filter);
   return filter && tile.drill ? { filter, values: tile.drill.value.split(',') } : null;
+}
+
+/** The headline while a caption link's filter is on: "20 closed late, of 27 closed". `of` is the tile counted without it. */
+const DRILLED: Record<string, { tile: string; label: string; of: string; ofLabel: string }> = {
+  'completed-repairs': { tile: 'late', label: 'closed late', of: 'closed', ofLabel: 'closed' },
+  'active-repairs': { tile: 'overdue', label: 'overdue', of: 'inShop', ofLabel: 'in the shop' },
+  'overdue-tickets': { tile: 'criticalOrHigh', label: 'Critical or High', of: 'overdue', ofLabel: 'overdue' },
+  'outsourced-repairs': { tile: 'late', label: 'returned late', of: 'jobs', ofLabel: 'job orders' },
+};
+
+export interface Drilled {
+  filter: ListFilter;
+  figure: string;
+  label: string;
+}
+
+/** The drilled headline when the query holds exactly the filter a caption link sets, else null. */
+export function drilledHeadline(key: string, tiles: SummaryTile[], filters: ReportQuery['filters']): Drilled | null {
+  const plan = DRILLED[key];
+  const tile = tiles.find((t) => t.id === plan?.tile);
+  const target = tile && drillOf(tile);
+  if (!plan || !tile || !target) return null;
+  const set = filters[target.filter] ?? [];
+  if (set.length !== target.values.length || !target.values.every((v) => set.includes(v))) return null;
+  return { filter: target.filter, figure: formatCell(tile.value, tile.type) || '–', label: plan.label };
+}
+
+/** "of 27 closed in Nov 2026" and the count for "Show all 27", from the same report without the drilled filter. */
+export function drilledTotal(key: string, tiles: SummaryTile[], month: string): { text: string; count: string } | null {
+  const plan = DRILLED[key];
+  const tile = tiles.find((t) => t.id === plan?.of);
+  if (!plan || typeof tile?.value !== 'number') return null;
+  const count = formatCell(tile.value, tile.type);
+  return { text: `of ${count} ${plan.ofLabel}${month && ` in ${month}`}`, count };
 }
 
 /** The filters in the panel order of the spec's table; the first five show, the rest sit under More filters. */

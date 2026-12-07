@@ -77,6 +77,14 @@ const parse = (iso: string): Day | null => {
   return toIso(day) === iso ? day : null;
 };
 
+/** "Nov 2026" when the preset is one whole month, else empty. */
+export function monthText(preset: PeriodPreset, now: Date): string {
+  if (preset !== 'this_month' && preset !== 'last_month') return '';
+  const { y, m } = manilaDay(now);
+  const month = norm(y, preset === 'last_month' ? m - 1 : m, 1);
+  return `${MONTHS[month.m]} ${month.y}`;
+}
+
 /** "Dec 1, 2026" for an ISO date; empty for anything else. */
 export function readableDay(iso: string): string {
   const day = parse(iso);
