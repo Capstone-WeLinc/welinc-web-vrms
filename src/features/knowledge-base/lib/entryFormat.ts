@@ -1,11 +1,11 @@
 import type { EntryStats } from '../../../lib/api/knowledgeApi';
-import { dayKey, formatHours } from '../../../lib/utils/format';
+import { formatHours, formatShortDate } from '../../../lib/utils/format';
 
 const daysFormat = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 1 });
 
-/** `YYYY-MM-DD` in local time (design.md). */
+/** `Nov 30`, or `Nov 30, 2025` outside this year (design.md). */
 export function formatDay(value: string) {
-  return dayKey(value);
+  return formatShortDate(value);
 }
 
 /** Typical work time (AC-13): the median from 3 or more repairs, else the typed estimate. */

@@ -36,49 +36,49 @@ describe('photoCaption (AC-24, spec 0018 group label)', () => {
   it('uses the uploader as the title and the Manila time as the description', () => {
     expect(photoCaption(photo(), new Map())).toEqual({
       title: 'Mia Mechanic',
-      description: 'Before\n2026-11-01 10:42',
+      description: 'Before\nNov 1 10:42',
     });
   });
 
   it('adds the issue name on its own line after the time when the photo is tagged', () => {
     const names = new Map([['i1', 'Brake pads worn']]);
     expect(photoCaption(photo({ issueId: 'i1' }), names).description).toBe(
-      'Before\n2026-11-01 10:42\nBrake pads worn',
+      'Before\nNov 1 10:42\nBrake pads worn',
     );
   });
 
   it('leaves the issue out when the tagged issue is not in the map', () => {
     expect(
       photoCaption(photo({ issueId: 'gone' }), new Map()).description,
-    ).toBe('Before\n2026-11-01 10:42');
+    ).toBe('Before\nNov 1 10:42');
   });
 
   it('leaves the issue out when the photo has no tag, even if the map has names', () => {
     expect(
       photoCaption(photo(), new Map([['i1', 'Brake pads worn']])).description,
-    ).toBe('Before\n2026-11-01 10:42');
+    ).toBe('Before\nNov 1 10:42');
   });
 });
 
 describe('formatManilaDateTime (AC-24)', () => {
   it('rolls into the next day in Manila when UTC is still the evening before', () => {
     expect(formatManilaDateTime('2026-11-01T18:30:00Z')).toBe(
-      '2026-11-02 02:30',
+      'Nov 2 02:30',
     );
   });
 
   it('formats noon and midnight on a 24 hour clock', () => {
     expect(formatManilaDateTime('2026-11-01T04:00:00Z')).toBe(
-      '2026-11-01 12:00',
+      'Nov 1 12:00',
     );
     expect(formatManilaDateTime('2026-11-01T16:00:00Z')).toBe(
-      '2026-11-02 00:00',
+      'Nov 2 00:00',
     );
   });
 
   it('accepts a Date as well as a string', () => {
     expect(formatManilaDateTime(new Date('2026-11-01T02:42:00Z'))).toBe(
-      '2026-11-01 10:42',
+      'Nov 1 10:42',
     );
   });
 });
@@ -100,13 +100,13 @@ describe('photoMarks and the viewer lines (spec 0018, AC-13, AC-14)', () => {
       { id: 'addedAfterWorkStarted', short: 'Added after work started', long: 'Added after work started' },
     ]);
     expect(photoCaption(photo({ addedAfterWorkStarted: true }), new Map()).description).toBe(
-      'Before\n2026-11-01 10:42\nAdded after work started',
+      'Before\nNov 1 10:42\nAdded after work started',
     );
   });
 
   it('adds each mark as its own line under the caption', () => {
     expect(photoCaption(photo({ kind: 'PROOF', returnedAfter: true }), new Map()).description).toBe(
-      'After\n2026-11-01 10:42\nAdded after the ticket was returned to the mechanic',
+      'After\nNov 1 10:42\nAdded after the ticket was returned to the mechanic',
     );
   });
 });
@@ -114,8 +114,8 @@ describe('photoMarks and the viewer lines (spec 0018, AC-13, AC-14)', () => {
 describe('photoName and photoAlt', () => {
   it('names the group, uploader and Manila time, and adds the evidence marks to the alt', () => {
     const p = photo({ kind: 'PROOF', returnedAfter: true, takenBeforeWork: true });
-    expect(photoName(p, 'After')).toBe('After photo by Mia Mechanic, 2026-11-01 10:42');
-    expect(photoAlt(p, 'After')).toBe('After photo by Mia Mechanic, 2026-11-01 10:42. Taken before work started. Added after return');
+    expect(photoName(p, 'After')).toBe('After photo by Mia Mechanic, Nov 1 10:42');
+    expect(photoAlt(p, 'After')).toBe('After photo by Mia Mechanic, Nov 1 10:42. Taken before work started. Added after return');
     expect(photoAlt(photo(), 'Before')).toBe(photoName(photo(), 'Before'));
   });
 });

@@ -1,4 +1,4 @@
-import { dayKey, formatShortDate } from '../../lib/utils/format';
+import { dayKey, formatIsoDate } from '../../lib/utils/format';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cleanIssueLabel } from './utils';
@@ -120,7 +120,7 @@ export function downloadMasterCsv({ summary, trends, reportRows, vehicles, garag
 
 export function downloadMasterPdf({ summary, trends, reportRows, vehicles, garageCosts, issueFreq, costsHidden }: MasterReportData) {
   const doc = new jsPDF() as DocWithAutoTable;
-  const today = formatShortDate(new Date());
+  const today = formatIsoDate(new Date());
 
   const checkNewPage = (neededSpace: number, currentY: number) => {
     if (currentY + neededSpace > 270) {

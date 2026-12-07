@@ -22,8 +22,8 @@ describe('stepUpPriority (AC-19)', () => {
 
 describe('trip wording (AC-16)', () => {
   it('shows the calendar day BMS sent, with the dispatch time when there is one', () => {
-    expect(tripWhen({ serviceDate: '2026-11-29', dispatchTime: '06:30' })).toBe('2026-11-29 06:30');
-    expect(tripWhen({ serviceDate: '2026-12-01', dispatchTime: null })).toBe('2026-12-01');
+    expect(tripWhen({ serviceDate: '2026-11-29', dispatchTime: '06:30' })).toBe('Nov 29 06:30');
+    expect(tripWhen({ serviceDate: '2026-12-01', dispatchTime: null })).toBe('Dec 1');
   });
 
   it('names the statuses and passes a new one through readably', () => {
@@ -33,7 +33,7 @@ describe('trip wording (AC-16)', () => {
   });
 
   it('says when BMS needs the truck, or nothing', () => {
-    expect(neededByDay('2026-12-01')).toBe('2026-12-01');
+    expect(neededByDay('2026-12-01')).toBe('Dec 1');
     expect(neededByDay(null)).toBeNull();
   });
 });

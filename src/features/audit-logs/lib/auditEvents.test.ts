@@ -168,7 +168,7 @@ describe('ticketEditLines', () => {
     const at = '2026-12-01T01:00:00.000Z';
     const [line] = ticketEditLines({ changes: [c('dueAt', null, at)] });
     expect(line.startsWith('Due: None → ')).toBe(true);
-    expect(line).toContain('2026');
+    expect(line).toMatch(/→ Dec 1(, 2026)? 09:00$/);
     expect(ticketEditLines({ changes: [c('dueAt', at, null)] })[0].endsWith('→ None')).toBe(true);
   });
 

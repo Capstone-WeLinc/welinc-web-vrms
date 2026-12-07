@@ -1,7 +1,7 @@
 import type { Attachment } from '../../../lib/api/attachmentsApi';
 import { formatDateTime } from '../../../lib/utils/format';
 
-/** `2026-11-01 10:42`, in Asia/Manila whatever the device's zone. */
+/** `Nov 1 10:42`, in Asia/Manila whatever the device's zone. */
 export function formatManilaDateTime(value: string | Date): string {
   return formatDateTime(value);
 }
@@ -33,7 +33,7 @@ export function photoMarks(photo: Pick<Attachment, 'takenBeforeWork' | 'returned
   return marks;
 }
 
-/** `Before photo by Jo, 2026-11-01 10:42`: how a photo is named to a screen reader (thumbnail and viewer). */
+/** `Before photo by Jo, Nov 1 10:42`: how a photo is named to a screen reader (thumbnail and viewer). */
 export function photoName(photo: Pick<Attachment, 'uploadedBy' | 'createdAt'>, groupLabel: string): string {
   return `${groupLabel} photo by ${photo.uploadedBy.name}, ${formatManilaDateTime(photo.createdAt)}`;
 }

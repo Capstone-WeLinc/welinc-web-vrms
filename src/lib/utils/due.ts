@@ -75,12 +75,12 @@ export function dueLabel(ticket: DueTicket, now: number): DueLabel {
   return { text: dueSoonText(ticket, now), overdue: false, dueSoon: false };
 }
 
-/** `2026-11-04`, in Asia/Manila. */
+/** `Nov 4` (`Nov 4, 2025` outside this year), in Asia/Manila. */
 export function dueDate(value: string) {
   return formatShortDate(value);
 }
 
-/** `2026-11-04 15:00`: the Status card shows the time too, since a date can be hours away (spec 0030). */
+/** `Nov 4 15:00`: the Status card shows the time too, since a date can be hours away (spec 0030). */
 export function dueDateTime(value: string) {
   return formatDateTime(value);
 }

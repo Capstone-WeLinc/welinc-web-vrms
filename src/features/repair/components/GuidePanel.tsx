@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { dayKey, formatHours } from '../../../lib/utils/format';
+import { formatHours, formatReadableDate } from '../../../lib/utils/format';
 import type { AiSuggestion } from '../../../lib/api/aiApi';
 import type { RepairIssue } from '../../../types';
 import { useShownSuggestion } from '../hooks/useAiSuggestions';
@@ -62,7 +62,7 @@ export function GuidePanel({ issue, saving, onUpdate, onAddParts, onNotFollowed,
           <p className="flex items-start gap-2 rounded-lg border border-error bg-error-bg px-3 py-2 text-body text-foreground">
             <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
             <span>
-              <span className="font-semibold">Flagged unsafe on {dayKey(issue.knowledgeUnsafe.flaggedAt)}: under review.</span> {issue.knowledgeUnsafe.note}
+              <span className="font-semibold">Flagged unsafe on {formatReadableDate(issue.knowledgeUnsafe.flaggedAt)}: under review.</span> {issue.knowledgeUnsafe.note}
             </span>
           </p>
         )}
