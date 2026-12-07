@@ -840,21 +840,25 @@ export function RepairDetailPage() {
               />
               {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
               {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
-              <ExpediteBanner
-                requests={ticket.expediteRequests ?? []}
-                now={loadedAt}
-                onAccept={respondsToSystems ? (request) => setExpedite({ request, kind: 'accept' }) : null}
-                onDecline={respondsToSystems ? (request) => setExpedite({ request, kind: 'decline' }) : null}
-              />
-              {/* Spec 0034, AC-4: the waiting transfer request with what this caller may do */}
-              {ticket.transferRequest && (
-                <TransferBanner
-                  request={ticket.transferRequest}
-                  now={loadedAt}
-                  onApprove={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('approve') : null}
-                  onReject={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('reject') : null}
-                  onWithdraw={!readOnly && ticket.transferRequest.canWithdraw ? () => void withdrawRequest(ticket.transferRequest!.id) : null}
-                />
+              {((ticket.expediteRequests?.length ?? 0) > 0 || ticket.transferRequest) && (
+                <div className="mb-4 flex flex-col gap-4 lg:gap-2">
+                  <ExpediteBanner
+                    requests={ticket.expediteRequests ?? []}
+                    now={loadedAt}
+                    onAccept={respondsToSystems ? (request) => setExpedite({ request, kind: 'accept' }) : null}
+                    onDecline={respondsToSystems ? (request) => setExpedite({ request, kind: 'decline' }) : null}
+                  />
+                  {/* Spec 0034, AC-4: the waiting transfer request with what this caller may do */}
+                  {ticket.transferRequest && (
+                    <TransferBanner
+                      request={ticket.transferRequest}
+                      now={loadedAt}
+                      onApprove={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('approve') : null}
+                      onReject={!readOnly && ticket.transferRequest.canDecide ? () => setTransfer('reject') : null}
+                      onWithdraw={!readOnly && ticket.transferRequest.canWithdraw ? () => void withdrawRequest(ticket.transferRequest!.id) : null}
+                    />
+                  )}
+                </div>
               )}
               {mechBar && (
                 <ClockBar timeLog={ticket.timeLog} note={shown.blocked ? reason : shown.note}>
