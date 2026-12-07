@@ -122,7 +122,7 @@ function SideHeading({ children }: { children: string }) {
   return <h2 className="text-group font-semibold text-foreground">{children}</h2>;
 }
 
-/** The right column: Typical parts, Keeps coming back and Recent tickets, one card each. */
+/** The right column: Typical parts and Recent tickets, one card each. */
 export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
   const recent = entry.recentTickets ?? [];
   const sections: React.ReactNode[] = [];
@@ -148,35 +148,10 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
     );
   }
 
-  if (entry.repeatVehicles.length > 0) {
-    sections.push(
-      <Card key="repeat" aria-label="Keeps coming back" className="gap-2 p-5">
-        <SideHeading>Keeps coming back</SideHeading>
-        <ul className="flex flex-col divide-y divide-divider">
-          {entry.repeatVehicles.map((v) => (
-            <li key={v.plate} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-              <span className="min-w-0">
-                <span className={PLATE}>{v.plate}</span> <span className="text-caption text-muted-foreground">{[v.make, v.model].filter(Boolean).join(' ')}</span>
-                <span className="block text-caption text-muted-foreground tabular-nums">
-                  Last on {formatReadableDate(v.lastAt)}
-                  {v.lastGarage && ` at ${v.lastGarage}`}
-                </span>
-              </span>
-              <span className="shrink-0 text-body font-semibold text-foreground tabular-nums">{v.count === 1 ? '1 time' : `${v.count} times`}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>,
-    );
-  }
-
   if (recent.length > 0) {
     sections.push(
       <Card key="recent" aria-label="Recent tickets" className="gap-2 p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <SideHeading>Recent tickets</SideHeading>
-          {entry.headline && entry.headline.uses > recent.length && <span className="text-caption text-muted-foreground tabular-nums">All {entry.headline.uses}</span>}
-        </div>
+        <SideHeading>Recent tickets</SideHeading>
         <ul className="flex flex-col divide-y divide-divider">
           {recent.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
