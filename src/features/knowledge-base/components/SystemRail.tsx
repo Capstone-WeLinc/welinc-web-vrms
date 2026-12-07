@@ -24,10 +24,10 @@ export function SystemRail({ value, systems, counts, canManage, onChange }: Syst
   const total = counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : undefined;
 
   return (
-    <nav aria-label="Systems" className="flex min-h-full flex-col gap-1">
-      <p className="px-3 pt-2 pb-1 text-label text-muted-foreground">Systems</p>
+    <nav aria-label="Categories" className="flex min-h-full flex-col gap-1">
+      <p className="px-3 pt-2 pb-1 text-label text-muted-foreground">Categories</p>
       <RailButton pressed={value.system === 'all'} count={total} onClick={() => onChange({ system: 'all' })}>
-        All systems
+        All categories
       </RailButton>
       <div aria-hidden="true" className="mx-3 my-1 border-t border-divider" />
       {systems.map((system) => (
@@ -46,7 +46,7 @@ export function SystemRail({ value, systems, counts, canManage, onChange }: Syst
           className="mt-auto flex min-h-11 items-center gap-2 rounded-lg border-t border-divider px-3 pt-2 text-body font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
         >
           <Settings2 aria-hidden="true" className="size-4" />
-          Manage systems
+          Edit categories
         </Link>
       )}
     </nav>
