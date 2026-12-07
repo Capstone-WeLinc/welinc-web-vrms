@@ -11,6 +11,21 @@ export function formatAmount(value: number, unit?: string | null): string {
   return `${number} ${value === 1 && unit.endsWith('s') ? unit.slice(0, -1) : unit}`;
 }
 
+/** Minutes after midnight (`480`) as `HH:MM` (`08:00`). */
+export function minutesToClock(minutes: number): string {
+  const total = Math.max(0, Math.min(1439, Math.trunc(minutes)));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Parses `HH:MM` (or `HH:MM:00`) into minutes after midnight; null when empty or incomplete. */
+export function clockToMinutes(text: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)(?::00)?$/.exec(text.trim());
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 /** A typed value not saved yet, or a reset back to the default. */
 export type ThresholdEdit = { kind: 'value'; text: string } | { kind: 'reset' };
 export type ThresholdEdits = Record<string, ThresholdEdit>;
@@ -20,6 +35,17 @@ export function thresholdError(setting: Setting, text: string): string | null {
   // A yes or no value (spec 0015) is a switch: its text is only ever 'true' or 'false'
   if (setting.type === 'boolean') return null;
   const trimmed = text.trim();
+  if (setting.type === 'time') {
+    const minutes = clockToMinutes(trimmed);
+    if (minutes === null) return 'Enter a time.';
+    if ((setting.min != null && minutes < setting.min) || (setting.max != null && minutes > setting.max)) {
+      return `Enter a time from ${minutesToClock(setting.min ?? 0)} to ${minutesToClock(setting.max ?? 1435)}.`;
+    }
+    if (setting.step != null && setting.step > 0 && minutes % setting.step !== 0) {
+      return `Enter a time in ${setting.step}-minute steps.`;
+    }
+    return null;
+  }
   if (trimmed === '') return 'Enter a number.';
   if (!/^-?\d+$/.test(trimmed)) return 'Enter a whole number.';
   const value = Number(trimmed);
@@ -31,6 +57,11 @@ export function thresholdError(setting: Setting, text: string): string | null {
 
 /** What the field shows: the edit, else the effective value. */
 export function shownText(setting: Setting, edit: ThresholdEdit | undefined): string {
+  if (setting.type === 'time') {
+    if (edit?.kind === 'reset') return minutesToClock(Number(setting.default));
+    if (edit?.kind === 'value') return edit.text;
+    return minutesToClock(Number(setting.value));
+  }
   if (edit?.kind === 'reset') return String(setting.default);
   if (edit?.kind === 'value') return edit.text;
   return String(setting.value);
@@ -39,7 +70,13 @@ export function shownText(setting: Setting, edit: ThresholdEdit | undefined): st
 /** True when the shown value differs from the default, for the Custom badge. */
 export function isCustom(setting: Setting, edit: ThresholdEdit | undefined): boolean {
   if (edit?.kind === 'reset') return false;
-  if (edit?.kind === 'value') return edit.text.trim() !== String(setting.default);
+  if (edit?.kind === 'value') {
+    if (setting.type === 'time') {
+      const minutes = clockToMinutes(edit.text);
+      return minutes !== null ? minutes !== Number(setting.default) : true;
+    }
+    return edit.text.trim() !== String(setting.default);
+  }
   return !setting.isDefault;
 }
 
@@ -57,7 +94,12 @@ export function pendingChanges(settings: Setting[], edits: ThresholdEdits): Sett
       continue;
     }
     if (thresholdError(setting, edit.text) !== null) continue;
-    const value = setting.type === 'boolean' ? edit.text.trim() === 'true' : Number(edit.text.trim());
+    const value =
+      setting.type === 'boolean'
+        ? edit.text.trim() === 'true'
+        : setting.type === 'time'
+          ? clockToMinutes(edit.text)!
+          : Number(edit.text.trim());
     if (value !== setting.value) changes.push({ key: setting.key, value });
   }
   return changes;

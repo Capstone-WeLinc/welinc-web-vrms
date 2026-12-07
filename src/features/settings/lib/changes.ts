@@ -1,5 +1,5 @@
 import type { HistoryChange, Setting } from '../../../lib/api/settingsApi';
-import { formatAmount } from './thresholds';
+import { formatAmount, minutesToClock } from './thresholds';
 
 // Spec 0012, AC-26: how a change row reads. Permission changes left this history with the
 // matrix editor (suite spec 0013, AC-30); they are in the portal's Permissions view.
@@ -16,6 +16,11 @@ export function isLongNote(note: string): boolean {
 /** Each value setting's unit, so a change row reads `365 days`, not `365`. */
 export function unitsByKey(settings: Setting[]): Record<string, string> {
   return Object.fromEntries(settings.filter((s) => s.kind === 'value' && s.unit).map((s) => [s.key, s.unit as string]));
+}
+
+/** Setting keys stored as minutes after midnight, so change rows show `HH:MM` instead of raw minutes. */
+export function timeKeysOf(settings: Setting[]): ReadonlySet<string> {
+  return new Set(settings.filter((s) => s.type === 'time').map((s) => s.key));
 }
 
 /** A null actor is System. */
@@ -40,20 +45,22 @@ function lookupSides(change: HistoryChange): { before: string; after: string } {
   }
 }
 
-function sideLabel(change: HistoryChange, side: 'before' | 'after', unit: string | undefined): string {
+function sideLabel(change: HistoryChange, side: 'before' | 'after', unit: string | undefined, isTime: boolean): string {
   const value = change[side];
   // A reset stores the default it went back to, so the row names it
-  if (side === 'after' && change.action === 'RESET') return value === null ? 'Default' : `${sideLabel({ ...change, action: 'SET' }, side, unit)} (default)`;
+  if (side === 'after' && change.action === 'RESET') {
+    return value === null ? 'Default' : `${sideLabel({ ...change, action: 'SET' }, side, unit, isTime)} (default)`;
+  }
   if (value === null) return side === 'before' ? 'Added' : 'Removed';
   if (typeof value === 'boolean') return value ? 'On' : 'Off';
-  if (typeof value === 'number') return formatAmount(value, unit);
+  if (typeof value === 'number') return isTime ? minutesToClock(value) : formatAmount(value, unit);
   return String(value);
 }
 
-/** What the row shows for the value before and after, with the setting's unit when known. */
-export function changeSides(change: HistoryChange, unit?: string): { before: string; after: string } {
+/** What the row shows for the value before and after, with the setting's unit (or HH:MM for `time` keys) when known. */
+export function changeSides(change: HistoryChange, unit?: string, isTime = false): { before: string; after: string } {
   if (change.kind === 'lookup') return lookupSides(change);
-  return { before: sideLabel(change, 'before', unit), after: sideLabel(change, 'after', unit) };
+  return { before: sideLabel(change, 'before', unit, isTime), after: sideLabel(change, 'after', unit, isTime) };
 }
 
 /**

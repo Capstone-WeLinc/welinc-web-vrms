@@ -18,7 +18,7 @@ import { MODULE_LABELS } from '../../../lib/permissions/keys';
 import { usePermissions } from '../../../lib/permissions/usePermissions';
 import { useSettings } from '../hooks/useSettings';
 import { RecentChanges } from './RecentChanges';
-import { unitsByKey } from '../lib/changes';
+import { timeKeysOf, unitsByKey } from '../lib/changes';
 import { STALE_SETTINGS_TOAST } from '../lib/sections';
 import {
   formatAmount,
@@ -26,6 +26,7 @@ import {
   inScope,
   hasInvalidEdit,
   isCustom,
+  minutesToClock,
   pendingChanges,
   shownText,
   thresholdError,
@@ -85,6 +86,8 @@ function ThresholdField({
     );
   }
 
+  const isTime = setting.type === 'time';
+
   return (
     <div className="flex flex-col gap-2 border-t border-border py-4 first:border-t-0 first:pt-0 md:flex-row md:items-start md:justify-between md:gap-6">
       <div className="min-w-0 md:flex-1">
@@ -95,22 +98,45 @@ function ThresholdField({
           {custom && <Badge variant="secondary">Custom</Badge>}
         </div>
         <p id={helpId} className="mt-1 text-body text-pretty text-muted-foreground">
-          {setting.description} Allowed {formatAmount(Number(setting.min))} to {formatAmount(Number(setting.max), setting.unit)}. Default{' '}
-          {formatAmount(Number(setting.default), setting.unit)}.
+          {isTime ? (
+            <>
+              {setting.description} Default {minutesToClock(Number(setting.default))}.
+            </>
+          ) : (
+            <>
+              {setting.description} Allowed {formatAmount(Number(setting.min))} to {formatAmount(Number(setting.max), setting.unit)}. Default{' '}
+              {formatAmount(Number(setting.default), setting.unit)}.
+            </>
+          )}
         </p>
       </div>
       <div className="flex flex-col gap-1 md:w-60 md:items-start">
         <div className="flex items-center gap-2">
-          <Input
-            id={inputId}
-            inputMode="numeric"
-            value={text}
-            onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-            className="w-24 text-right tabular-nums"
-          />
-          <span className="w-20 text-body text-muted-foreground">{setting.unit}</span>
+          {isTime ? (
+            <Input
+              id={inputId}
+              type="time"
+              step={(setting.step ?? 5) * 60}
+              value={text}
+              onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${helpId} ${errorId}` : helpId}
+              className="w-32 tabular-nums"
+            />
+          ) : (
+            <>
+              <Input
+                id={inputId}
+                inputMode="numeric"
+                value={text}
+                onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${helpId} ${errorId}` : helpId}
+                className="w-24 text-right tabular-nums"
+              />
+              <span className="w-20 text-body text-muted-foreground">{setting.unit}</span>
+            </>
+          )}
         </div>
         {error && (
           <p id={errorId} className="flex items-center gap-1.5 text-caption text-destructive">
@@ -239,6 +265,7 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
         keys={new Set(settings.filter((s) => s.kind === 'value').map((s) => s.key))}
         refreshToken={data.version}
         units={unitsByKey(settings)}
+        timeKeys={timeKeysOf(settings)}
       />
 
       {dirty && (

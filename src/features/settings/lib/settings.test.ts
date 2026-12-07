@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Setting } from '../../../lib/api/settingsApi';
 import { dependentsTurningOff, missingRequirements, reasonError } from './modules';
-import { groupValues, hasInvalidEdit, inScope, isCustom, pendingChanges, shownText, thresholdError } from './thresholds';
+import {
+  clockToMinutes,
+  groupValues,
+  hasInvalidEdit,
+  inScope,
+  isCustom,
+  minutesToClock,
+  pendingChanges,
+  shownText,
+  thresholdError,
+} from './thresholds';
 
 function value(overrides: Partial<Setting> = {}): Setting {
   return {
@@ -123,5 +133,65 @@ describe('inScope (spec 0031, AC-20)', () => {
     expect(inScope({ key: 'notifications.email_delay_minutes' }, 'thresholds')).toBe(false);
     expect(inScope({ key: 'tickets.due_soon_hours' }, 'thresholds')).toBe(true);
     expect(inScope({ key: 'tickets.due_soon_hours' }, 'notifications')).toBe(false);
+  });
+});
+
+describe('time settings (spec 0039)', () => {
+  const timeSetting = (overrides: Partial<Setting> = {}) =>
+    value({
+      key: 'timelog.shift_start',
+      label: 'Shift start',
+      type: 'time',
+      unit: null,
+      min: 0,
+      max: 1435,
+      step: 5,
+      default: 480,
+      value: 480,
+      isDefault: true,
+      module: null,
+      ...overrides,
+    });
+
+  it('converts between minutes after midnight and HH:MM', () => {
+    expect(minutesToClock(0)).toBe('00:00');
+    expect(minutesToClock(480)).toBe('08:00');
+    expect(minutesToClock(1080)).toBe('18:00');
+    expect(minutesToClock(1435)).toBe('23:55');
+    expect(clockToMinutes('08:00')).toBe(480);
+    expect(clockToMinutes('18:05:00')).toBe(1085);
+    expect(clockToMinutes('')).toBeNull();
+    expect(clockToMinutes('08:')).toBeNull();
+    expect(clockToMinutes('25:00')).toBeNull();
+  });
+
+  it('shows HH:MM for stored, edited and reset values', () => {
+    const s = timeSetting({ value: 540, default: 480, isDefault: false });
+    expect(shownText(s, undefined)).toBe('09:00');
+    expect(shownText(s, { kind: 'value', text: '10:30' })).toBe('10:30');
+    expect(shownText(s, { kind: 'reset' })).toBe('08:00');
+  });
+
+  it('shows Enter a time. when empty or incomplete and checks step and max', () => {
+    const s = timeSetting();
+    expect(thresholdError(s, '')).toBe('Enter a time.');
+    expect(thresholdError(s, '08:')).toBe('Enter a time.');
+    expect(thresholdError(s, '08:00')).toBeNull();
+    expect(thresholdError(s, '08:03')).toBe('Enter a time in 5-minute steps.');
+    expect(thresholdError(s, '23:59')).toBe('Enter a time from 00:00 to 23:55.');
+  });
+
+  it('saves minutes after midnight, tracks Custom badge and drops unchanged edits', () => {
+    const s = timeSetting();
+    expect(isCustom(s, undefined)).toBe(false);
+    expect(isCustom(s, { kind: 'value', text: '08:00' })).toBe(false);
+    expect(isCustom(s, { kind: 'value', text: '08:30' })).toBe(true);
+    expect(isCustom(timeSetting({ value: 540, isDefault: false }), { kind: 'reset' })).toBe(false);
+
+    expect(pendingChanges([s], { [s.key]: { kind: 'value', text: '08:00' } })).toEqual([]);
+    expect(pendingChanges([s], { [s.key]: { kind: 'value', text: '18:00' } })).toEqual([
+      { key: 'timelog.shift_start', value: 1080 },
+    ]);
+    expect(hasInvalidEdit([s], { [s.key]: { kind: 'value', text: '' } })).toBe(true);
   });
 });

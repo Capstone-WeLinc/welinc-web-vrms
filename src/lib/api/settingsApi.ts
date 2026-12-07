@@ -8,10 +8,11 @@ export interface Setting {
   group: string;
   label: string;
   description: string;
-  type: 'int' | 'boolean';
+  type: 'int' | 'boolean' | 'time';
   unit: string | null;
   min: number | null;
   max: number | null;
+  step?: number | null;
   default: number | boolean;
   value: number | boolean;
   /** No stored row: the catalog default applies. */

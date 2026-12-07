@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryChange } from '../../../lib/api/settingsApi';
 import type { Setting } from '../../../lib/api/settingsApi';
-import { actorLabel, changeSides, changeWhat, isLongNote, unitsByKey } from './changes';
+import { actorLabel, changeSides, changeWhat, isLongNote, timeKeysOf, unitsByKey } from './changes';
 import { formatAmount } from './thresholds';
 
 // Spec 0012, AC-26. Permission rows left this history with suite spec 0013 (AC-30).
@@ -37,6 +37,22 @@ describe('changeSides', () => {
   it('formats numbers and adds the unit when known', () => {
     expect(changeSides(row({ before: 365, after: 1095 }), 'days')).toEqual({ before: '365 days', after: '1,095 days' });
     expect(changeSides(row({ before: 25000, after: 999999 }))).toEqual({ before: '25,000', after: '999,999' });
+  });
+  it('formats time keys as HH:MM instead of raw minutes, including resets', () => {
+    const keys = timeKeysOf([
+      { key: 'timelog.auto_stop', kind: 'value', type: 'time', unit: null } as Setting,
+      { key: 'other', kind: 'value', type: 'int', unit: 'days' } as Setting,
+    ]);
+    expect(keys.has('timelog.auto_stop')).toBe(true);
+    expect(keys.has('other')).toBe(false);
+    expect(changeSides(row({ key: 'timelog.auto_stop', before: 480, after: 1080 }), undefined, true)).toEqual({
+      before: '08:00',
+      after: '18:00',
+    });
+    expect(changeSides(row({ key: 'timelog.auto_stop', action: 'RESET', before: 1140, after: 1080 }), undefined, true)).toEqual({
+      before: '19:00',
+      after: '18:00 (default)',
+    });
   });
 });
 
