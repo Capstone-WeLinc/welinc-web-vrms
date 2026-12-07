@@ -2,8 +2,28 @@ import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { ReportPreview, SummaryTile } from '@/lib/api/reportsApi';
-import { captionText, detailText, drillOf, splitTiles, tileText } from '../lib/reportView';
+import { captionText, detailText, drillOf, splitTiles, tileText, type Drilled } from '../lib/reportView';
 import { Skeleton } from '@/components/ui/skeleton';
+
+const LINK = 'rounded font-semibold text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring';
+
+/** The headline while a caption link's filter is on: "20 closed late, of 27 closed" and the way back. */
+export function DrilledHeadline({ drilled, total, onShowAll }: { drilled: Drilled; total: { text: string; count: string } | null; onShowAll: () => void }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+      <p className="flex items-baseline gap-2">
+        <span className="text-display text-foreground tabular-nums">{drilled.figure}</span>
+        <span className="text-group font-medium text-foreground">
+          {drilled.label}
+          {total && `, ${total.text}`}
+        </span>
+      </p>
+      <button type="button" onClick={onShowAll} className={`text-body ${LINK}`}>
+        {total ? `Show all ${total.count}` : 'Show all'}
+      </button>
+    </div>
+  );
+}
 
 /** The one figure of the table card, its caption, and Details (spec 0041, Headline). */
 export function ReportHeadline({ reportKey, summary, onDrill, loading }: { reportKey: string; summary: ReportPreview['summary'] | null; onDrill: (tile: SummaryTile) => void; loading: boolean }) {
@@ -23,7 +43,7 @@ export function ReportHeadline({ reportKey, summary, onDrill, loading }: { repor
             <span key={t.id}>
               {i > 0 && ', '}
               {drillOf(t) ? (
-                <button type="button" onClick={() => onDrill(t)} className="rounded font-semibold text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
+                <button type="button" onClick={() => onDrill(t)} className={LINK}>
                   {captionText(reportKey, t, summary)}
                 </button>
               ) : (

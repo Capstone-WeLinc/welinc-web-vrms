@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SummaryTile } from '@/lib/api/reportsApi';
-import { captionText, detailText, drillOf, splitFilters, splitTiles, tileText } from './reportView';
+import { captionText, detailText, drilledHeadline, drilledTotal, drillOf, splitFilters, splitTiles, tileText } from './reportView';
 
 const tile = (id: string, label: string, type: SummaryTile['type'], value: number | null): SummaryTile => ({ id, label, type, value });
 
@@ -70,5 +70,28 @@ describe('splitFilters', () => {
   });
   it('has no More filters for a short list', () => {
     expect(splitFilters(['period', 'garageId', 'mechanicId']).more).toEqual([]);
+  });
+});
+
+describe('the drilled headline', () => {
+  const tiles = [tile('onTimePercent', 'On time', 'percent', 0), tile('closed', 'Repairs closed', 'int', 20), { ...tile('late', 'Late', 'int', 20), drill: { filter: 'dueResult', value: 'LATE' } }];
+
+  it('reads the late count while only Late is picked', () => {
+    expect(drilledHeadline('completed-repairs', tiles, { dueResult: ['LATE'] })).toEqual({ filter: 'dueResult', figure: '20', label: 'closed late' });
+    expect(drilledHeadline('completed-repairs', tiles, {})).toBeNull();
+    expect(drilledHeadline('completed-repairs', tiles, { dueResult: ['ON_TIME', 'LATE'] })).toBeNull();
+    expect(drilledHeadline('repair-costs', tiles, { dueResult: ['LATE'] })).toBeNull();
+  });
+
+  it('matches a two value drill in any order', () => {
+    const overdue = [{ ...tile('criticalOrHigh', 'Critical or High', 'int', 5), drill: { filter: 'priority', value: 'CRITICAL,HIGH' } }];
+    expect(drilledHeadline('overdue-tickets', overdue, { priority: ['HIGH', 'CRITICAL'] })?.figure).toBe('5');
+  });
+
+  it('counts the whole from the report without the filter', () => {
+    const all = [tile('closed', 'Repairs closed', 'int', 27)];
+    expect(drilledTotal('completed-repairs', all, 'Nov 2026')).toEqual({ text: 'of 27 closed in Nov 2026', count: '27' });
+    expect(drilledTotal('completed-repairs', all, '')?.text).toBe('of 27 closed');
+    expect(drilledTotal('completed-repairs', [], '')).toBeNull();
   });
 });

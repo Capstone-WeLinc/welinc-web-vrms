@@ -24,7 +24,7 @@ import { SaveMenu } from '../components/SaveMenu';
 import { ColumnsPopover } from '../components/ColumnsPopover';
 import { FilterChips } from '../components/FilterChips';
 import { FiltersPanel } from '../components/ReportFilters';
-import { DetailsMenu, ReportHeadline } from '../components/ReportHeadline';
+import { DetailsMenu, DrilledHeadline, ReportHeadline } from '../components/ReportHeadline';
 import { ReportTable } from '../components/ReportTable';
 import { useChoices } from '../hooks/useChoices';
 import { useReport } from '../hooks/useReport';
@@ -35,7 +35,8 @@ import { useSubscriptions } from '../hooks/useSubscriptions';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
 import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ReportQuery } from '../lib/reportQuery';
 import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
-import { drillOf, rowNoun } from '../lib/reportView';
+import { monthText } from '../lib/period';
+import { drilledHeadline, drilledTotal, drillOf, rowNoun } from '../lib/reportView';
 import { MoreMenu } from '@/components/shared/MoreMenu';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { exportBlocked } from '../lib/reports';
@@ -96,6 +97,10 @@ export function ReportPage() {
   const choices = useChoices({ reportKey: key, filters, snapshot: !!snapshot });
   const count = activeCount(query, { snapshot });
   const shown = report.data ?? report.stale;
+  // A caption link's filter is on: the same report without it gives the "of 27" and "Show all 27"
+  const drilled = drilledHeadline(key, shown?.summary ?? [], query.filters);
+  const whole = drilled ? setFilter(query, drilled.filter, []) : query;
+  const wholeReport = useReport(drilled ? key : '', toRequest(whole, { snapshot }));
 
   const setPanel = (open: boolean) => {
     setPanelOpen(open);
@@ -147,7 +152,7 @@ export function ReportPage() {
   const context = [savedView ? `Based on ${info.title}${savedView.mine ? '' : ` · Shared by ${savedView.ownerName}`}` : info.description, ...notes].join(' · ');
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex flex-col md:h-below-topbar">
       <BreadcrumbTail label={info.title} />
       <BackLink to="/reports" label="Reports" />
       <PageHeader
@@ -208,7 +213,15 @@ export function ReportPage() {
         )}
         <section aria-label={info.title} className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <ReportHeadline reportKey={key} summary={shown?.summary ?? null} onDrill={drill} loading={report.loading} />
+            {drilled ? (
+              <DrilledHeadline
+                drilled={drilled}
+                total={drilledTotal(key, wholeReport.data?.summary ?? [], snapshot ? '' : monthText(query.period, new Date()))}
+                onShowAll={() => setQuery(whole)}
+              />
+            ) : (
+              <ReportHeadline reportKey={key} summary={shown?.summary ?? null} onDrill={drill} loading={report.loading} />
+            )}
             <div className="flex items-center gap-2">
               <DetailsMenu reportKey={key} summary={shown?.summary ?? null} />
               {info.columns && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customError, presetRange, readableDay, resolvedText } from './period';
+import { customError, presetRange, readableDay, resolvedText, monthText } from './period';
 
 // 2026-12-08 12:00 in Manila
 const now = new Date('2026-12-08T04:00:00Z');
@@ -41,5 +41,13 @@ describe('customError', () => {
     expect(customError('2026-12-01', '2026-12-01')).toBe('The start must be before the end');
     expect(customError('2020-01-01', '2026-01-01')).toBe('A period holds at most 5 years');
     expect(customError('2026-11-01', '2026-12-01')).toBeNull();
+  });
+});
+
+describe('monthText', () => {
+  it('names a whole month in Manila time, across the year end', () => {
+    expect(monthText('this_month', new Date('2026-11-30T17:00:00Z'))).toBe('Dec 2026');
+    expect(monthText('last_month', new Date('2027-01-05T00:00:00Z'))).toBe('Dec 2026');
+    expect(monthText('this_week', new Date('2026-12-08T00:00:00Z'))).toBe('');
   });
 });

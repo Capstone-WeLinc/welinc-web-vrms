@@ -7,7 +7,7 @@ type Result = { id: string; data: ReportPreview | null; error: string; code: str
 /**
  * Spec 0041, AC-15: one page of one report. The request string is the identity: a change in it
  * starts a new load and the last page stays on screen until the new one lands, so the table
- * does not flash empty while a filter applies.
+ * does not flash empty while a filter applies. An empty key asks for nothing.
  */
 export function useReport(key: string, request: Record<string, string>) {
   const id = `${key}?${new URLSearchParams(request)}`;
@@ -16,6 +16,7 @@ export function useReport(key: string, request: Record<string, string>) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!key) return;
     let current = true;
     getReportPreview(key, Object.fromEntries(new URLSearchParams(id.slice(key.length + 1))))
       .then((data) => {
