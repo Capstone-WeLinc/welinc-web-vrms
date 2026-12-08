@@ -161,6 +161,67 @@ export async function pauseTicketTime(repairId: string, entryId: string): Promis
   return response.data;
 }
 
+export interface TimeEntryResponse {
+  entry: TicketTimeEntry;
+}
+
+export interface AddTimeEntryPayload {
+  mechanicId: string;
+  startedAt: string;
+  endedAt: string;
+  reason: string;
+}
+
+export interface EditTimeEntryPayload {
+  startedAt?: string;
+  endedAt?: string;
+  reason: string;
+}
+
+/**
+ * Spec 0039, AC-27: chief time corrections. `quiet: true` keeps a 403 `OWN_ENTRY` from raising
+ * the global denied toast while the dialog shows the server's own message.
+ */
+export async function addTicketTimeEntry(repairId: string, payload: AddTimeEntryPayload): Promise<TimeEntryResponse> {
+  const response = await api.post<TimeEntryResponse>(
+    `/vrms/repairs/${encodeURIComponent(repairId)}/time/entries`,
+    payload,
+    { quiet: true },
+  );
+  return response.data;
+}
+
+export async function editTicketTimeEntry(
+  repairId: string,
+  entryId: string,
+  payload: EditTimeEntryPayload,
+): Promise<TimeEntryResponse> {
+  const response = await api.patch<TimeEntryResponse>(
+    `/vrms/repairs/${encodeURIComponent(repairId)}/time/entries/${encodeURIComponent(entryId)}`,
+    payload,
+    { quiet: true },
+  );
+  return response.data;
+}
+
+export async function stopTicketTimeEntry(repairId: string, entryId: string, reason: string): Promise<TimeEntryResponse> {
+  const response = await api.post<TimeEntryResponse>(
+    `/vrms/repairs/${encodeURIComponent(repairId)}/time/entries/${encodeURIComponent(entryId)}/stop`,
+    { reason },
+    { quiet: true },
+  );
+  return response.data;
+}
+
+export async function removeTicketTimeEntry(repairId: string, entryId: string, reason: string): Promise<TimeEntryResponse> {
+  const response = await api.post<TimeEntryResponse>(
+    `/vrms/repairs/${encodeURIComponent(repairId)}/time/entries/${encodeURIComponent(entryId)}/remove`,
+    { reason },
+    { quiet: true },
+  );
+  return response.data;
+}
+
 /** Link, relink (an entry id) or remove (null) one issue's known fix (spec 0007, AC-29). */
 export async function linkIssueKnowledge(
   repairId: string,

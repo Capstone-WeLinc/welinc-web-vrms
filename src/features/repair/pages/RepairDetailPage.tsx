@@ -852,7 +852,14 @@ export function RepairDetailPage() {
           );
           const reason = <BlockedReason id="primary-blocked" actions={shown} onPhotos={goToPhotos} />;
           const people = ticket.timeLog ? (
-            <TimePeopleCard ticket={ticket} timeLog={ticket.timeLog} title={holdsVerify ? 'Time' : 'People'} action={peopleAction} />
+            <TimePeopleCard
+              ticket={ticket}
+              timeLog={ticket.timeLog}
+              title={holdsVerify ? 'Time' : 'People'}
+              action={peopleAction}
+              readOnly={readOnly}
+              onReload={refresh}
+            />
           ) : (
             <PeopleCard ticket={ticket} action={peopleAction} />
           );

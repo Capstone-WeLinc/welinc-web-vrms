@@ -24,6 +24,8 @@ export type PermissionKey =
   | 'ticket.outsource'
   | 'ticket.outsource.costs'
   | 'ticket.outsource.approve'
+  // Spec 0039, AC-27: fix other people's time entries
+  | 'ticket.time.manage'
   | 'ticket.checklist.edit'
   | 'ticket.files.add'
   | 'ticket.documents.add'
@@ -37,6 +39,8 @@ export type PermissionKey =
   | 'reports.view'
   | 'reports.export'
   | 'reports.manage'
+  // Spec 0039, AC-32: labour columns on the mechanic workload report
+  | 'reports.labour.view'
   | 'config.read'
   | 'mechanics.view'
   | 'vehicle.manage'

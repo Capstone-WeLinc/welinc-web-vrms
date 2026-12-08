@@ -38,10 +38,12 @@ interface TimePeopleCardProps {
   title: 'People' | 'Time';
   /** The mechanics Edit and Request transfer controls on the People card. */
   action?: ReactNode;
+  readOnly?: boolean;
+  onReload?: () => Promise<void> | void;
 }
 
 /** Spec 0039, AC-31: the ticket's logged total, each person's total, and the People card's reporter/verifier facts. */
-export function TimePeopleCard({ ticket, timeLog, title, action }: TimePeopleCardProps) {
+export function TimePeopleCard({ ticket, timeLog, title, action, readOnly = false, onReload }: TimePeopleCardProps) {
   const [entriesOpen, setEntriesOpen] = useState(false);
   const people = timeLog.totals.perPerson;
   const mechanics = ticket.mechanics ?? [];
@@ -92,7 +94,14 @@ export function TimePeopleCard({ ticket, timeLog, title, action }: TimePeopleCar
           {closer?.kind === 'none' && <DetailItem label="Verification">{CLOSED_BY_LABEL.none}</DetailItem>}
         </dl>
       )}
-      <TimeEntriesSheet open={entriesOpen} onOpenChange={setEntriesOpen} timeLog={timeLog} />
+      <TimeEntriesSheet
+        open={entriesOpen}
+        onOpenChange={setEntriesOpen}
+        timeLog={timeLog}
+        ticket={ticket}
+        readOnly={readOnly}
+        onReload={onReload}
+      />
     </DetailSection>
   );
 }

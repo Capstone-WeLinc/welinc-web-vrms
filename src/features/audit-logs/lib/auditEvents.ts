@@ -3,6 +3,9 @@ import {
   ArrowLeftRight,
   BookOpen,
   ClipboardCheck,
+  Clock,
+  ClockAlert,
+  ClockPlus,
   FilePlus2,
   FileX2,
   Images,
@@ -32,10 +35,12 @@ import {
   Store,
   FileText,
   Stamp,
+  TimerOff,
+  Trash2,
 } from 'lucide-react';
 import { ALL_TIME, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import { PRIORITY_MAP } from '../../../components/shared/priorityStyles';
-import { formatDateTime, formatPeso } from '../../../lib/utils/format';
+import { dayKey, formatClockTime, formatDateTime, formatPeso, formatShortDate } from '../../../lib/utils/format';
 import type { AuditChange, AuditEvent } from '../../../types';
 
 // Spec 0003, AC-10 to AC-12, on the spec 0010 shape: one event with its list of changes.
@@ -127,6 +132,12 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   STEP_REMOVED: { icon: ListMinus, tone: 'bg-muted text-muted-strong' },
   STEP_EDITED: { icon: PencilLine, tone: 'bg-primary/10 text-primary' },
   STEP_MOVED: { icon: ArrowUpDown, tone: 'bg-primary/10 text-primary' },
+  // Spec 0039, AC-17 and AC-27: time log auto-stop and chief corrections (CHECKLIST category)
+  TIME_AUTO_STOPPED: { icon: ClockAlert, tone: 'bg-priority-high-bg text-highlight-foreground' },
+  TIME_STOPPED: { icon: TimerOff, tone: 'bg-muted text-muted-strong' },
+  TIME_CORRECTED: { icon: Clock, tone: 'bg-primary/10 text-primary' },
+  TIME_ADDED: { icon: ClockPlus, tone: 'bg-primary/10 text-primary' },
+  TIME_REMOVED: { icon: Trash2, tone: 'bg-muted text-muted-strong' },
   // Spec 0029, AC-8
   REFERRAL_OPENED_TICKET: { icon: Inbox, tone: 'bg-primary/10 text-primary' },
   // Spec 0029, AC-9, AC-10 and AC-22
@@ -208,6 +219,12 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   STEP_REMOVED: { verb: 'removed a step from', passive: ['A step was removed from ', ''] },
   STEP_EDITED: { verb: 'reworded a step on', passive: ['A step was reworded on ', ''] },
   STEP_MOVED: { verb: 'moved a step on', passive: ['A step was moved on ', ''] },
+  // Spec 0039, AC-17 and AC-27 (CHECKLIST category)
+  TIME_AUTO_STOPPED: { verb: 'stopped a clock on', passive: ['A clock stopped by itself on ', ''] },
+  TIME_STOPPED: { verb: 'stopped a clock on', passive: ['A clock was stopped on ', ''] },
+  TIME_CORRECTED: { verb: 'changed time on', passive: ['Time was changed on ', ''] },
+  TIME_ADDED: { verb: 'added time on', passive: ['Time was added on ', ''] },
+  TIME_REMOVED: { verb: 'removed time on', passive: ['Time was removed on ', ''] },
   // Spec 0029, AC-8
   REFERRAL_OPENED_TICKET: { verb: 'opened', tail: ' from a VMMS referral', passive: ['', ' was opened from a VMMS referral'] },
   // Spec 0029, AC-9, AC-10 and AC-22. A rejection names its referral instead of a ticket
@@ -280,15 +297,59 @@ export function ticketlessSubject(event: Pick<AuditEvent, 'changes'>): string {
   return referral ? `VMMS referral ${referral}` : 'a VMMS referral';
 }
 
+/** Spec 0039, AC-17 and AC-27: time log audit event types (CHECKLIST category). */
+export const TIME_AUDIT_EVENTS = [
+  'TIME_AUTO_STOPPED',
+  'TIME_STOPPED',
+  'TIME_CORRECTED',
+  'TIME_ADDED',
+  'TIME_REMOVED',
+] as const;
+
+function isValidIso(value: string | null | undefined): value is string {
+  return Boolean(value && Number.isFinite(Date.parse(value)));
+}
+
+function timePhrase(type: string, changes: readonly AuditChange[]): EventPhrase | null {
+  const mechanic = changes.find((c) => c.field === 'mechanic');
+  const person = mechanic?.after ?? mechanic?.before ?? null;
+  if (type === 'TIME_AUTO_STOPPED') {
+    const endedAt = changes.find((c) => c.field === 'endedAt')?.after ?? null;
+    const at = isValidIso(endedAt) ? ` at ${formatClockTime(endedAt)}` : '';
+    const subject = person ? `${person}’s clock` : 'A clock';
+    return {
+      verb: `stopped ${person ? `${person}’s` : 'a'} clock${at} on`,
+      passive: [`${subject} stopped by itself${at} on `, ''],
+    };
+  }
+  if (!person) return null;
+  switch (type) {
+    case 'TIME_STOPPED':
+      return { verb: `stopped ${person}’s clock on`, passive: [`${person}’s clock was stopped on `, ''] };
+    case 'TIME_CORRECTED':
+      return { verb: `changed ${person}’s time on`, passive: [`${person}’s time was changed on `, ''] };
+    case 'TIME_ADDED':
+      return { verb: `added ${person}’s time on`, passive: [`${person}’s time was added on `, ''] };
+    case 'TIME_REMOVED':
+      return { verb: `removed ${person}’s time on`, passive: [`${person}’s time was removed on `, ''] };
+    default:
+      return null;
+  }
+}
+
 /** The type's wording; an unknown type reads as its raw name. */
-export function eventPhrase(type: string): EventPhrase {
+export function eventPhrase(type: string, changes?: readonly AuditChange[]): EventPhrase {
+  if (changes && changes.length > 0) {
+    const specific = timePhrase(type, changes);
+    if (specific) return specific;
+  }
   const own = Object.prototype.hasOwnProperty.call(EVENT_PHRASES, type);
   return (own && EVENT_PHRASES[type]) || { verb: `${type} on`, passive: [`${type} on `, ''] };
 }
 
-/** Spec 0024, AC-15: the event as plain text, the ticket named "this ticket" ("Victor Ramos updated the costs of this ticket"). */
-export function eventText(event: Pick<AuditEvent, 'type' | 'actor'>): string {
-  const phrase = eventPhrase(event.type);
+/** Spec 0024, AC-15: the event as plain text, the ticket named "this ticket". */
+export function eventText(event: Pick<AuditEvent, 'type' | 'actor'> & { changes?: AuditChange[] }): string {
+  const phrase = eventPhrase(event.type, event.changes);
   const name = actorLabel(event);
   if (name) return `${name} ${phrase.verb} this ticket${phrase.tail ?? ''}`;
   const [before, after] = phrase.passive;
@@ -458,6 +519,91 @@ export function checklistEditLine(event: Pick<AuditEvent, 'type' | 'changes'>): 
 /** Spec 0021, AC-15: the ticked or unticked step, "2. Check brake fluid". */
 export function stepLine(event: Pick<AuditEvent, 'changes'>): string | null {
   return changeOf(event, 'step')?.after ?? null;
+}
+
+function formatTimeSpan(start: string | null, end: string | null, withDate: boolean): string | null {
+  const hasStart = isValidIso(start);
+  const hasEnd = isValidIso(end);
+  if (hasStart && hasEnd) {
+    const startTime = formatClockTime(start);
+    const endTime = formatClockTime(end);
+    const sameDay = dayKey(start) === dayKey(end);
+    if (withDate) {
+      return sameDay
+        ? `${formatShortDate(start)} ${startTime} to ${endTime}`
+        : `${formatShortDate(start)} ${startTime} to ${formatShortDate(end)} ${endTime}`;
+    }
+    return sameDay ? `${startTime} to ${endTime}` : `${startTime} to ${formatShortDate(end)} ${endTime}`;
+  }
+  if (hasStart) return withDate ? `${formatShortDate(start)} ${formatClockTime(start)}` : formatClockTime(start);
+  if (hasEnd) return withDate ? `${formatShortDate(end)} ${formatClockTime(end)}` : formatClockTime(end);
+  return null;
+}
+
+/**
+ * Spec 0039, AC-17 and AC-27: the Manila-time detail line under a time log audit row, such as
+ * "08:00 to 10:00, now 08:00 to 09:30". Names the day when the work was on another day than the
+ * row. Never outputs raw ISO strings or field names.
+ */
+export function timeEventLine(event: Pick<AuditEvent, 'type' | 'changes'> & { at?: string }): string | null {
+  const startChange = changeOf(event, 'startedAt');
+  const endChange = changeOf(event, 'endedAt');
+  const workStart = startChange?.before ?? startChange?.after ?? null;
+  const otherDay = isValidIso(event.at) && isValidIso(workStart) && dayKey(event.at) !== dayKey(workStart);
+  switch (event.type) {
+    case 'TIME_CORRECTED': {
+      const beforeStart = startChange?.before ?? null;
+      const afterStart = startChange?.after ?? null;
+      const beforeEnd = endChange?.before ?? null;
+      const afterEnd = endChange?.after ?? null;
+      const bothFull =
+        isValidIso(beforeStart) && isValidIso(beforeEnd) && isValidIso(afterStart) && isValidIso(afterEnd);
+      if (bothFull) {
+        const dayChanged = otherDay || dayKey(beforeStart) !== dayKey(afterStart) || dayKey(beforeEnd) !== dayKey(afterEnd);
+        const beforeText = formatTimeSpan(beforeStart, beforeEnd, dayChanged);
+        const afterText = formatTimeSpan(afterStart, afterEnd, dayChanged);
+        return beforeText && afterText ? `${beforeText}, now ${afterText}` : null;
+      }
+      if (isValidIso(beforeStart) && isValidIso(afterStart) && !isValidIso(beforeEnd) && !isValidIso(afterEnd)) {
+        const dayChanged = otherDay || dayKey(beforeStart) !== dayKey(afterStart);
+        const beforeText = formatTimeSpan(beforeStart, null, dayChanged);
+        const afterText = formatTimeSpan(afterStart, null, dayChanged);
+        return beforeText && afterText ? `Start ${beforeText}, now ${afterText}` : null;
+      }
+      if (isValidIso(beforeEnd) && isValidIso(afterEnd) && !isValidIso(beforeStart) && !isValidIso(afterStart)) {
+        const dayChanged = otherDay || dayKey(beforeEnd) !== dayKey(afterEnd);
+        const beforeText = formatTimeSpan(null, beforeEnd, dayChanged);
+        const afterText = formatTimeSpan(null, afterEnd, dayChanged);
+        return beforeText && afterText ? `End ${beforeText}, now ${afterText}` : null;
+      }
+      const beforeText = formatTimeSpan(beforeStart, beforeEnd, otherDay);
+      const afterText = formatTimeSpan(afterStart, afterEnd, otherDay);
+      if (beforeText && afterText) return `${beforeText}, now ${afterText}`;
+      return afterText ? `Now ${afterText}` : null;
+    }
+    case 'TIME_ADDED': {
+      return formatTimeSpan(startChange?.after ?? null, endChange?.after ?? null, otherDay);
+    }
+    case 'TIME_STOPPED': {
+      const start = startChange?.after ?? startChange?.before ?? null;
+      const end = endChange?.after ?? null;
+      if (isValidIso(start) && isValidIso(end)) return formatTimeSpan(start, end, otherDay);
+      return isValidIso(end) ? `Stopped at ${formatClockTime(end)}` : null;
+    }
+    case 'TIME_REMOVED': {
+      const start = startChange?.before ?? startChange?.after ?? null;
+      const end = endChange?.before ?? endChange?.after ?? null;
+      if (isValidIso(start) && isValidIso(end)) return formatTimeSpan(start, end, otherDay);
+      return isValidIso(start) ? `Started at ${formatTimeSpan(start, null, otherDay)}` : null;
+    }
+    case 'TIME_AUTO_STOPPED': {
+      const start = startChange?.after ?? startChange?.before ?? null;
+      const end = endChange?.after ?? null;
+      return isValidIso(start) && isValidIso(end) ? formatTimeSpan(start, end, otherDay) : null;
+    }
+    default:
+      return null;
+  }
 }
 
 /** An issue's stored text without its leading "[System] ". */
