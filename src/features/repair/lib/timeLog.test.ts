@@ -4,6 +4,7 @@ import {
   entryMarkLabels,
   entryRemovedLabel,
   formatEntrySpan,
+  entryShownSeconds,
   formatLogged,
   groupEntriesByDay,
   hoursToSeconds,
@@ -168,6 +169,14 @@ describe('entries list helpers (Part 2)', () => {
         marks: baseMarks,
       }),
     ).toBe('10:55, running');
+  });
+
+  it('shows a finished entry as long as its clock times say', () => {
+    const at = (startedAt: string, endedAt: string | null, seconds: number) =>
+      formatLogged(entryShownSeconds({ startedAt, endedAt, seconds }));
+    expect(at('2026-12-04T00:00:02.000Z', '2026-12-04T00:10:50.000Z', 648)).toBe('10 m');
+    expect(at('2026-12-03T06:22:40.000Z', '2026-12-03T09:00:00.000Z', 9440)).toBe('2 h 38 m');
+    expect(at('2026-12-04T00:00:02.000Z', null, 648)).toBe('11 m');
   });
 
   it('lists plain words for every mark and formats removed entries', () => {

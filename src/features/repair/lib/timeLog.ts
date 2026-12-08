@@ -91,6 +91,16 @@ export function formatEntrySpan(entry: Pick<TicketTimeEntry, 'startedAt' | 'ende
   return `${start} to ${end}`;
 }
 
+/**
+ * An entry's length for showing beside its span. A finished one counts whole clock minutes, so
+ * "08:00 to 08:10" reads 10 m even when hidden seconds would round it to 11.
+ */
+export function entryShownSeconds(entry: Pick<TicketTimeEntry, 'startedAt' | 'endedAt' | 'seconds'>): number {
+  if (!entry.endedAt) return entry.seconds;
+  const minute = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
+  return (minute(entry.endedAt) - minute(entry.startedAt)) * 60;
+}
+
 /** Plain words for an entry's non-removal marks, joined with commas on screen. */
 export function entryMarkLabels(marks: TicketTimeEntryMarks): string[] {
   const labels: string[] = [];
