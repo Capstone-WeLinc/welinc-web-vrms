@@ -60,3 +60,131 @@ export async function getOutsourcing(): Promise<OutsourcingMonth[]> {
 export async function getAiOutcomes(range: { from?: string; to?: string } = {}): Promise<AiOutcomes> {
   return (await api.get<AiOutcomes>('/vrms/ai/outcomes', { params: range })).data;
 }
+
+// ── Spec 0043: Pick a number (/vrms/analytics/numbers, /numbers/:key, /choices) ──
+
+export const NUMBER_KEYS = ['closed', 'days', 'ontime', 'spend', 'repeat', 'first', 'ai'] as const;
+export type NumberKey = (typeof NUMBER_KEYS)[number];
+
+export const ANALYTICS_PERIODS = [
+  'last_month',
+  'last_3_months',
+  'last_6_months',
+  'last_12_months',
+  'this_year',
+  'custom',
+] as const;
+export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
+
+export type AnalyticsBucket = 'day' | 'week' | 'month';
+
+export interface AnalyticsQueryParams {
+  period?: AnalyticsPeriod;
+  from?: string;
+  to?: string;
+  garageId?: string;
+  categoryId?: string;
+}
+
+export interface AnalyticsPeriodRange {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+}
+
+export interface AnalyticsNumberSummary {
+  key: NumberKey;
+  value: number | null;
+  sample: number;
+  previous: number | null;
+  previousSample: number;
+  trend: (number | null)[];
+}
+
+export interface AnalyticsNumbersResponse {
+  period: AnalyticsPeriodRange;
+  minRepairs: number;
+  numbers: AnalyticsNumberSummary[];
+}
+
+export interface AnalyticsClosedParts {
+  inHouse: number;
+  outside: number;
+}
+
+export interface AnalyticsSpendParts {
+  parts: number;
+  labour: number;
+  outside: number;
+}
+
+export type AnalyticsSeriesParts = AnalyticsClosedParts | AnalyticsSpendParts;
+
+export interface AnalyticsSeriesPoint {
+  from: string;
+  to: string;
+  value: number | null;
+  sample: number;
+  previous: number | null;
+  previousSample: number;
+  parts: AnalyticsSeriesParts | null;
+}
+
+export interface AnalyticsGarageRow {
+  id: string;
+  name: string;
+  value: number | null;
+  sample: number;
+  previous: number | null;
+  previousSample: number;
+}
+
+export interface AnalyticsIssueTypeRow {
+  id: string | null;
+  name: string;
+  value: number | null;
+  sample: number;
+}
+
+export interface AnalyticsTruckRow {
+  vehicleId: string;
+  plate: string;
+  model: string;
+  garage: string;
+  repairs: number;
+  value: number;
+}
+
+export interface AnalyticsGuideRow {
+  entryId: string;
+  name: string;
+  shown: number;
+  used: number;
+}
+
+export interface AnalyticsNumberDetail {
+  period: AnalyticsPeriodRange;
+  minRepairs: number;
+  bucket: AnalyticsBucket;
+  value: number | null;
+  sample: number;
+  previous: number | null;
+  previousSample: number;
+  series: AnalyticsSeriesPoint[];
+  garages: AnalyticsGarageRow[];
+  issueTypes: AnalyticsIssueTypeRow[];
+  trucks: AnalyticsTruckRow[];
+  guides?: AnalyticsGuideRow[];
+  repeatDays?: number;
+}
+
+export interface AnalyticsChoice {
+  id: string;
+  name: string;
+}
+
+export interface AnalyticsChoices {
+  garages: AnalyticsChoice[];
+  issueTypes: AnalyticsChoice[];
+}
