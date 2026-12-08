@@ -27,6 +27,7 @@ import {
   stepLine,
   ticketEditLines,
   ticketTextLines,
+  timeEventLine,
 } from '../lib/auditEvents';
 
 const FOCUSABLE_TEXT = 'rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -81,7 +82,7 @@ function Sentence({ event, showTicket }: { event: AuditEvent; showTicket: boolea
     </>
   );
 
-  const phrase = eventPhrase(event.type);
+  const phrase = eventPhrase(event.type, event.changes);
   if (who) return withActor(phrase.verb, phrase.tail);
   const [before, after] = phrase.passive;
   return (
@@ -226,6 +227,8 @@ function changeDetail(event: AuditEvent): ReactNode {
     if (!step) return null;
     return <p className="text-body break-words text-muted-foreground">{step}</p>;
   }
+  const timeLine = timeEventLine(event);
+  if (timeLine) return <p className="text-body break-words text-muted-foreground tabular-nums">{timeLine}</p>;
   const checklistLine = checklistEditLine(event);
   if (checklistLine) return <p className="text-body break-words text-muted-foreground">{checklistLine}</p>;
   // Spec 0038, AC-5: the shop and job order, then the status move when the row made one
