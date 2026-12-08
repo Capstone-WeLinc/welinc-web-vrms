@@ -25,7 +25,7 @@ import {
   type EditTimeEntryValues,
   type TimeReasonOnlyValues,
 } from '../lib/timeCorrections';
-import { formatEntrySpan, formatLogged } from '../lib/timeLog';
+import { entryShownSeconds, formatEntrySpan, formatLogged } from '../lib/timeLog';
 
 const REASON_HINT = `${TIME_REASON_MIN} to ${TIME_REASON_MAX} characters.`;
 
@@ -283,7 +283,7 @@ export function TimeEntryReasonDialog({ open, onOpenChange, kind, entry, onSave 
   const isRemove = kind === 'remove';
   const title = isRemove ? 'Remove time entry' : 'Stop clock';
   const description = isRemove
-    ? `${entry.mechanicName}, ${formatEntrySpan(entry)} (${formatLogged(entry.seconds)}). The entry stays in the list, struck through, and no longer counts.`
+    ? `${entry.mechanicName}, ${formatEntrySpan(entry)} (${formatLogged(entryShownSeconds(entry))}). The entry stays in the list, struck through, and no longer counts.`
     : `${entry.mechanicName}, running since ${formatClockTime(entry.startedAt)}. The clock stops now.`;
 
   return (

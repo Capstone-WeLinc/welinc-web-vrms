@@ -23,6 +23,7 @@ import {
 import {
   entryMarkLabels,
   entryRemovedLabel,
+  entryShownSeconds,
   formatEntrySpan,
   formatLogged,
   groupEntriesByDay,
@@ -157,7 +158,7 @@ export function TimeEntriesSheet({ open, onOpenChange, timeLog, ticket, readOnly
                               )}
                             >
                               <span className="min-w-0 font-medium break-words">{entry.mechanicName}</span>
-                              <span className="shrink-0 font-semibold tabular-nums">{formatLogged(entry.seconds)}</span>
+                              <span className="shrink-0 font-semibold tabular-nums">{formatLogged(entryShownSeconds(entry))}</span>
                             </div>
                             <p
                               className={cn(
