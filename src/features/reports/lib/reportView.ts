@@ -138,9 +138,11 @@ export const FILTER_LABELS: Record<string, string> = {
   reasonId: 'Reason',
   verifiedBy: 'Verified by',
   dueResult: 'Due result',
+  repeatRepair: 'Comeback',
+  fixedFirstTime: 'Fixed first time',
 };
 
-const FILTER_ORDER = ['period', 'dateBy', 'group', 'garageId', 'priority', 'mechanicId', 'dueResult', 'status', 'vehicleId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy'];
+const FILTER_ORDER = ['period', 'dateBy', 'group', 'garageId', 'priority', 'mechanicId', 'dueResult', 'status', 'vehicleId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'repeatRepair', 'fixedFirstTime'];
 
 /** The report's filters split: the first five in the spec's order show, the rest sit under More filters. */
 export function splitFilters(supported: string[]): { panel: string[]; more: string[] } {
@@ -169,6 +171,11 @@ export const DUE_RESULTS: Record<string, string[]> = {
 export const SOURCING_OPTIONS = [
   { value: 'in_house', label: 'In house' },
   { value: 'outsourced', label: 'Outsourced' },
+];
+
+export const YES_NO_OPTIONS = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
 ];
 
 /** Filters that take several values; Date by and Group by take one. */

@@ -1,6 +1,12 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { SummaryTile } from '@/lib/api/reportsApi';
-import { captionText, detailText, drilledHeadline, drilledTotal, drillOf, splitFilters, splitTiles, tileText } from './reportView';
+import { FilterChips } from '../components/FilterChips';
+import { FilterFields } from '../components/ReportFilters';
+import { useChoices } from '../hooks/useChoices';
+import { parseQuery } from './reportQuery';
+import { captionText, detailText, drilledHeadline, drilledTotal, drillOf, FILTER_LABELS, splitFilters, splitTiles, tileText, YES_NO_OPTIONS } from './reportView';
 
 const tile = (id: string, label: string, type: SummaryTile['type'], value: number | null): SummaryTile => ({ id, label, type, value });
 
@@ -70,6 +76,33 @@ describe('splitFilters', () => {
   });
   it('has no More filters for a short list', () => {
     expect(splitFilters(['period', 'garageId', 'mechanicId']).more).toEqual([]);
+  });
+  it('places repeatRepair (Comeback) and fixedFirstTime last under More filters with Yes/No choices', () => {
+    const supported = ['period', 'garageId', 'mechanicId', 'dueResult', 'vehicleId', 'categoryId', 'sourcing', 'verifiedBy', 'repeatRepair', 'fixedFirstTime'];
+    const r = splitFilters(supported);
+    expect(r.panel).toEqual(['period', 'garageId', 'mechanicId', 'dueResult', 'vehicleId']);
+    expect(r.more).toEqual(['categoryId', 'sourcing', 'verifiedBy', 'repeatRepair', 'fixedFirstTime']);
+    expect(FILTER_LABELS.repeatRepair).toBe('Comeback');
+    expect(FILTER_LABELS.fixedFirstTime).toBe('Fixed first time');
+    expect(YES_NO_OPTIONS).toEqual([
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+    ]);
+
+    function Probe({ search }: { search: string }) {
+      const query = parseQuery(new URLSearchParams(search));
+      const choices = useChoices({ reportKey: 'completed-repairs', filters: [], snapshot: false });
+      return createElement(
+        'div',
+        null,
+        createElement(FilterFields, { filters: supported, query, onChange: () => {}, choices }),
+        createElement(FilterChips, { query, snapshot: false, choices, onChange: () => {} }),
+      );
+    }
+
+    const html = renderToStaticMarkup(createElement(Probe, { search: 'repeatRepair=yes&fixedFirstTime=no' }));
+    expect(html).toContain('Comeback: Yes');
+    expect(html).toContain('Fixed first time: No');
   });
 });
 

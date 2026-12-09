@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
+import { didntComeBackHelp } from '../lib/guideHeadline';
 import { GuideHeader } from './GuideHeader';
 
 function makeEntry(overrides: Partial<KnowledgeEntryDetail> = {}): KnowledgeEntryDetail {
@@ -77,5 +78,10 @@ describe('GuideHeader version line', () => {
   it('omits the Version field when version is null', () => {
     const html = renderHeader(makeEntry({ version: null }));
     expect(html).not.toContain('>Version<');
+  });
+
+  it('uses comeback window wording in didntComeBackHelp fallback', () => {
+    expect(didntComeBackHelp()).toBe('The truck didn’t come back for the same issue within the comeback window.');
+    expect(didntComeBackHelp(30)).toBe('The truck didn’t come back for the same issue within 30 days.');
   });
 });

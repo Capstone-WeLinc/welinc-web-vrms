@@ -88,9 +88,9 @@
   --duration-bar-out: 130ms;
   --duration-sheet-out: 150ms;
 
-  --chart-1: #1a1f6e;
-  --chart-2: #e8b800;
-  --chart-3: #10b981;
+  --chart-1: #4350b8;
+  --chart-2: #1a9e8a;
+  --chart-3: #8e3b74;
   --chart-4: #7c3aed;
   --chart-5: #94a3b8;
 
@@ -449,6 +449,19 @@
   @media (width >= 80rem) {
     height: calc(100dvh - 13rem);
     min-height: 28rem;
+  }
+}
+
+@utility analytics-columns {
+  @media (width >= 48rem) {
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+}
+
+/* Peso figures are wide: the middle list takes the width it needs, the outer two share the rest */
+@utility analytics-money-lists {
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }
 

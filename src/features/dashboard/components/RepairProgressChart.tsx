@@ -4,12 +4,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { PIPELINE_STATUSES, type PipelineStatus } from '../lib/attention';
 
-// Chart tokens: the same hue families as the status badges, at mid tones that read as fills.
 const STAGES: Record<PipelineStatus, { label: string; fill: string; dot: string }> = {
-  ASSIGNED: { label: 'Assigned', fill: 'fill-chart-2', dot: 'bg-chart-2' },
-  IN_PROGRESS: { label: 'In progress', fill: 'fill-chart-1', dot: 'bg-chart-1' },
-  FOR_VERIFICATION: { label: 'For verification', fill: 'fill-chart-4', dot: 'bg-chart-4' },
-  CLOSED: { label: 'Closed', fill: 'fill-chart-3', dot: 'bg-chart-3' },
+  ASSIGNED: { label: 'Assigned', fill: 'fill-status-pending-fg', dot: 'bg-status-pending-fg' },
+  IN_PROGRESS: { label: 'In progress', fill: 'fill-status-in-progress-fg', dot: 'bg-status-in-progress-fg' },
+  FOR_VERIFICATION: { label: 'For verification', fill: 'fill-status-for-verification-fg', dot: 'bg-status-for-verification-fg' },
+  CLOSED: { label: 'Closed', fill: 'fill-status-completed-fg', dot: 'bg-status-completed-fg' },
 };
 
 function share(count: number, total: number) {

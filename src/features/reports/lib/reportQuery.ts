@@ -7,7 +7,7 @@ export const MAX_COLUMNS = 40;
 export const PAGE_SIZE = 50;
 
 /** The multi value filters (comma separated in the address). */
-export const LIST_FILTERS = ['garageId', 'status', 'priority', 'vehicleId', 'mechanicId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'dueResult'] as const;
+export const LIST_FILTERS = ['garageId', 'status', 'priority', 'vehicleId', 'mechanicId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'dueResult', 'repeatRepair', 'fixedFirstTime'] as const;
 export type ListFilter = (typeof LIST_FILTERS)[number];
 
 export interface ReportQuery {

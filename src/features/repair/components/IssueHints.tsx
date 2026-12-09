@@ -79,7 +79,7 @@ export function IssueHints({ onPick, onOffers, ...request }: IssueHintsProps) {
       ))}
       {shown?.repeat.map((hint) => (
         <p key={`repeat-${hint.ticketId}-${hint.issue}`}>
-          Repeat repair: same fix closed {hint.daysAgo === 0 ? 'today' : `${hint.daysAgo} ${hint.daysAgo === 1 ? 'day' : 'days'} ago`} on{' '}
+          Comeback: same fix closed {hint.daysAgo === 0 ? 'today' : `${hint.daysAgo} ${hint.daysAgo === 1 ? 'day' : 'days'} ago`} on{' '}
           {ticketLink(hint)}
         </p>
       ))}

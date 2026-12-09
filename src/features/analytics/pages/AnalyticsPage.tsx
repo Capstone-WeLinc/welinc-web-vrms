@@ -1,103 +1,221 @@
-import { formatPesoCompact } from '../../../lib/utils/format';
-import { useState } from 'react';
-import { BarChart2, Car, RefreshCw, Clock, Zap } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { PageHeader } from '../../../components/layout/PageHeader';
-import { Button } from '../../../components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs';
-import { useAnalyticsData } from '../hooks/useAnalyticsData';
-import { KpiCard, SectionGate } from '../components/ChartPrimitives';
-import { Callout } from '../../../components/shared/Callout';
-import { OverviewTab } from '../components/OverviewTab';
-import { VehiclesTab } from '../components/VehiclesTab';
-import { AiInsightsTab } from '../components/AiInsightsTab';
-import { fmt } from '../utils';
-import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
-
-const TABS = [
-  { key: 'overview', label: 'Fleet Overview', icon: BarChart2 },
-  { key: 'vehicles', label: 'Vehicle & Costs', icon: Car },
-  { key: 'ai', label: 'AI Insights', icon: Zap },
-] as const;
-
-type TabKey = typeof TABS[number]['key'];
+import { useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BackLink } from '@/components/shared/BackLink';
+import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import type { NumberKey } from '@/lib/api/analyticsApi';
+import { useCan, useModuleOn } from '@/lib/permissions/usePermissions';
+import { AnalyticsFilters } from '../components/AnalyticsFilters';
+import { NumberList } from '../components/NumberList';
+import { NumberPane } from '../components/NumberPane';
+import { useNumber } from '../hooks/useNumber';
+import { useAnalyticsChoices, useNumbers } from '../hooks/useNumbers';
+import { formatPeriodComparison } from '../lib/numbers';
+import {
+  allowedNumberKeys,
+  hasActiveFilters,
+  parseAnalyticsQuery,
+  resetAnalyticsFilters,
+  resolveAnalyticsPeriod,
+  toAnalyticsParams,
+  toRequestParams,
+  type AnalyticsQuery,
+} from '../lib/query';
 
 export function AnalyticsPage() {
-  const [tab, setTab] = useState<TabKey>('overview');
-  // Spec 0012, AC-13: the AI Insights tab hides while AI is off; the rest of the page works
-  const aiOn = useModuleOn('ai');
-  // Spec 0041, AC-5: the lists and exports live in Reports now
-  const canSeeReports = useCan('reports.view');
-  const tabs = aiOn ? TABS : TABS.filter(t => t.key !== 'ai');
-  const shownTab: TabKey = !aiOn && tab === 'ai' ? 'overview' : tab;
-  const data = useAnalyticsData(aiOn);
-  const { loading, lastUpdated, refresh, summary, statusBreakdown, sections, retry, costsHidden } = data;
+  const [params, setParams] = useSearchParams();
+  const phone = useMediaQuery('(max-width: 767px)');
+  const paneHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
-  const totalActiveTickets = statusBreakdown.filter(s => !['CLOSED', 'CANCELLED'].includes(s.status)).reduce((a, b) => a + Number(b.count), 0);
-  const completedCount = statusBreakdown.find(s => s.status === 'CLOSED')?.count || 0;
-  const totalAll = statusBreakdown.reduce((a, b) => a + Number(b.count), 0);
-  const completionRate = totalAll > 0 ? Math.round((Number(completedCount) / totalAll) * 100) : 0;
+  const canViewCosts = useCan('ticket.costs.view');
+  const canViewOutsourceCosts = useCan('ticket.outsource.costs');
+  const canViewReports = useCan('reports.view');
+  const aiOn = useModuleOn('ai');
+
+  const allowedKeys = useMemo(
+    () => allowedNumberKeys({ canViewCosts, aiOn }),
+    [canViewCosts, aiOn],
+  );
+  const query = useMemo(() => parseAnalyticsQuery(params, allowedKeys), [params, allowedKeys]);
+  const phoneDetail = phone && query.rawNumber !== null;
+
+  const reqParams = useMemo(() => toRequestParams(query), [query]);
+  const access = useMemo(
+    () => ({ canViewCosts, canViewOutsourceCosts, aiOn }),
+    [canViewCosts, canViewOutsourceCosts, aiOn],
+  );
+
+  const { choices } = useAnalyticsChoices();
+  const numbersState = useNumbers(reqParams, access);
+  const activePaneKey: NumberKey | null = phone && !phoneDetail ? null : query.number;
+  const paneState = useNumber(activePaneKey, reqParams, access);
+
+  const fallbackPeriod = useMemo(() => resolveAnalyticsPeriod(reqParams), [reqParams]);
+  const periodRange = numbersState.data?.period ?? paneState.data?.period ?? fallbackPeriod;
+  const periodSubtitle = formatPeriodComparison(periodRange);
+
+  const closedSummary = numbersState.data?.numbers.find((n) => n.key === 'closed');
+  const closedRepairsCount = closedSummary ? (closedSummary.value ?? closedSummary.sample) : undefined;
+  const filtersDirty = hasActiveFilters(query);
+
+  useEffect(() => {
+    if (phoneDetail && !paneState.loading) {
+      paneHeadingRef.current?.focus();
+    }
+  }, [phoneDetail, query.number, paneState.loading]);
+
+  const handlePickNumber = (nextKey: NumberKey) => {
+    if (phone) {
+      setParams(toAnalyticsParams(query, { number: nextKey, keepDefaultNumber: true }), {
+        replace: false,
+      });
+    } else {
+      setParams(toAnalyticsParams(query, { number: nextKey, keepDefaultNumber: false }), {
+        replace: true,
+      });
+    }
+  };
+
+  const handleFiltersChange = (nextQuery: AnalyticsQuery) => {
+    if (phone && !phoneDetail) {
+      setParams(toAnalyticsParams(nextQuery, { number: null }), { replace: true });
+    } else if (phoneDetail) {
+      setParams(toAnalyticsParams(nextQuery, { number: query.number, keepDefaultNumber: true }), {
+        replace: true,
+      });
+    } else {
+      setParams(toAnalyticsParams(nextQuery, { number: query.number, keepDefaultNumber: false }), {
+        replace: true,
+      });
+    }
+  };
+
+  const handleResetFilters = () => {
+    handleFiltersChange(resetAnalyticsFilters(query));
+  };
+
+  const handleSelectGarage = (garageId: string) => {
+    handleFiltersChange({ ...query, garageId });
+  };
+
+  if (phone) {
+    if (phoneDetail) {
+      const listSearch = toAnalyticsParams(query, { number: null }).toString();
+      const listHref = listSearch ? `/analytics?${listSearch}` : '/analytics';
+      const garageName = choices.garages.find((g) => g.id === query.garageId)?.name;
+      const categoryName = choices.issueTypes.find((c) => c.id === query.categoryId)?.name;
+
+      return (
+        <div className="flex flex-col">
+          <BackLink to={listHref} label="Analytics" />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-small text-muted-foreground">
+              {periodSubtitle}
+              {garageName ? `, ${garageName}` : ''}
+              {categoryName ? `, ${categoryName}` : ''}
+            </p>
+            {filtersDirty && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleResetFilters}
+                className="text-muted-strong"
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+          <NumberPane
+            numberKey={query.number}
+            detail={paneState.data}
+            loading={paneState.loading}
+            error={paneState.error}
+            closedRepairsCount={closedRepairsCount}
+            garageId={query.garageId}
+            categoryId={query.categoryId}
+            hasFilters={filtersDirty}
+            canViewReports={canViewReports}
+            headingRef={paneHeadingRef}
+            onSelectGarage={handleSelectGarage}
+            onResetFilters={handleResetFilters}
+            onRetry={paneState.retry}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-4">
+        <header className="flex flex-col gap-3">
+          <div className="min-w-0">
+            <h1 className="text-title text-foreground">Analytics</h1>
+            <p className="mt-1 text-small text-muted-foreground">{periodSubtitle}</p>
+          </div>
+          <AnalyticsFilters
+            query={query}
+            periodRange={periodRange}
+            choices={choices}
+            onChange={handleFiltersChange}
+            onReset={handleResetFilters}
+          />
+        </header>
+
+        <NumberList
+          numbers={numbersState.data?.numbers ?? null}
+          selectedKey={null}
+          loading={numbersState.loading}
+          error={numbersState.error}
+          skeletonCount={allowedKeys.length}
+          onPick={handlePickNumber}
+          onRetry={numbersState.retry}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="dashboard-page">
-      <PageHeader
-        title="Fleet Analytics"
-        context={
-          <span className="inline-flex items-center gap-1.5">
-            <Clock aria-hidden="true" className="size-4" />
-            {loading ? 'Loading…' : `Updated ${lastUpdated}`}
-            {canSeeReports && (
-              <>
-                <span aria-hidden="true"> · </span>
-                <Link to="/reports" className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                  Lists and exports moved to Reports
-                </Link>
-              </>
-            )}
-          </span>
-        }
-        action={
-          <Button type="button" variant="outline" onClick={refresh} disabled={loading}>
-            <RefreshCw aria-hidden="true" /> Refresh
-          </Button>
-        }
-      />
-
-      {costsHidden && (
-        <div className="mb-4">
-          <Callout tone="info" title="Costs are hidden for your role">
-            Spend and cost figures need the "See costs" permission.
-          </Callout>
+    <div className="flex flex-col gap-4 md:h-below-topbar">
+      <header className="flex shrink-0 flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Analytics</h1>
+          <p className="mt-1 text-small text-muted-foreground">{periodSubtitle}</p>
         </div>
-      )}
+        <AnalyticsFilters
+          query={query}
+          periodRange={periodRange}
+          choices={choices}
+          onChange={handleFiltersChange}
+          onReset={handleResetFilters}
+        />
+      </header>
 
-      <div className="mb-6">
-        <SectionGate state={sections.summary} onRetry={() => retry('summary')} height={88}>
-          {summary && (
-            <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${costsHidden ? '' : 'xl:grid-cols-4'}`}>
-              {!costsHidden && <KpiCard label="Total Repair Spend" value={summary.total_spend === null ? '—' : formatPesoCompact(summary.total_spend)} />}
-              <KpiCard label="Total Repairs" value={summary.total_repairs} note={`${totalActiveTickets} currently active`} />
-              <KpiCard label="Vehicles Tracked" value={summary.total_vehicles} note={`${completionRate}% completion rate`} />
-              {!costsHidden && <KpiCard label="Avg Cost / Repair" value={fmt(summary.avg_cost_per_repair)} />}
-            </div>
-          )}
-        </SectionGate>
+      <div className="analytics-columns grid min-h-0 flex-1 gap-4">
+        <NumberList
+          numbers={numbersState.data?.numbers ?? null}
+          selectedKey={query.number}
+          loading={numbersState.loading}
+          error={numbersState.error}
+          skeletonCount={allowedKeys.length}
+          onPick={handlePickNumber}
+          onRetry={numbersState.retry}
+        />
+
+        <NumberPane
+          numberKey={query.number}
+          detail={paneState.data}
+          loading={paneState.loading}
+          error={paneState.error}
+          closedRepairsCount={closedRepairsCount}
+          garageId={query.garageId}
+          categoryId={query.categoryId}
+          hasFilters={filtersDirty}
+          canViewReports={canViewReports}
+          onSelectGarage={handleSelectGarage}
+          onResetFilters={handleResetFilters}
+          onRetry={paneState.retry}
+        />
       </div>
-
-      {/* The suite Tabs (spec 0016): real tabs for the keyboard and screen readers, never gold text */}
-      <Tabs value={shownTab} onValueChange={(next) => setTab(next as TabKey)}>
-        <TabsList aria-label="Analytics views" className="max-w-full overflow-x-auto">
-          {tabs.map(t => (
-            <TabsTrigger key={t.key} value={t.key}>
-              <t.icon aria-hidden="true" />
-              {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="overview"><OverviewTab {...data} /></TabsContent>
-        <TabsContent value="vehicles"><VehiclesTab {...data} /></TabsContent>
-        {aiOn && <TabsContent value="ai"><AiInsightsTab {...data} /></TabsContent>}
-      </Tabs>
     </div>
   );
 }

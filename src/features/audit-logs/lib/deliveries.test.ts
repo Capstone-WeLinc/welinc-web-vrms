@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditView, deliveryDestination, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText } from './deliveries';
+import { auditView, DELIVERY_KIND_LABEL, deliveryDestination, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText } from './deliveries';
 
 // Spec 0029, AC-22: the Deliveries tab's URL filters and words.
 
@@ -28,6 +28,10 @@ describe('deliveries (AC-22)', () => {
     expect(lastErrorText({ lastStatusCode: null, lastError: 'TimeoutError' })).toBe('TimeoutError');
     expect(lastErrorText({ lastStatusCode: 503, lastError: null })).toBe('503');
     expect(lastErrorText({ lastStatusCode: null, lastError: null })).toBeNull();
+  });
+
+  it('labels REPEAT_REPAIR as Comeback on screen', () => {
+    expect(DELIVERY_KIND_LABEL.REPEAT_REPAIR).toBe('Comeback');
   });
 });
 

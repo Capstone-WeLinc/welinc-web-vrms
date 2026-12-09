@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildDrillHref } from '@/features/analytics/lib/numbers';
 import { addressFromSaved, scheduleFilters, columnOrder, sameQuery, savedBody, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
 
 const parse = (s: string) => parseQuery(new URLSearchParams(s));
@@ -118,5 +119,68 @@ describe('saved reports', () => {
 describe('scheduleFilters', () => {
   it('drops the period and keeps the rest', () => {
     expect(scheduleFilters({ period: 'custom', from: '2026-11-01', to: '2026-12-01', garageId: 'a', priority: 'HIGH' })).toEqual({ garageId: 'a', priority: 'HIGH' });
+  });
+});
+
+describe('Completed repairs outcome filters and Analytics drill links (spec 0043, AC-13 & AC-14)', () => {
+  it('carries repeatRepair and fixedFirstTime across screen, export, saved reports, and schedules', () => {
+    const q = parse('period=last_month&repeatRepair=yes&fixedFirstTime=no&cols=ticketId,plate&sort=closedAt&dir=desc');
+    expect(q.filters.repeatRepair).toEqual(['yes']);
+    expect(q.filters.fixedFirstTime).toEqual(['no']);
+    expect(toRequest(q)).toMatchObject({
+      period: 'last_month',
+      repeatRepair: 'yes',
+      fixedFirstTime: 'no',
+      limit: '50',
+    });
+    expect(toExportQuery(q)).toBe('period=last_month&repeatRepair=yes&fixedFirstTime=no&cols=ticketId%2Cplate&sort=closedAt&dir=desc');
+
+    const saved = savedBody(q, ['ticketId', 'plate'], { key: 'closedAt', dir: 'desc' });
+    expect(saved.filters).toEqual({
+      period: 'last_month',
+      repeatRepair: 'yes',
+      fixedFirstTime: 'no',
+    });
+    expect(sameQuery(parseQuery(addressFromSaved({ id: 's1', ...saved })), q)).toBe(true);
+    expect(scheduleFilters(saved.filters)).toEqual({
+      repeatRepair: 'yes',
+      fixedFirstTime: 'no',
+    });
+  });
+
+  it('opens every Analytics "See these repairs" drill link with matching dates and filters', () => {
+    const period = { from: '2026-06-01', to: '2026-12-01' };
+    const filters = { garageId: 'g-1', categoryId: 'c-2' };
+
+    const drillRequest = (href: string | null) => {
+      expect(href).not.toBeNull();
+      const [path, search = ''] = href!.split('?');
+      return { path, req: toRequest(parseQuery(new URLSearchParams(search))) };
+    };
+
+    expect(drillRequest(buildDrillHref('closed', period, filters))).toEqual({
+      path: '/reports/completed-repairs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', limit: '50' },
+    });
+    expect(drillRequest(buildDrillHref('days', period, filters))).toEqual({
+      path: '/reports/completed-repairs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', sort: 'turnaroundDays', dir: 'desc', limit: '50' },
+    });
+    expect(drillRequest(buildDrillHref('ontime', period, filters))).toEqual({
+      path: '/reports/completed-repairs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', dueResult: 'LATE', limit: '50' },
+    });
+    expect(drillRequest(buildDrillHref('repeat', period, filters))).toEqual({
+      path: '/reports/completed-repairs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', repeatRepair: 'yes', limit: '50' },
+    });
+    expect(drillRequest(buildDrillHref('first', period, filters))).toEqual({
+      path: '/reports/completed-repairs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', fixedFirstTime: 'no', limit: '50' },
+    });
+    expect(drillRequest(buildDrillHref('spend', period, filters))).toEqual({
+      path: '/reports/repair-costs',
+      req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', group: 'month', limit: '50' },
+    });
   });
 });
