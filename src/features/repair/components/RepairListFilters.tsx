@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { statusLabel } from '../../../components/shared/statusLabels';
-import type { GarageOption, MechanicOption } from '../../../lib/api/vrmsConfigApi';
+import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import {
   OPEN_STATUS_FILTERS,
   SEARCH_MAX_LENGTH,
@@ -15,7 +15,6 @@ import {
 interface RepairListFiltersProps {
   value: RepairListFilterValues;
   searchText: string;
-  garages: GarageOption[];
   /** Admins only; null hides the Mechanic filter. */
   mechanics: MechanicOption[] | null;
   onSearchTextChange: (text: string) => void;
@@ -24,7 +23,7 @@ interface RepairListFiltersProps {
 
 const LABEL = 'text-label text-muted-foreground';
 
-export function RepairListFilters({ value, searchText, garages, mechanics, onSearchTextChange, onChange }: RepairListFiltersProps) {
+export function RepairListFilters({ value, searchText, mechanics, onSearchTextChange, onChange }: RepairListFiltersProps) {
   return (
     <div role="search" aria-label="Filter repair tickets" className="mb-4 grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
       <div className="flex flex-col gap-1.5 sm:col-span-2 lg:min-w-64 lg:flex-1">
@@ -59,27 +58,6 @@ export function RepairListFilters({ value, searchText, garages, mechanics, onSea
               {OPEN_STATUS_FILTERS.map((status) => (
                 <SelectItem key={status} value={status}>
                   {statusLabel(status)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="repairs-garage" className={LABEL}>
-          Garage
-        </Label>
-        <Select value={value.garageId} onValueChange={(garageId) => onChange({ garageId })}>
-          <SelectTrigger id="repairs-garage" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All garages</SelectItem>
-              {garages.map((garage) => (
-                <SelectItem key={garage.id} value={garage.id}>
-                  {garage.name}
                 </SelectItem>
               ))}
             </SelectGroup>

@@ -19,6 +19,8 @@ const NONE: NavCounts = {};
 
 let counts: NavCounts = NONE;
 let owner: string | null = null;
+// Spec 0046, AC-12: the top bar's garage; the server narrows All open and Waiting for sign off by it
+let garage: string | undefined;
 let readAt = 0;
 let reading = false;
 let again = false;
@@ -46,7 +48,7 @@ export function refreshNavCounts(): void {
   }
   reading = true;
   const asked = owner;
-  getNavCounts()
+  getNavCounts(garage)
     .then((next) => {
       if (asked !== owner) return;
       readAt = Date.now();
@@ -133,8 +135,13 @@ function own(userId: string | null) {
 }
 
 /** The sidebar's counts for this person (AC-5, AC-7). */
-export function useNavCounts(userId: string | null): NavCounts {
+export function useNavCounts(userId: string | null, garageId?: string): NavCounts {
   useEffect(() => own(userId), [userId]);
+  useEffect(() => {
+    if (garage === garageId) return;
+    garage = garageId;
+    refreshNavCounts();
+  }, [garageId]);
   return useSyncExternalStore(
     subscribe,
     () => counts,

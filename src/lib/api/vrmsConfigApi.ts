@@ -113,8 +113,8 @@ export interface MechanicRosterRow extends MechanicWorkload {
 }
 
 /** Every active roster person, plus inactive ones still holding open tickets (mechanics.view or team.manage). */
-export async function getMechanicRoster(options: { quiet?: boolean } = {}): Promise<MechanicRosterRow[]> {
-  const response = await api.get<MechanicRosterRow[]>('/vrms/mechanics/roster', { quiet: options.quiet });
+export async function getMechanicRoster(options: { quiet?: boolean; garageId?: string } = {}): Promise<MechanicRosterRow[]> {
+  const response = await api.get<MechanicRosterRow[]>('/vrms/mechanics/roster', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }
 

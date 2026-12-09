@@ -17,6 +17,8 @@ export interface GaragePicker {
   defaultLabel: string;
   /** True when exactly one garage is in play: rows don't repeat the garage (AC-14). */
   single: boolean;
+  /** AC-6: a limited person with no garage yet; lists show only their assigned tickets. */
+  noGarage: boolean;
   setGarage: (garageId: string | null) => void;
 }
 
@@ -43,6 +45,7 @@ export function useGaragePicker(): GaragePicker {
     label: mode === 'single' ? items[0].name : (items.find((g) => g.id === picked)?.name ?? fallback),
     defaultLabel: fallback,
     single: mode === 'single' || picked !== null,
+    noGarage: viewAll && !!mine && !mine.all && mine.items.length === 0,
     setGarage,
   };
 }

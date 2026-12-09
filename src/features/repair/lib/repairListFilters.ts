@@ -12,8 +12,6 @@ export type RepairListFilterValues = {
   /** The search already sent (debounced), not the text still being typed. */
   search: string;
   status: OpenStatusFilter;
-  /** A garage id, or 'all'. */
-  garageId: string;
   /** A mechanic id, or 'all'. Admins only. */
   mechanicId: string;
   overdue: boolean;
@@ -26,7 +24,6 @@ export type RepairListFilterValues = {
 export const DEFAULT_REPAIR_LIST_FILTERS: RepairListFilterValues = {
   search: '',
   status: 'all',
-  garageId: 'all',
   mechanicId: 'all',
   overdue: false,
   truckRemoved: false,
@@ -67,7 +64,6 @@ export function readListState(params: URLSearchParams, seesAll: boolean) {
   const filters: RepairListFilterValues = {
     search: search.length <= SEARCH_MAX_LENGTH ? search : '',
     status: readStatus(params.get('status')),
-    garageId: readId(params.get('garage')),
     mechanicId: seesAll ? readId(params.get('mechanic')) : 'all',
     overdue: params.get('overdue') === '1',
     truckRemoved: params.get('removed') === '1',
@@ -82,7 +78,6 @@ export function writeListState(filters: RepairListFilterValues, page: number) {
   if (filters.view) params.set('view', filters.view);
   if (filters.search) params.set('q', filters.search);
   if (filters.status !== 'all') params.set('status', filters.status);
-  if (filters.garageId !== 'all') params.set('garage', filters.garageId);
   if (filters.overdue) params.set('overdue', '1');
   if (filters.truckRemoved) params.set('removed', '1');
   if (filters.mechanicId !== 'all') params.set('mechanic', filters.mechanicId);
@@ -94,7 +89,6 @@ export function hasActiveFilters(filters: RepairListFilterValues) {
   return (
     filters.search !== '' ||
     filters.status !== 'all' ||
-    filters.garageId !== 'all' ||
     filters.mechanicId !== 'all' ||
     filters.overdue ||
     filters.truckRemoved
@@ -105,7 +99,6 @@ export function repairListParams(filters: RepairListFilterValues, page: number):
   return {
     search: filters.search || undefined,
     status: filters.status === 'all' ? undefined : filters.status,
-    garageId: filters.garageId === 'all' ? undefined : filters.garageId,
     mechanicId: filters.mechanicId === 'all' ? undefined : filters.mechanicId,
     overdue: filters.overdue || undefined,
     truckRemoved: filters.truckRemoved || undefined,

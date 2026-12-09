@@ -137,8 +137,8 @@ export interface OutsideShopsList {
   shops: ShopNumbers[];
 }
 
-export async function getOutsideShopNumbers(period: ShopPeriod): Promise<OutsideShopsList> {
-  const response = await api.get<OutsideShopsList>('/vrms/outside-shops', { params: { period } });
+export async function getOutsideShopNumbers(period: ShopPeriod, garageId?: string): Promise<OutsideShopsList> {
+  const response = await api.get<OutsideShopsList>('/vrms/outside-shops', { params: { period, garageId } });
   return response.data;
 }
 
@@ -154,10 +154,10 @@ export interface ShopJobRow {
   finalCost: number | null;
 }
 
-export async function getShopJobs(vmmsProviderId: string, cursor?: string): Promise<{ data: ShopJobRow[]; nextCursor: string | null }> {
+export async function getShopJobs(vmmsProviderId: string, cursor?: string, garageId?: string): Promise<{ data: ShopJobRow[]; nextCursor: string | null }> {
   const response = await api.get<{ data: ShopJobRow[]; nextCursor: string | null }>(
     `/vrms/outside-shops/${encodeURIComponent(vmmsProviderId)}/jobs`,
-    { params: cursor ? { cursor } : {} },
+    { params: { cursor, garageId } },
   );
   return response.data;
 }

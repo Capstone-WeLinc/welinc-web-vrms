@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getMechanicRoster, type MechanicRosterRow } from '../../../lib/api/vrmsConfigApi';
@@ -13,6 +14,7 @@ type Loaded = { attempt: number; status: 'ready'; rows: MechanicRosterRow[] } | 
  */
 /** `enabled` false skips every read, for a viewer without mechanics.view. */
 export function useMechanicRoster(enabled = true) {
+  const { garageId } = useGaragePicker();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -20,7 +22,7 @@ export function useMechanicRoster(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    getMechanicRoster().then(
+    getMechanicRoster({ garageId }).then(
       (rows) => {
         if (!cancelled) setLoaded({ attempt, status: 'ready', rows });
       },
@@ -31,13 +33,13 @@ export function useMechanicRoster(enabled = true) {
     return () => {
       cancelled = true;
     };
-  }, [attempt, enabled]);
+  }, [attempt, enabled, garageId]);
 
   const current = loaded?.attempt === attempt ? loaded : null;
   const state = current ? current.status : ('loading' as const);
 
   const refetch = () =>
-    getMechanicRoster({ quiet: true }).then(
+    getMechanicRoster({ quiet: true, garageId }).then(
       (rows) => {
         // Unchanged rows keep the same state, so the list does not redraw every few seconds
         setLoaded((prev) =>

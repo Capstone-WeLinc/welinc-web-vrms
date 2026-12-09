@@ -64,7 +64,7 @@ export interface ReferralDetail {
 
 /** `quiet` skips the global error toasts, for a background refetch. */
 export async function getReferrals(
-  params: { status?: ReferralStatus; cursor?: string; limit?: number } = {},
+  params: { status?: ReferralStatus; cursor?: string; limit?: number; garageId?: string } = {},
   options: { quiet?: boolean } = {},
 ) {
   const response = await api.get<ReferralList>('/vrms/referrals', { params, quiet: options.quiet });

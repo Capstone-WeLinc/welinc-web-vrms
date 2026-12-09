@@ -1,3 +1,4 @@
+import { useGaragePicker } from '../../features/garages/useGaragePicker';
 import { useAbility } from '@casl/react';
 import type { AppAbility } from '../../lib/permissions/keys';
 import { usePermissions } from '../../lib/permissions/usePermissions';
@@ -13,7 +14,8 @@ export function useNavSections() {
   const ability = useAbility<AppAbility>();
   const { inRoster } = usePermissions();
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  const counts = useNavCounts(userId);
+  const { garageId } = useGaragePicker();
+  const counts = useNavCounts(userId, garageId);
   return withCounts(getNavSections((key) => ability.can(key, 'Permission'), { inRoster }), counts);
 }
 

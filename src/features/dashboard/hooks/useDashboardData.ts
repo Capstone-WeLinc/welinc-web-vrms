@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import type { RepairHistoryRow, RepairTicket } from '../../../types';
 import { getRepairHistory, getRepairs } from '../../../lib/api/repairApi';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 
 const ADMIN_LIMIT = 10000;
@@ -15,13 +16,13 @@ type Snapshot = {
 };
 
 /** `quiet` for the background refetch, which reports a failure in the status line instead of a toast. */
-async function fetchSnapshot(includeHistory: boolean, quiet = false): Promise<Snapshot> {
+async function fetchSnapshot(includeHistory: boolean, garageId: string | undefined, quiet = false): Promise<Snapshot> {
   // Admins fetch both lists together, so a half drawn dashboard never looks complete.
   // Mechanics send no page or limit; the backend then returns every assigned active ticket.
   const [active, history] = await Promise.all([
-    includeHistory ? getRepairs({ page: 1, limit: ADMIN_LIMIT }, { quiet }) : getRepairs({}, { quiet }),
+    includeHistory ? getRepairs({ page: 1, limit: ADMIN_LIMIT, garageId }, { quiet }) : getRepairs({ garageId }, { quiet }),
     includeHistory
-      ? getRepairHistory({ page: 1, limit: ADMIN_LIMIT }, { quiet })
+      ? getRepairHistory({ page: 1, limit: ADMIN_LIMIT, garageId }, { quiet })
       : Promise.resolve({ data: [] as RepairHistoryRow[], total: 0 }),
   ]);
   return {
@@ -33,6 +34,8 @@ async function fetchSnapshot(includeHistory: boolean, quiet = false): Promise<Sn
 }
 
 export function useDashboardData({ includeHistory }: { includeHistory: boolean }) {
+  // Spec 0046, AC-12: the top bar's garage narrows the dashboard
+  const { garageId } = useGaragePicker();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -41,7 +44,7 @@ export function useDashboardData({ includeHistory }: { includeHistory: boolean }
   useEffect(() => {
     if (loadError) return;
     let cancelled = false;
-    fetchSnapshot(includeHistory)
+    fetchSnapshot(includeHistory, garageId)
       .then((next) => {
         if (cancelled) return;
         setSnapshot(next);
@@ -53,12 +56,12 @@ export function useDashboardData({ includeHistory }: { includeHistory: boolean }
     return () => {
       cancelled = true;
     };
-  }, [includeHistory, loadError]);
+  }, [includeHistory, loadError, garageId]);
 
   // Spec 0019, AC-21: every 3 seconds while visible (was 15). After one success the data stays on
   // screen; a failed refetch only changes the status line.
   const refetch = () =>
-    fetchSnapshot(includeHistory, true).then(
+    fetchSnapshot(includeHistory, garageId, true).then(
       (next) => {
         setSnapshot(next);
         setRefreshFailed(false);

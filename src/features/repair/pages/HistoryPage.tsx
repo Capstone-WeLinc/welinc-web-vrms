@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Archive, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { resolveRange } from '../../../components/shared/date-range/dateRange';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
-import { getGarages, type GarageOption } from '../../../lib/api/vrmsConfigApi';
+import { NoGarageNotice } from '../../garages/NoGarageNotice';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { formatDuration, formatMonthHeading, formatPeso, formatShortDate, monthKey } from '../../../lib/utils/format';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import type { RepairHistoryRow } from '../../../types';
@@ -61,8 +62,13 @@ function OutcomeCell({ row }: { row: RepairHistoryRow }) {
   );
 }
 
-function historyColumns(showCosts: boolean, plateOpensHistory: boolean): Column<RepairHistoryRow>[] {
-  const columns: Column<RepairHistoryRow>[] = [
+/** Spec 0046, AC-12: the top bar's garage narrows the request; null stays null (an unfinished range). */
+function withGarage<T extends object>(params: T | null, garageId: string | undefined) {
+  return params && garageId ? { ...params, garageId } : params;
+}
+
+function historyColumns(showCosts: boolean, plateOpensHistory: boolean, showGarage: boolean): Column<RepairHistoryRow>[] {
+  const columns: (Column<RepairHistoryRow> | false)[] = [
     { id: 'repair', header: 'Repair #', mobile: 'title', cell: (row) => <RepairNumberCell row={row} /> },
     {
       id: 'vehicle',
@@ -86,7 +92,8 @@ function historyColumns(showCosts: boolean, plateOpensHistory: boolean): Column<
         </span>
       ),
     },
-    { id: 'garage', header: 'Garage', cell: (row) => row.garageLocation ?? '—' },
+    // Spec 0046, AC-14: with one garage picked the column would repeat it on every row
+    showGarage && { id: 'garage', header: 'Garage', cell: (row) => row.garageLocation ?? '—' },
   ];
   if (showCosts) {
     columns.push({
@@ -113,7 +120,7 @@ function historyColumns(showCosts: boolean, plateOpensHistory: boolean): Column<
         '—'
       ),
   });
-  return columns;
+  return columns.filter((column): column is Column<RepairHistoryRow> => column !== false);
 }
 
 function ClosedByNote({ row }: { row: RepairHistoryRow }) {
@@ -146,24 +153,11 @@ export function HistoryPage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<HistoryFilterValues>(DEFAULT_HISTORY_FILTERS);
   const [page, setPage] = useState(1);
-  const [garages, setGarages] = useState<GarageOption[]>([]);
+  const picker = useGaragePicker();
   const search = useDebouncedValue(filters.search);
 
   const range = resolveRange(filters.range);
-  const history = useRepairHistory(historyParams(filters, search, range, page));
-
-  useEffect(() => {
-    let cancelled = false;
-    // Without garages the filter keeps only "All garages"; the page still works.
-    getGarages()
-      .then((list) => {
-        if (!cancelled) setGarages(list);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const history = useRepairHistory(withGarage(historyParams(filters, search, range, page), picker.garageId));
 
   const changeFilters = (next: HistoryFilterValues) => {
     setFilters(next);
@@ -181,9 +175,9 @@ export function HistoryPage() {
     <div>
       <PageHeader title="Repair history" context="Finished repairs, closed and cancelled." />
 
+      <NoGarageNotice />
       <HistoryFilters
         value={filters}
-        garages={garages}
         verifiers={history.verifiers}
         rangeError={range.status === 'invalid' ? range.error : undefined}
         onChange={changeFilters}
@@ -200,7 +194,7 @@ export function HistoryPage() {
         <div className="flex flex-col gap-4">
           <HistorySummary summary={history.state === 'ready' ? history.summary : null} showSpend={seesCosts} />
           <DataTable
-            columns={historyColumns(seesCosts, readsAll)}
+            columns={historyColumns(seesCosts, readsAll, !picker.single)}
             rows={history.rows}
             getRowId={(row) => row.id}
             state={history.state}
@@ -217,7 +211,7 @@ export function HistoryPage() {
               filtered
                 ? {
                     title: 'No repairs match these filters',
-                    description: 'Try a wider date range, or another outcome, garage or verifier.',
+                    description: 'Try a wider date range, or another outcome or verifier.',
                     icon: Archive,
                     action: (
                       <Button variant="outline" onClick={() => changeFilters(DEFAULT_HISTORY_FILTERS)}>

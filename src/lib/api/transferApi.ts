@@ -61,7 +61,7 @@ export interface TransferQueue {
 }
 
 /** AC-13: the waiting requests on tickets the caller can read, oldest first. */
-export async function getTransferRequests(options: { quiet?: boolean } = {}) {
-  const response = await api.get<TransferQueue>('/vrms/transfer-requests', { quiet: options.quiet });
+export async function getTransferRequests(options: { quiet?: boolean; garageId?: string } = {}) {
+  const response = await api.get<TransferQueue>('/vrms/transfer-requests', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }

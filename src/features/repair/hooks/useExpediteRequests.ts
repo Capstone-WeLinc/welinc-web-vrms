@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getExpediteRequests, type ExpediteRequestList } from '../../../lib/api/expediteApi';
 
@@ -9,10 +10,12 @@ import { getExpediteRequests, type ExpediteRequestList } from '../../../lib/api/
 export function useExpediteRequests(enabled: boolean) {
   const [list, setList] = useState<ExpediteRequestList | null>(null);
 
+  const { garageId } = useGaragePicker();
+
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    getExpediteRequests({ quiet: true })
+    getExpediteRequests({ quiet: true, garageId })
       .then((next) => {
         if (!cancelled) setList(next);
       })
@@ -22,11 +25,11 @@ export function useExpediteRequests(enabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [enabled, garageId]);
 
   useLiveRefresh(
     () =>
-      getExpediteRequests({ quiet: true }).then((next) =>
+      getExpediteRequests({ quiet: true, garageId }).then((next) =>
         setList((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
       ),
     { enabled: enabled, mode: 'list', anyTicket: true, queue: 'expedite' },
