@@ -4,6 +4,7 @@ import {
   hasActiveFilters,
   readListState,
   repairListParams,
+  withFilterPatch,
   writeListState,
 } from './repairListFilters';
 
@@ -40,5 +41,25 @@ describe('the truck removed filter in the list URL (AC-35)', () => {
   it('sends truckRemoved to the server only when on', () => {
     expect(repairListParams({ ...DEFAULT_REPAIR_LIST_FILTERS, truckRemoved: true }, 1).truckRemoved).toBe(true);
     expect(repairListParams(DEFAULT_REPAIR_LIST_FILTERS, 1).truckRemoved).toBeUndefined();
+  });
+});
+
+// covers: spec 0047, the dashboard bar parts open the list with `?stage=`
+describe('the dashboard stage filter in the list URL', () => {
+  it('reads a known stage and ignores anything else', () => {
+    expect(readListState(new URLSearchParams('stage=waiting'), true).filters.stage).toBe('waiting');
+    expect(readListState(new URLSearchParams('stage=toString'), true).filters.stage).toBeNull();
+  });
+
+  it('survives a write then a read, counts as a filter and goes to the server', () => {
+    const filters = { ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'onHold' as const };
+    expect(readListState(writeListState(filters, 1), true).filters.stage).toBe('onHold');
+    expect(hasActiveFilters(filters)).toBe(true);
+    expect(repairListParams(filters, 1).stage).toBe('onHold');
+  });
+
+  it('is dropped when a status is picked', () => {
+    const next = withFilterPatch({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'waiting' }, { status: 'ASSIGNED' });
+    expect(next.stage).toBeNull();
   });
 });

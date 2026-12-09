@@ -8,6 +8,26 @@ import { readRepairView, type RepairView } from './repairViews';
 export const OPEN_STATUS_FILTERS = ['ASSIGNED', 'IN_PROGRESS', 'FOR_VERIFICATION'] as const;
 export type OpenStatusFilter = 'all' | (typeof OPEN_STATUS_FILTERS)[number];
 
+/**
+ * Spec 0047: the dashboard's bar parts. `waiting`, `working` and `signoff` leave late trucks out;
+ * the rest are plain statuses.
+ */
+export const STAGE_LABELS = {
+  waiting: 'Waiting only',
+  working: 'Being worked on only',
+  signoff: 'To sign off, not late only',
+  noMechanic: 'No mechanic only',
+  notStarted: 'Not started only',
+  inRepair: 'In repair only',
+  onHold: 'On hold only',
+  outside: 'Outside shops only',
+} as const;
+export type RepairStage = keyof typeof STAGE_LABELS;
+
+function readStage(value: string | null): RepairStage | null {
+  return Object.keys(STAGE_LABELS).find((stage): stage is RepairStage => stage === value) ?? null;
+}
+
 export type RepairListFilterValues = {
   /** The search already sent (debounced), not the text still being typed. */
   search: string;
@@ -15,6 +35,7 @@ export type RepairListFilterValues = {
   /** A mechanic id, or 'all'. Admins only. */
   mechanicId: string;
   overdue: boolean;
+  stage: RepairStage | null;
   /** Spec 0029, AC-35: only open tickets whose truck VMMS removed (`?removed=1`). */
   truckRemoved: boolean;
   /** Spec 0027, AC-4: the sidebar sub page this list is (`?view=`), or none. */
@@ -26,6 +47,7 @@ export const DEFAULT_REPAIR_LIST_FILTERS: RepairListFilterValues = {
   status: 'all',
   mechanicId: 'all',
   overdue: false,
+  stage: null,
   truckRemoved: false,
   view: null,
 };
@@ -54,7 +76,11 @@ function readPage(value: string | null) {
  */
 export function withFilterPatch(filters: RepairListFilterValues, patch: Partial<RepairListFilterValues>): RepairListFilterValues {
   const next = { ...filters, ...patch };
-  if (patch.status !== undefined && patch.status !== filters.status && patch.view === undefined) next.view = null;
+  if (patch.status !== undefined && patch.status !== filters.status) {
+    if (patch.view === undefined) next.view = null;
+    // A stage names statuses too, so picking one drops it
+    if (patch.stage === undefined) next.stage = null;
+  }
   return next;
 }
 
@@ -66,6 +92,7 @@ export function readListState(params: URLSearchParams, seesAll: boolean) {
     status: readStatus(params.get('status')),
     mechanicId: seesAll ? readId(params.get('mechanic')) : 'all',
     overdue: params.get('overdue') === '1',
+    stage: readStage(params.get('stage')),
     truckRemoved: params.get('removed') === '1',
     view: readRepairView(params.get('view')),
   };
@@ -79,6 +106,7 @@ export function writeListState(filters: RepairListFilterValues, page: number) {
   if (filters.search) params.set('q', filters.search);
   if (filters.status !== 'all') params.set('status', filters.status);
   if (filters.overdue) params.set('overdue', '1');
+  if (filters.stage) params.set('stage', filters.stage);
   if (filters.truckRemoved) params.set('removed', '1');
   if (filters.mechanicId !== 'all') params.set('mechanic', filters.mechanicId);
   if (page > 1) params.set('page', String(page));
@@ -91,6 +119,7 @@ export function hasActiveFilters(filters: RepairListFilterValues) {
     filters.status !== 'all' ||
     filters.mechanicId !== 'all' ||
     filters.overdue ||
+    filters.stage !== null ||
     filters.truckRemoved
   );
 }
@@ -101,6 +130,7 @@ export function repairListParams(filters: RepairListFilterValues, page: number):
     status: filters.status === 'all' ? undefined : filters.status,
     mechanicId: filters.mechanicId === 'all' ? undefined : filters.mechanicId,
     overdue: filters.overdue || undefined,
+    stage: filters.stage ?? undefined,
     truckRemoved: filters.truckRemoved || undefined,
     view: filters.view ?? undefined,
     page,

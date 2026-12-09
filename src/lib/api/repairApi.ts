@@ -14,6 +14,7 @@ import type {
   TicketTimeEntry,
 } from '../../types';
 import type { FixOffer } from './aiApi';
+import type { RepairStage } from '../../features/repair/lib/repairListFilters';
 import type { RepairView } from '../../features/repair/lib/repairViews';
 
 export interface RepairListParams {
@@ -25,6 +26,8 @@ export interface RepairListParams {
   mechanicId?: string;
   /** Open tickets past their due date, by the server's clock. */
   overdue?: boolean;
+  /** Spec 0047: one part of a dashboard bar. */
+  stage?: RepairStage;
   /** Spec 0029, AC-35: open tickets whose truck VMMS removed. */
   truckRemoved?: boolean;
   /** Spec 0027, AC-4: a sidebar preset; the server applies the same rule its count uses. */
