@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AccountMenu } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
+import { GaragePicker } from './GaragePicker';
 import { MobileNavSheet } from './MobileNavSheet';
 import { NotificationBell } from './notifications/NotificationBell';
 import { SystemSwitcher } from './SystemSwitcher';
@@ -31,6 +32,7 @@ export function TopBar({ sections, hasTabBar }: { sections: NavSection[]; hasTab
         <MobileNavSheet sections={sections} />
       )}
       <Breadcrumbs />
+      <GaragePicker />
       <NotificationBell />
       {canSwitchSystem && <SystemSwitcher />}
       <AccountMenu />
