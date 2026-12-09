@@ -115,6 +115,7 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   ISSUE_REVIEWED: { icon: ClipboardCheck, tone: 'bg-primary/10 text-primary' },
   MECHANIC_UNASSIGNED: { icon: UserMinus, tone: 'bg-muted text-muted-strong' },
   MECHANIC_GARAGE_CHANGED: { icon: ArrowLeftRight, tone: 'bg-muted text-muted-strong' },
+  PERSON_GARAGES_CHANGED: { icon: Warehouse, tone: 'bg-muted text-muted-strong' },
   MECHANIC_ASSIGNED: { icon: UserPlus, tone: 'bg-primary/10 text-primary' },
   ATTACHMENT_ADDED: { icon: Paperclip, tone: 'bg-primary/10 text-primary' },
   ATTACHMENT_REMOVED: { icon: FileX2, tone: 'bg-muted text-muted-strong' },
@@ -194,6 +195,8 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   MECHANIC_ASSIGNED: { verb: 'assigned a mechanic to', passive: ['A mechanic was assigned to ', ''] },
   MECHANIC_UNASSIGNED: { verb: 'removed a mechanic from', passive: ['A mechanic was removed from ', ''] },
   MECHANIC_GARAGE_CHANGED: { verb: 'changed the garage of', passive: ['The garage of ', ' was changed'] },
+  // Spec 0046, AC-10
+  PERSON_GARAGES_CHANGED: { verb: 'changed', passive: ['', ' were changed'] },
   // Spec 0041, AC-26: rows about no ticket, named after the report
   REPORT_EXPORTED: { verb: 'exported', passive: ['', ' was exported'] },
   REPORT_SENT: { verb: 'sent', passive: ['', ' was sent'] },
@@ -293,6 +296,10 @@ export function ticketlessSubject(event: Pick<AuditEvent, 'changes'>): string {
   // Spec 0040: a garage change is about a mechanic
   const mechanic = changeOf(event, 'mechanicGarage') && changeOf(event, 'mechanic')?.after;
   if (mechanic) return mechanic;
+  // Spec 0046: the person is named by the `person` field; `personGarages` holds only garage names
+  const person = changeOf(event, 'personGarages') && changeOf(event, 'person');
+  const personName = person && (person.after ?? person.before);
+  if (personName) return `${personName}’s garages`;
   const referral = changeOf(event, 'referral')?.after;
   return referral ? `VMMS referral ${referral}` : 'a VMMS referral';
 }

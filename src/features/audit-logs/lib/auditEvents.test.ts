@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AuditChange } from '../../../types';
 import {
   costDetailLines,
+  eventPhrase,
   eventText,
   attachmentLine,
   eventStyle,
@@ -11,6 +12,7 @@ import {
   photoMoveLine,
   stepLine,
   ticketEditLines,
+  ticketlessSubject,
   ticketTextLines,
 } from './auditEvents';
 
@@ -262,4 +264,22 @@ beforeAll(() => {
 });
 afterAll(() => {
   vi.useRealTimers();
+});
+
+// Spec 0046, AC-10
+describe('PERSON_GARAGES_CHANGED wording', () => {
+  const changes = [
+    { field: 'person', before: 'Test Person', after: 'Test Person' },
+    { field: 'personGarages', before: 'Marikina', after: 'Marikina, Pulilan' },
+  ];
+
+  it('titles the row with the person’s garages', () => {
+    expect(ticketlessSubject({ changes })).toBe('Test Person’s garages');
+  });
+
+  it('reads as Garages changed, with its own icon', () => {
+    expect(eventPhrase('PERSON_GARAGES_CHANGED').verb).toBe('changed');
+    expect(eventPhrase('PERSON_GARAGES_CHANGED').passive).toEqual(['', ' were changed']);
+    expect(eventStyle('PERSON_GARAGES_CHANGED').icon).not.toBe(eventStyle('NOT_A_TYPE').icon);
+  });
 });
