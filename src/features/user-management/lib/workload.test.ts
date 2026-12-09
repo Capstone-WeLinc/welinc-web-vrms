@@ -267,3 +267,11 @@ describe('coworkerSplit', () => {
     expect(names).toEqual(['A', 'B', 'C', 'D']);
   });
 });
+
+describe('workloadSummary, tickets at another garage (spec 0046, AC-16)', () => {
+  it('adds the count the viewer cannot read', () => {
+    expect(workloadSummary({ total: 1, byStatus: { ASSIGNED: 1 }, elsewhere: 1 })).toBe('1 assigned, 1 at another garage');
+    expect(workloadSummary({ total: 0, byStatus: {}, elsewhere: 2 })).toBe('2 at other garages');
+    expect(workloadSummary({ total: 0, byStatus: {} })).toBe('No open tickets');
+  });
+});

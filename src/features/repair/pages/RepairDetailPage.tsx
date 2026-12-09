@@ -20,6 +20,7 @@ import {
   getDriverExists,
   getInvalidTransition,
   getPhotoRequired,
+  otherGarageMessage,
 } from '../../../lib/api/errors';
 import { acceptExpedite, declineExpedite } from '../../../lib/api/expediteApi';
 import {
@@ -170,7 +171,7 @@ export function RepairDetailPage() {
   const closesShopJobs = setsShopAmount;
   // Spec 0024, AC-18: from 1024px the sidebar sits on the right; below, one column in the phone order
   const wide = useMediaQuery('(min-width: 1024px)');
-  const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
+  const { state, ticket, loadedAt, errorCode, errorMessage, errorGarage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
     paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose || shopDecision !== null,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
@@ -213,7 +214,7 @@ export function RepairDetailPage() {
       body = (
         <ScenePanel
           scene={<GateScene />}
-          title="This ticket isn’t assigned to you"
+          title={errorGarage ? otherGarageMessage(errorGarage) : 'This ticket isn’t assigned to you'}
           actions={<Button asChild variant="outline"><Link to="/repairs">Back to repairs</Link></Button>}
         />
       );

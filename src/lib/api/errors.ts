@@ -19,9 +19,30 @@ export function isAdminCodeRequired(err: unknown): boolean {
   );
 }
 
+/**
+ * Spec 0046, AC-5 and AC-19: a 403 OTHER_GARAGE. `garage` names the ticket's garage when the
+ * request was for a ticket; its message says what to do. Null for any other error.
+ */
+export function getOtherGarage(err: unknown): { garage: string | null; message: string } | null {
+  if (!isAxiosError<{ code?: string; garage?: string; message?: string }>(err) || err.response?.status !== 403) return null;
+  const body = err.response.data;
+  if (body?.code !== 'OTHER_GARAGE') return null;
+  const garage = body.garage ?? null;
+  return {
+    garage,
+    message: garage ? otherGarageMessage(garage) : (body.message ?? 'That is outside your garages.'),
+  };
+}
+
+export function otherGarageMessage(garage: string): string {
+  return `This ticket is at ${garage}. Ask an Admin if you need it.`;
+}
+
 // Pull the backend's `message` out of an axios error, falling back when there is none
 export function getApiErrorMessage(err: unknown, fallback: string): string {
   if (isAdminCodeRequired(err)) return ADMIN_CODE_MESSAGE;
+  const otherGarage = getOtherGarage(err);
+  if (otherGarage) return otherGarage.message;
   if (isAxiosError<{ message?: string | string[] }>(err)) {
     const message = err.response?.data?.message;
     // A 403 reads the same everywhere, whatever the body says (spec 0011, AC-24). A locked

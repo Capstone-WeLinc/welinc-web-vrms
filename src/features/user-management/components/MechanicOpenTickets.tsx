@@ -1,3 +1,4 @@
+import { elsewhereText } from '../lib/openWorkCopy';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -165,8 +166,12 @@ export function MechanicOpenTickets({ user, onChanged, className = 'mt-5 border-
 
       {state.status === 'ready' && state.data.tickets.length === 0 && (
         <p role="status" className="text-body text-muted-foreground">
-          They have no open tickets.
+          {(state.data.elsewhere ?? 0) > 0 ? elsewhereText(state.data.elsewhere ?? 0) : 'They have no open tickets.'}
         </p>
+      )}
+
+      {state.status === 'ready' && state.data.tickets.length > 0 && (state.data.elsewhere ?? 0) > 0 && (
+        <p className="text-caption text-muted-foreground">{elsewhereText(state.data.elsewhere ?? 0)}</p>
       )}
 
       {state.status === 'ready' && state.data.mechanicId && state.data.tickets.length > 0 && (

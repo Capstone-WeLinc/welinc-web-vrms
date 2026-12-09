@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultLabel,
+  foreignGarageIds,
+  foreignReportMessage,
+  readyReportPath,
   pickerMode,
   readStoredPick,
   resolvePick,
@@ -53,5 +56,20 @@ describe('garage picker logic', () => {
     expect(takeLegacyGarage('?status=open', G)).toBeNull();
     expect(takeLegacyGarage('?garage=a&status=open', G)).toEqual({ garageId: 'a', search: '?status=open' });
     expect(takeLegacyGarage('?garage=zzz', G)).toEqual({ garageId: null, search: '' });
+  });
+});
+
+describe('report garage rules (spec 0046, AC-22)', () => {
+  it('finds the garages a saved report names that are not yours', () => {
+    expect(foreignGarageIds('a,zzz', { all: false, items: G })).toEqual(['zzz']);
+    expect(foreignGarageIds('zzz', { all: true, items: G })).toEqual([]);
+    expect(foreignGarageIds(undefined, { all: false, items: G })).toEqual([]);
+  });
+
+  it('words the message and fills the garage into a ready made report', () => {
+    expect(foreignReportMessage(['Pulilan'])).toBe("This report is for Pulilan, which isn't one of your garages.");
+    expect(readyReportPath('open-tickets', true, 'a')).toBe('/reports/open-tickets?garageId=a');
+    expect(readyReportPath('open-tickets', false, 'a')).toBe('/reports/open-tickets');
+    expect(readyReportPath('open-tickets', true, undefined)).toBe('/reports/open-tickets');
   });
 });

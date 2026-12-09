@@ -67,3 +67,22 @@ export function takeLegacyGarage(
   const rest = params.toString();
   return { garageId: resolvePick(value, garages), search: rest ? `?${rest}` : '' };
 }
+
+/** Spec 0046, AC-22: the garage ids in a saved report's filter that the person doesn't have. Empty for Admin. */
+export function foreignGarageIds(filterValue: string | undefined, mine: MyGarages | undefined): string[] {
+  if (!filterValue || !mine || mine.all) return [];
+  const own = new Set(mine.items.map((garage) => garage.id));
+  return filterValue
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id && !own.has(id));
+}
+
+export function foreignReportMessage(names: string[]): string {
+  return `This report is for ${names.join(' and ')}, which isn't one of your garages.`;
+}
+
+/** The address of a ready made report, with the picked garage filled in when the report filters by garage. */
+export function readyReportPath(key: string, supportsGarage: boolean, garageId: string | undefined): string {
+  return supportsGarage && garageId ? `/reports/${key}?garageId=${encodeURIComponent(garageId)}` : `/reports/${key}`;
+}

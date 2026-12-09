@@ -15,7 +15,8 @@ import { useAuthStore } from '@/store/authStore';
 import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
-import { useCan } from '@/lib/permissions/usePermissions';
+import { usePermissions, useCan } from '@/lib/permissions/usePermissions';
+import { foreignGarageIds, foreignReportMessage } from '../../garages/pickerLogic';
 import { FilterSheet } from '../components/FilterSheet';
 import { ScheduleDialog } from '../components/ScheduleDialog';
 import { ExportMenu } from '../components/ExportMenu';
@@ -50,6 +51,7 @@ export function ReportPage() {
   const { key = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const userId = useAuthStore((s) => s.user?.id);
+  const { garages } = usePermissions();
   const { info, loaded, error: catalogError, retry: retryCatalog } = useReportInfo(key);
   const saved = useSavedReports();
   const phone = useMediaQuery('(max-width: 767px)');
@@ -110,6 +112,10 @@ export function ReportPage() {
   if (!loaded && !catalogError) return <Skeleton className="h-96" />;
   if (catalogError) return <ErrorState kind="page" message={catalogError} onRetry={retryCatalog} />;
   if (!info) return <EmptyState title="No such report" description="It may not exist, or you may not have access to it." />;
+
+  // Spec 0046, AC-22: a saved report filtered to a garage this person doesn't have says so
+  const foreign = savedView ? foreignGarageIds(savedView.filters?.garageId, garages) : [];
+  const foreignNames = foreign.map((id) => choices('garageId').find((option) => option.value === id)?.label ?? 'another garage');
 
   const defaultSort = defaultSortOf(info);
   // The saved query as the address would hold it: default columns and sort are left out there
@@ -201,6 +207,11 @@ export function ReportPage() {
           )
         }
       />
+      {foreign.length > 0 && (
+        <p role="status" className="mb-4 rounded-lg border border-border bg-card px-4 py-3 text-body text-muted-strong">
+          {foreignReportMessage(foreignNames)}
+        </p>
+      )}
       <div className="grid min-h-0 flex-1 gap-4" style={{ gridTemplateColumns: !phone && panelOpen ? '264px minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
         {!phone && panelOpen && (
           <FiltersPanel

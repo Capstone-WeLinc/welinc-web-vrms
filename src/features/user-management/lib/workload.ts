@@ -2,7 +2,7 @@ import type { MechanicOption, MechanicWorkload } from '../../../lib/api/vrmsConf
 import type { TeamMember } from '../../../types';
 import { sortMechanics } from '../../repair/lib/mechanicOrder';
 import { getAccountStatus, onMechanicRoster } from './accountStatus';
-import { openWorkSummary } from './openWorkCopy';
+import { elsewhereText, openWorkSummary } from './openWorkCopy';
 
 // Feature 57: how busy each mechanic is on the Users page. Pure, so it tests without a screen.
 // Occupied (at least one In Progress ticket) comes from the server, the same rule as the picker.
@@ -38,9 +38,10 @@ export function workStateOf(user: TeamMember, workload: ReadonlyMap<string, Mech
 }
 
 /** "1 in progress, 2 assigned", or "No open tickets". */
-export function workloadSummary(work: Pick<MechanicWorkload, 'total' | 'byStatus'> | undefined) {
-  if (!work || work.total === 0) return 'No open tickets';
-  return openWorkSummary(work.byStatus);
+export function workloadSummary(work: Pick<MechanicWorkload, 'total' | 'byStatus' | 'elsewhere'> | undefined) {
+  const elsewhere = work?.elsewhere ?? 0;
+  if (!work || work.total === 0) return elsewhere > 0 ? elsewhereText(elsewhere) : 'No open tickets';
+  return [openWorkSummary(work.byStatus), elsewhere > 0 ? elsewhereText(elsewhere) : ''].filter(Boolean).join(', ');
 }
 
 /** How many open tickets the dialog lists before "Show all". */

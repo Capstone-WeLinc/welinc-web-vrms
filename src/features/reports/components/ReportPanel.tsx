@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ExportFormat, ReportInfo, SavedReport } from '@/lib/api/reportsApi';
+import { useGaragePicker } from '../../garages/useGaragePicker';
+import { readyReportPath } from '../../garages/pickerLogic';
 import { useCan } from '@/lib/permissions/usePermissions';
 import { FORMAT_LABELS } from '../hooks/useReportExport';
 import { useReportSample } from '../hooks/useReportSample';
@@ -31,6 +33,8 @@ interface Props {
 export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSchedule }: Props) {
   const { data, error, retry } = useReportSample(report.key);
   const canExport = useCan('reports.export');
+  // Spec 0046, AC-22: a ready made report opens with the picked garage filled in; saved ones keep their own
+  const { garageId } = useGaragePicker();
   const Icon = REPORT_ICONS[report.key];
   const BasisIcon = report.dateBasis === 'none' ? Clock : Calendar;
   const headline = data?.summary[0];
@@ -96,7 +100,7 @@ export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport
 
       <div className="mt-auto flex gap-2 pt-2">
         <Button asChild className="flex-1">
-          <Link to={`/reports/${report.key}`}>Open report</Link>
+          <Link to={readyReportPath(report.key, !!report.filters?.includes('garageId'), garageId)}>Open report</Link>
         </Button>
         {canExport && (
           <DropdownMenu>

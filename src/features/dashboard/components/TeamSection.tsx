@@ -1,3 +1,4 @@
+import { elsewhereText } from '../../user-management/lib/openWorkCopy';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
@@ -106,6 +107,7 @@ function PersonRow({
   // Suite spec 0018 child 0002, AC-34: a lead holds ticket.verify; the label is their role's name
   else if (row.isLead && row.role) sub.push({ key: 'lead', node: roleLabel(row.role) });
   if (email) sub.push({ key: 'email', node: email });
+  if (row && (row.elsewhere ?? 0) > 0) sub.push({ key: 'elsewhere', node: elsewhereText(row.elsewhere ?? 0) });
   if (person.onNow.length > 0) {
     sub.push({
       key: 'on',

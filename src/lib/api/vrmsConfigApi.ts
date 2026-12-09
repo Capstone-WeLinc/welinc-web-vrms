@@ -81,6 +81,8 @@ export interface OpenWork {
 }
 
 export interface MechanicWorkload extends OpenWork {
+  /** Spec 0046, AC-16: open tickets at garages the viewer can't read; absent or 0 when none. */
+  elsewhere?: number;
   authUserId: string;
   /** Spec 0040: the home garage; absent from an older backend. */
   garage?: GarageOption | null;
@@ -155,6 +157,8 @@ export interface MechanicOpenTicket {
 }
 
 export interface MechanicOpenTickets {
+  /** Spec 0046, AC-16: the person's open tickets the viewer can't read, as a count. */
+  elsewhere?: number;
   /** The person's Mechanic row id; null when they have none. */
   mechanicId: string | null;
   tickets: MechanicOpenTicket[];
