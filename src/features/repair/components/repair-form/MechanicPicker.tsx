@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { Controller, useFormState, useWatch, type UseFormClearErrors } from 'react-hook-form';
 import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type { MechanicOption } from '../../../../lib/api/vrmsConfigApi';
 import type { OptionList } from '../../hooks/useRepairFormOptions';
 import type { RepairFormControl, RepairFormInput } from '../../lib/repairFormSchema';
-import { byGarage, sharedNames, sortMechanics } from '../../lib/mechanicOrder';
+import { byGarage, mechanicLabel, sharedNames } from '../../lib/mechanicOrder';
 import { ListError } from './RepairFormParts';
 
 interface MechanicPickerProps {
@@ -27,14 +27,11 @@ interface MechanicPickerProps {
 export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPickerProps) {
   const id = useId();
   const { errors } = useFormState({ control, name: 'mechanics' });
-  // Spec 0040: the chosen garage's mechanics lead
+  // Spec 0046, AC-15: the chosen garage's mechanics lead, then the others, each group alphabetical
   const garage = useWatch({ control, name: 'garageLocation' });
-  const sorted = useMemo(() => sortMechanics(mechanics.data ?? []), [mechanics.data]);
-  const shared = useMemo(() => sharedNames(mechanics.data ?? []), [mechanics.data]);
+  const list = useMemo(() => mechanics.data ?? [], [mechanics.data]);
+  const shared = useMemo(() => sharedNames(list), [list]);
   const noneInHouse = mechanics.data?.length === 0;
-  // The chosen garage's mechanics are the list; the rest show once you search
-  const [search, setSearch] = useState('');
-  const scoped = !!garage && (mechanics.data ?? []).some((m) => m.garage?.name === garage);
 
   return (
     <Controller
@@ -43,11 +40,10 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
       render={({ field }) => {
         const chips = field.value;
         // Picks are by Mechanic id, so two people with one name stay apart (spec 0009, AC-27)
-        const free = sorted.filter((m) => !chips.some((chip) => chip.id === m.id));
-        const visible = scoped && search.trim() === '' ? free.filter((m) => m.garage?.name === garage) : free;
-        const options: ComboboxOption[] = byGarage(visible, garage, shared).map(({ mechanic: m, group, description }) => ({
+        const free = list.filter((m) => !chips.some((chip) => chip.id === m.id));
+        const options: ComboboxOption[] = byGarage(free, garage, shared).map(({ mechanic: m, label, group, description }) => ({
             value: m.id,
-            label: m.name,
+            label,
             group: group ?? 'In house',
             description,
             title: m.email ?? undefined,
@@ -81,10 +77,9 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
               options={options}
               value=""
               onValueChange={(mechanicId) => {
-                const picked = sorted.find((m) => m.id === mechanicId);
+                const picked = list.find((m) => m.id === mechanicId);
                 if (picked) add({ id: picked.id, name: picked.name });
               }}
-              onSearchChange={setSearch}
               placeholder="Add a mechanic"
               searchPlaceholder="Search mechanics"
               emptyText="No mechanic matches."
@@ -92,8 +87,8 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
             <FieldDescription id={`${id}-help`}>
               {noneInHouse
                 ? 'No in house mechanics are set up yet. Give someone a mechanic role on the Users page.'
-                : scoped
-                  ? `Showing ${garage} mechanics. Search to add someone from another garage.`
+                : garage
+                  ? `Mechanics at ${garage} are listed first.`
                   : 'Pick everyone working on this repair.'}
             </FieldDescription>
             {mechanics.failed && (
@@ -103,6 +98,8 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
               <ul aria-label="Assigned mechanics" className="flex flex-wrap gap-2">
                 {chips.map((chip, index) => {
                   const stale = chipErrors.some((item) => item.index === index);
+                  const full = list.find((m) => m.id === chip.id);
+                  const text = mechanicLabel(full ?? chip, garage);
                   return (
                     <li
                       key={chip.id}
@@ -111,7 +108,7 @@ export function MechanicPicker({ control, mechanics, clearErrors }: MechanicPick
                         stale ? 'border-destructive' : 'border-border',
                       )}
                     >
-                      <span className="max-w-60 truncate">{chip.name}</span>
+                      <span className="max-w-60 truncate">{text}</span>
                       <Button
                         type="button"
                         variant="ghost"

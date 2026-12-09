@@ -6,14 +6,15 @@ import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import type { TransferRequest } from '../../../../types';
 import { useTransferOptions } from '../../hooks/useTransferOptions';
+import type { GarageRef } from '../../lib/mechanicOrder';
 import { needsReplacement } from '../../lib/transfer';
 
 interface ApproveTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
-  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
-  garage?: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0046, AC-15). */
+  garage?: GarageRef;
   request: TransferRequest;
   /** The ticket's mechanics as the page shows them, the requester among them. */
   onTicket: readonly string[];

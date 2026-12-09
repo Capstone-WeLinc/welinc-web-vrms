@@ -17,6 +17,8 @@ export interface VehicleOption {
   plateNumber: string;
   model: string;
   status: string;
+  /** Spec 0046, AC-19: the truck's home garage, for prefilling a new ticket; null when none is set. */
+  garage?: GarageOption | null;
 }
 
 export interface MechanicOption {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
-import { mechanicDescription, nameKey, sharedNames, sortMechanics, byGarage, NO_GARAGE, OTHER_GARAGES } from './mechanicOrder';
+import { byGarage, mechanicDescription, mechanicLabel, nameKey, OTHER_GARAGES, sharedNames, sortMechanics } from './mechanicOrder';
 
 const m = (name: string, openCount: number, busy = false): MechanicOption => ({
   id: name,
@@ -65,31 +65,73 @@ describe('mechanicDescription', () => {
     expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 3, email: null }, shared)).toBe('3 open');
     expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 0 }, shared)).toBe('0 open');
   });
-});
-
-describe('byGarage (spec 0040, AC-6)', () => {
-  const person = (name: string, garage?: string | null) => ({
-    name,
-    openCount: 1,
-    email: null,
-    garage: garage ? { id: garage, name: garage } : garage === null ? null : undefined,
-  });
-  const list = [person('none', null), person('far', 'Pulilan'), person('near', 'Marikina')];
-
-  it('lists the ticket garage first, then the others by name of garage, then none', () => {
-    expect(byGarage(list, 'Marikina', new Set()).map((r) => [r.mechanic.name, r.group, r.description])).toEqual([
-      ['near', 'Marikina garage', '1 open'],
-      ['far', OTHER_GARAGES, 'Pulilan, 1 open'],
-      ['none', NO_GARAGE, '1 open'],
-    ]);
-  });
-
-  it('keeps the list as given with no ticket garage, or no garage on anyone', () => {
-    expect(byGarage(list, undefined, new Set()).map((r) => r.mechanic.name)).toEqual(['none', 'far', 'near']);
-    expect(byGarage([person('a'), person('b', null)], 'Marikina', new Set()).every((r) => !r.group)).toBe(true);
-  });
 
   it('shows no count to a caller who may not see loads', () => {
     expect(mechanicDescription({ name: 'a', openCount: null, email: null }, new Set())).toBe('');
+  });
+});
+
+describe('mechanicLabel (spec 0046, AC-15)', () => {
+  const marikina = { id: 'g-1', name: 'Marikina' };
+  const pulilan = { id: 'g-2', name: 'Pulilan' };
+
+  it('appends ", from {garage}" when homeGarage differs from the ticket garage', () => {
+    expect(mechanicLabel({ name: 'Juan dela Cruz', homeGarage: pulilan }, marikina)).toBe('Juan dela Cruz, from Pulilan');
+    expect(mechanicLabel({ name: 'Juan dela Cruz', garage: pulilan }, 'Marikina')).toBe('Juan dela Cruz, from Pulilan');
+  });
+
+  it('omits the label when home garage matches the ticket garage', () => {
+    expect(mechanicLabel({ name: 'Juan dela Cruz', homeGarage: marikina }, marikina)).toBe('Juan dela Cruz');
+    expect(mechanicLabel({ name: 'Juan dela Cruz', garage: marikina }, 'Marikina')).toBe('Juan dela Cruz');
+  });
+
+  it('omits the label when home garage or ticket garage is missing', () => {
+    expect(mechanicLabel({ name: 'Juan dela Cruz', homeGarage: null }, marikina)).toBe('Juan dela Cruz');
+    expect(mechanicLabel({ name: 'Juan dela Cruz' }, marikina)).toBe('Juan dela Cruz');
+    expect(mechanicLabel({ name: 'Juan dela Cruz', homeGarage: pulilan }, undefined)).toBe('Juan dela Cruz');
+    expect(mechanicLabel({ name: 'Juan dela Cruz', homeGarage: pulilan }, '')).toBe('Juan dela Cruz');
+  });
+});
+
+describe('byGarage (spec 0046, AC-15)', () => {
+  const person = (name: string, garage?: string | null, openCount = 1) => ({
+    name,
+    openCount,
+    email: null,
+    garage: garage ? { id: `id-${garage}`, name: garage } : garage === null ? null : undefined,
+  });
+
+  it('lists matching garage mechanics first, then the others, each group alphabetical, with from labels', () => {
+    const list = [
+      person('Zed', 'Marikina', 0),
+      person('Dan', 'Quezon City', 0),
+      person('Cy', null, 5),
+      person('Ana', 'Marikina', 3),
+      person('Juan dela Cruz', 'Pulilan', 1),
+    ];
+    expect(byGarage(list, { id: 'id-Marikina', name: 'Marikina' }, new Set()).map((r) => [r.label, r.group, r.description])).toEqual([
+      ['Ana', 'Marikina garage', '3 open'],
+      ['Zed', 'Marikina garage', '0 open'],
+      ['Cy', OTHER_GARAGES, '5 open'],
+      ['Dan, from Quezon City', OTHER_GARAGES, '0 open'],
+      ['Juan dela Cruz, from Pulilan', OTHER_GARAGES, '1 open'],
+    ]);
+  });
+
+  it('sorts alphabetically with no group or from label when no ticket garage is chosen', () => {
+    const list = [person('Zed', 'Pulilan'), person('Ana', null), person('Ben', 'Marikina')];
+    expect(byGarage(list, undefined, new Set()).map((r) => [r.label, r.group])).toEqual([
+      ['Ana', undefined],
+      ['Ben', undefined],
+      ['Zed', undefined],
+    ]);
+  });
+
+  it('adds from labels without group headers when nobody in the list matches the ticket garage', () => {
+    const list = [person('Ben', 'Pulilan'), person('Ana', null)];
+    expect(byGarage(list, 'Marikina', new Set()).map((r) => [r.label, r.group])).toEqual([
+      ['Ana', undefined],
+      ['Ben, from Pulilan', undefined],
+    ]);
   });
 });

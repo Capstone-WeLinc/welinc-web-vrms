@@ -114,6 +114,8 @@ export type PriorityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export interface MechanicAssignment {
   id: string;
   name: string;
+  /** Spec 0046, AC-15: the mechanic's home garage; null when none is set, absent on an older backend. */
+  homeGarage?: { id: string; name: string } | null;
 }
 
 /** A step copied from the linked knowledge entry (spec 0007, AC-28). */
@@ -364,6 +366,8 @@ export interface RepairTicket {
   totalCost?: number | null;
   accountType?: AccountType | null;
   corporation?: string | null;
+  /** Spec 0046: the ticket's garage object beside `garageLocation`. */
+  garage?: { id: string; name: string };
   garageLocation?: string;
   odometerReading?: number;
   mechanics?: MechanicAssignment[];

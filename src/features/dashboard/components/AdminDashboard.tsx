@@ -5,6 +5,7 @@ import { useCan } from '../../../lib/permissions/usePermissions';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { NewRepairAction } from '../../../components/layout/NewRepairAction';
 import { ErrorState } from '../../../components/shared/ErrorState';
+import { NoGarageNotice } from '../../garages/NoGarageNotice';
 import { useAuthStore } from '../../../store/authStore';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useReferrals } from '../../repair/hooks/useReferrals';
@@ -103,6 +104,8 @@ export function AdminDashboard() {
         context={`${greeting(user?.name)} Here's what needs your attention.`}
         action={canCreate ? <NewRepairAction /> : undefined}
       />
+
+      <NoGarageNotice />
 
       {state === 'loading' && <DashboardSkeleton admin />}
 

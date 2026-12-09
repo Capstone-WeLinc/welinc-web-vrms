@@ -28,6 +28,8 @@ import { ReleasedNotice } from './ReleasedNotice';
 import { TeamSection } from './TeamSection';
 import { TruncationNote } from './TruncationNote';
 import { NewRepairAction } from '../../../components/layout/NewRepairAction';
+import { NoGarageNotice } from '../../garages/NoGarageNotice';
+import { chiefOwnWork } from '../lib/dashboardScope';
 
 const VERIFY_LIMIT = 8;
 
@@ -130,8 +132,9 @@ export function ChiefDashboard() {
   const canCreate = useCan('ticket.create');
   const user = useAuthStore((state) => state.user);
   const seesTeam = useCan('mechanics.view');
-  const { active, fetchedAt, state, errorMessage, refreshFailed, truncated, retry, refresh } = useDashboardData({
+  const { active, mine, fetchedAt, state, errorMessage, refreshFailed, truncated, retry, refresh } = useDashboardData({
     includeHistory: false,
+    includeOwn: true,
   });
   const roster = useMechanicRoster(seesTeam);
   const released = useReleasedTickets(seesTeam);
@@ -149,12 +152,9 @@ export function ChiefDashboard() {
     return {
       queueCount: queue.length,
       queue: queue.slice(0, VERIFY_LIMIT),
-      work: mechanicWorkList(
-        active.filter((t) => t.can.work),
-        fetchedAt,
-      ),
+      work: mechanicWorkList(chiefOwnWork(mine, active), fetchedAt),
     };
-  }, [active, fetchedAt]);
+  }, [active, mine, fetchedAt]);
 
   const team = useMemo(
     () => (seesTeam && roster.state === 'ready' ? buildTeam(roster.rows, active, user?.id, fetchedAt) : null),
@@ -179,6 +179,8 @@ export function ChiefDashboard() {
           </div>
         )}
       </header>
+
+      <NoGarageNotice className="mb-0" />
 
       {state === 'loading' && <DashboardSkeleton admin={false} tiles={false} />}
 
