@@ -17,6 +17,8 @@ export interface VehicleOption {
   plateNumber: string;
   model: string;
   status: string;
+  /** Spec 0046, AC-19: the truck's home garage, for prefilling a new ticket; null when none is set. */
+  garage?: GarageOption | null;
 }
 
 export interface MechanicOption {
@@ -81,6 +83,8 @@ export interface OpenWork {
 }
 
 export interface MechanicWorkload extends OpenWork {
+  /** Spec 0046, AC-16: open tickets at garages the viewer can't read; absent or 0 when none. */
+  elsewhere?: number;
   authUserId: string;
   /** Spec 0040: the home garage; absent from an older backend. */
   garage?: GarageOption | null;
@@ -113,8 +117,8 @@ export interface MechanicRosterRow extends MechanicWorkload {
 }
 
 /** Every active roster person, plus inactive ones still holding open tickets (mechanics.view or team.manage). */
-export async function getMechanicRoster(options: { quiet?: boolean } = {}): Promise<MechanicRosterRow[]> {
-  const response = await api.get<MechanicRosterRow[]>('/vrms/mechanics/roster', { quiet: options.quiet });
+export async function getMechanicRoster(options: { quiet?: boolean; garageId?: string } = {}): Promise<MechanicRosterRow[]> {
+  const response = await api.get<MechanicRosterRow[]>('/vrms/mechanics/roster', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }
 
@@ -155,6 +159,8 @@ export interface MechanicOpenTicket {
 }
 
 export interface MechanicOpenTickets {
+  /** Spec 0046, AC-16: the person's open tickets the viewer can't read, as a count. */
+  elsewhere?: number;
   /** The person's Mechanic row id; null when they have none. */
   mechanicId: string | null;
   tickets: MechanicOpenTicket[];

@@ -13,6 +13,9 @@ import { FieldRow, FormSection } from '../../../../components/shared/FormSection
 import type { VehicleSummaryState } from '../../hooks/useVehicleSummary';
 import type { VehicleScheduleState } from '../../hooks/useVehicleSchedule';
 import { UpcomingTripsList } from '../trips/UpcomingTripsList';
+import { NO_GARAGE_MESSAGE } from '../../../garages/NoGarageNotice';
+import { useGaragePicker } from '../../../garages/useGaragePicker';
+import { prefillVehicleGarage } from '../../lib/formGarages';
 import { DriverField } from './DriverField';
 import { VehicleCard } from './VehicleCard';
 import { FieldSkeleton, ListError } from './RepairFormParts';
@@ -44,6 +47,22 @@ export function VehicleSection({
   trips,
   driverOptional,
 }: VehicleSectionProps) {
+
+  const { noGarage } = useGaragePicker();
+  // Spec 0046, AC-19: once the user chooses a garage by hand, picking a truck stops overwriting it
+  const garagePickedByHand = useRef(false);
+  const fillGarageForVehicle = (nextPlate: string) => {
+    const vehicle = (vehicles.data ?? []).find((v) => v.plateNumber === nextPlate);
+    const nextGarage = prefillVehicleGarage({
+      vehicleGarage: vehicle?.garage,
+      allowedGarages: garages.data,
+      pickedByHand: garagePickedByHand.current,
+    });
+    if (nextGarage) {
+      setValue('garageLocation', nextGarage, { shouldDirty: true, shouldValidate: false });
+      clearErrors('garageLocation');
+    }
+  };
 
   // A truck already in repair has its open ticket, so it shows only when searched for by plate or
   // model; the list itself offers the trucks that can take a new ticket
@@ -103,7 +122,10 @@ export function VehicleSection({
                   ref={field.ref}
                   options={vehicleOptions}
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onValueChange={(next) => {
+                    field.onChange(next);
+                    fillGarageForVehicle(next);
+                  }}
                   onBlur={field.onBlur}
                   onSearchChange={setVehicleSearch}
                   placeholder="Choose a vehicle"
@@ -120,7 +142,10 @@ export function VehicleSection({
           {!plate && <RegisterRequests
             garages={garages.data ?? []}
             plates={(vehicles.data ?? []).map((v) => v.plateNumber)}
-            onUse={(next) => setValue('vehiclePlate', next, { shouldDirty: true, shouldValidate: true })}
+            onUse={(next) => {
+              setValue('vehiclePlate', next, { shouldDirty: true, shouldValidate: true });
+              fillGarageForVehicle(next);
+            }}
           />}
         </div>
 
@@ -144,13 +169,20 @@ export function VehicleSection({
               name="garageLocation"
               label="Garage location"
               required
-              description={noGarages ? 'No garages are set up yet.' : undefined}
+              description={noGarages ? (noGarage ? NO_GARAGE_MESSAGE : 'No garages are set up yet.') : undefined}
               render={({ field, controlProps }) => {
                 const names = (garages.data ?? []).map((g) => g.name);
                 // Keep a garage that dropped off the list visible, so its error has context (AC-20).
                 const stale = field.value && !names.includes(field.value) ? field.value : null;
                 return (
-                  <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    name={field.name}
+                    value={field.value}
+                    onValueChange={(next) => {
+                      garagePickedByHand.current = true;
+                      field.onChange(next);
+                    }}
+                  >
                     <SelectTrigger {...controlProps} ref={field.ref} onBlur={field.onBlur} className="w-full">
                       <SelectValue placeholder="Choose a garage" />
                     </SelectTrigger>

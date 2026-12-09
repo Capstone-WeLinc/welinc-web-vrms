@@ -58,7 +58,7 @@ export function TruckCard({ ticket, trips, onMore }: TruckCardProps) {
             </span>
           )}
         </Row>
-        <Row label="Garage">{ticket.garageLocation ?? '—'}</Row>
+        <Row label="Garage">{ticket.garage?.name ?? ticket.garageLocation ?? '—'}</Row>
         <Row label="Opened">{ticket.createdAt ? <time dateTime={ticket.createdAt}>{formatShortDate(ticket.createdAt)}</time> : '—'}</Row>
       </dl>
     </Card>

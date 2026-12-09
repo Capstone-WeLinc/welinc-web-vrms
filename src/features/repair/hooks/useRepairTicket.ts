@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getRepair } from '../../../lib/api/repairApi';
-import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
+import { getApiErrorMessage, getApiErrorStatus, getOtherGarage } from '../../../lib/api/errors';
 import { isNewer } from '../../../lib/visiblePoll';
 import type { RepairTicket } from '../../../types';
 
 type Loaded =
   | { key: string; status: 'ready'; ticket: RepairTicket; loadedAt: number }
-  | { key: string; status: 'error'; code: number | undefined; message: string };
+  | { key: string; status: 'error'; code: number | undefined; message: string; garage: string | null };
 
 interface Options {
   /** Holds the background refetch, such as while a status dialog keyed on the ticket is open. */
@@ -40,6 +40,7 @@ export function useRepairTicket(id: string, { paused = false, onGone }: Options 
           status: 'error',
           code: getApiErrorStatus(err),
           message: getApiErrorMessage(err, 'This repair ticket didn’t load.'),
+          garage: getOtherGarage(err)?.garage ?? null,
         });
       });
     return () => {
@@ -88,6 +89,8 @@ export function useRepairTicket(id: string, { paused = false, onGone }: Options 
     loadedAt: current?.status === 'ready' ? current.loadedAt : 0,
     errorCode: current?.status === 'error' ? current.code : undefined,
     errorMessage: current?.status === 'error' ? current.message : undefined,
+    /** Spec 0046, AC-5: the garage a 403 OTHER_GARAGE names; null for any other error. */
+    errorGarage: current?.status === 'error' ? current.garage : null,
     replace,
     reload,
     retry: () => setAttempt((n) => n + 1),

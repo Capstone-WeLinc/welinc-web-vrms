@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AbilityProvider } from '@casl/react';
-import { getMyPermissions } from '../api/permissionsApi';
+import { getMyPermissions, type MyPermissions } from '../api/permissionsApi';
 import { getApiErrorMessage } from '../api/errors';
 import { NO_PERMISSIONS, PermissionsContext, type PermissionsStatus } from './context';
 import { ALL_MODULES_ON, buildAbility, FORBIDDEN_EVENT, PERMISSIONS_REFETCH_MS, PERMISSIONS_SIGNAL_MS, type Modules } from './keys';
@@ -14,11 +14,17 @@ interface Loaded {
   keys: readonly string[];
   modules: Modules;
   inRoster: boolean;
+  garages?: MyPermissions['garages'];
   error?: string;
 }
 
 function sameKeys(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((key) => b.includes(key));
+}
+
+function sameGarages(a: MyPermissions['garages'], b: MyPermissions['garages']) {
+  if (!a || !b) return a === b;
+  return a.all === b.all && a.items.length === b.items.length && a.items.every((g, i) => g.id === b.items[i].id && g.name === b.items[i].name);
 }
 
 function sameModules(a: Modules, b: Modules) {
@@ -47,14 +53,15 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     if (inFlight.current) return;
     inFlight.current = true;
     getMyPermissions()
-      .then(({ keys, modules, inRoster = false }) => {
+      .then(({ keys, modules, inRoster = false, garages }) => {
         setLoaded((prev) =>
           prev.status === 'ready' &&
           sameKeys(prev.keys, keys) &&
           sameModules(prev.modules, modules) &&
-          prev.inRoster === inRoster
+          prev.inRoster === inRoster &&
+          sameGarages(prev.garages, garages)
             ? prev
-            : { status: 'ready', ability: buildAbility(keys), keys, modules, inRoster },
+            : { status: 'ready', ability: buildAbility(keys), keys, modules, inRoster, garages },
         );
       })
       .catch((err) => {

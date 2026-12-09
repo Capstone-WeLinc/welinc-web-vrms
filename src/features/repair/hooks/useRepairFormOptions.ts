@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getAvailableMechanics,
   getGarages,
@@ -11,7 +11,8 @@ import {
 } from '../../../lib/api/vrmsConfigApi';
 import { getCategories, getEntryOptions, type EntryOption, type IssueCategory } from '../../../lib/api/knowledgeApi';
 import type { RepairFormLists } from '../lib/repairFormSchema';
-import { useModuleOn } from '../../../lib/permissions/usePermissions';
+import { allowedFormGarages } from '../lib/formGarages';
+import { useCan, useModuleOn, usePermissions } from '../../../lib/permissions/usePermissions';
 
 interface ListSnapshot<T> {
   data: T[] | null;
@@ -85,12 +86,24 @@ const checkable = <T>(snapshot: ListSnapshot<T>) => (snapshot.failed ? null : sn
  * active categories for System and the common issues for the picker (spec 0007, AC-24).
  */
 export function useRepairFormOptions() {
+  const seesAll = useCan('ticket.view_all');
+  const { garages: myGarages } = usePermissions();
   const vehicles = useOptionList<VehicleOption>(getVehicles);
   const corporations = useOptionList<LookupOption>(getCorporations);
   const garages = useOptionList<GarageOption>(getGarages);
   const mechanics = useOptionList<MechanicOption>(getAvailableMechanics);
   const categories = useOptionList<IssueCategory>(getActiveCategories);
   const entries = useOptionList<EntryOption>(useModuleOn('knowledge') ? getEntryOptions : noEntries);
+
+  // Spec 0046, AC-19: a limited person picks only from their own garages
+  const visibleGarages = useMemo(
+    () => allowedFormGarages(garages.list.data, myGarages, seesAll),
+    [garages.list.data, myGarages, seesAll],
+  );
+  const garagesList = useMemo<OptionList<GarageOption>>(
+    () => ({ ...garages.list, data: visibleGarages }),
+    [garages.list, visibleGarages],
+  );
 
   const vehiclesLatest = vehicles.latest;
   const garagesLatest = garages.latest;
@@ -100,11 +113,11 @@ export function useRepairFormOptions() {
   const getCheckLists = useCallback(
     (): RepairFormLists => ({
       vehiclePlates: checkable(vehiclesLatest.current)?.map((v) => v.plateNumber) ?? null,
-      garageNames: checkable(garagesLatest.current)?.map((g) => g.name) ?? null,
+      garageNames: allowedFormGarages(checkable(garagesLatest.current), myGarages, seesAll)?.map((g) => g.name) ?? null,
       mechanicIds: checkable(mechanicsLatest.current)?.map((m) => m.id) ?? null,
       corporationIds: checkable(corporationsLatest.current)?.map((c) => c.id) ?? null,
     }),
-    [vehiclesLatest, garagesLatest, mechanicsLatest, corporationsLatest],
+    [vehiclesLatest, garagesLatest, mechanicsLatest, corporationsLatest, myGarages, seesAll],
   );
 
   const retryVehicles = vehicles.list.retry;
@@ -130,7 +143,7 @@ export function useRepairFormOptions() {
   return {
     vehicles: vehicles.list,
     corporations: corporations.list,
-    garages: garages.list,
+    garages: garagesList,
     mechanics: mechanics.list,
     categories: categories.list,
     entries: entries.list,

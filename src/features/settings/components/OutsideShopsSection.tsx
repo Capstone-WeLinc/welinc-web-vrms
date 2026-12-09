@@ -14,6 +14,7 @@ import {
   type ShopNumbers,
   type ShopPeriod,
 } from '../../../lib/api/outsourceApi';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { formatPeso, formatShortDate } from '../../../lib/utils/format';
 import { contactText, daysText, JOB_STATE_LABEL, onTimeText, SHOP_PERIODS } from '../lib/outsideShops';
@@ -26,6 +27,7 @@ type Load = { period: ShopPeriod; attempt: number } & ({ list: OutsideShopsList 
  */
 export function OutsideShopsSection() {
   const seesAll = useCan('ticket.view_all');
+  const { garageId } = useGaragePicker();
   const [period, setPeriod] = useState<ShopPeriod>('quarter');
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load | null>(null);
@@ -34,14 +36,14 @@ export function OutsideShopsSection() {
   useEffect(() => {
     if (!seesAll) return;
     let cancelled = false;
-    getOutsideShopNumbers(period).then(
+    getOutsideShopNumbers(period, garageId).then(
       (list) => !cancelled && setLoad({ period, attempt, list }),
       (err: unknown) => !cancelled && setLoad({ period, attempt, error: getApiErrorMessage(err, 'The outside shops didn’t load.') }),
     );
     return () => {
       cancelled = true;
     };
-  }, [period, attempt, seesAll]);
+  }, [period, attempt, seesAll, garageId]);
 
   if (!seesAll) {
     return (
@@ -87,7 +89,7 @@ export function OutsideShopsSection() {
           <ShopList shops={unlisted} onOpen={setOpen} />
         </DetailSection>
       )}
-      {open && <ShopJobsDialog shop={open} onClose={() => setOpen(null)} />}
+      {open && <ShopJobsDialog shop={open} garageId={garageId} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -127,7 +129,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** 0001 AC-12: the shop's jobs, newest first, 20 at a time. */
-function ShopJobsDialog({ shop, onClose }: { shop: ShopNumbers; onClose: () => void }) {
+function ShopJobsDialog({ shop, garageId, onClose }: { shop: ShopNumbers; garageId?: string; onClose: () => void }) {
   const [rows, setRows] = useState<ShopJobRow[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +137,7 @@ function ShopJobsDialog({ shop, onClose }: { shop: ShopNumbers; onClose: () => v
 
   useEffect(() => {
     let cancelled = false;
-    getShopJobs(shop.vmmsProviderId).then(
+    getShopJobs(shop.vmmsProviderId, undefined, garageId).then(
       (page) => {
         if (cancelled) return;
         setRows(page.data);
@@ -146,13 +148,13 @@ function ShopJobsDialog({ shop, onClose }: { shop: ShopNumbers; onClose: () => v
     return () => {
       cancelled = true;
     };
-  }, [shop.vmmsProviderId]);
+  }, [shop.vmmsProviderId, garageId]);
 
   const more = async () => {
     if (!next) return;
     setLoadingMore(true);
     try {
-      const page = await getShopJobs(shop.vmmsProviderId, next);
+      const page = await getShopJobs(shop.vmmsProviderId, next, garageId);
       setRows((prev) => [...(prev ?? []), ...page.data]);
       setNext(page.nextCursor);
     } catch (err) {

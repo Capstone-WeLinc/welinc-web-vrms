@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getReferrals, type ReferralList, type ReferralStatus } from '../../../lib/api/referralsApi';
 
@@ -13,15 +14,16 @@ type Loaded =
  * false loads nothing (a caller without `integration.respond`).
  */
 export function useReferrals(status: ReferralStatus, enabled: boolean) {
+  const { garageId } = useGaragePicker();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const key = `${attempt}:${status}`;
+  const key = `${attempt}:${status}:${garageId ?? ''}`;
 
   useEffect(() => {
     if (!enabled) return;
-    const key = `${attempt}:${status}`;
+    const key = `${attempt}:${status}:${garageId ?? ''}`;
     let cancelled = false;
-    getReferrals({ status, limit: 100 })
+    getReferrals({ status, limit: 100, garageId })
       .then((list) => {
         if (!cancelled) setLoaded({ key, status: 'ready', list });
       })
@@ -31,14 +33,14 @@ export function useReferrals(status: ReferralStatus, enabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [status, attempt, enabled]);
+  }, [status, attempt, enabled, garageId]);
 
   const current = loaded?.key === key ? loaded : null;
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
   useLiveRefresh(
     () =>
-      getReferrals({ status, limit: 100 }, { quiet: true }).then((list) =>
+      getReferrals({ status, limit: 100, garageId }, { quiet: true }).then((list) =>
         setLoaded((prev) => {
           if (prev?.key !== key) return prev;
           if (prev.status === 'ready' && JSON.stringify(prev.list) === JSON.stringify(list)) return prev;

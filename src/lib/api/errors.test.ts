@@ -6,7 +6,7 @@ vi.mock('sonner', () => sonner);
 
 import { showToast } from '../../context/toast';
 import { DENIED_MESSAGE, DENIED_TOAST_MS } from '../permissions/keys';
-import { ADMIN_CODE_MESSAGE, getApiErrorMessage, getDisabledModule, getDriverExists, getInvalidTransition, isAdminCodeRequired } from './errors';
+import { ADMIN_CODE_MESSAGE, getApiErrorMessage, getOtherGarage, getDisabledModule, getDriverExists, getInvalidTransition, isAdminCodeRequired } from './errors';
 
 function httpError(status: number, message: string | string[], code?: string) {
   const response = { status, data: { message, code } } as AxiosResponse;
@@ -140,5 +140,21 @@ describe('a 403 ADMIN_CODE_REQUIRED', () => {
     const err = httpError(403, 'Nope', 'WRONG_AUDIENCE');
     expect(isAdminCodeRequired(err)).toBe(false);
     expect(getApiErrorMessage(err, 'fallback')).toBe(DENIED_MESSAGE);
+  });
+});
+
+// Spec 0046, AC-5
+describe('a 403 OTHER_GARAGE', () => {
+  it('names the ticket garage and keeps its own text', () => {
+    const err = new AxiosError('failed', 'ERR', undefined, undefined, {
+      status: 403,
+      data: { code: 'OTHER_GARAGE', garage: 'Pulilan', message: 'x' },
+    } as AxiosResponse);
+    expect(getOtherGarage(err)).toEqual({ garage: 'Pulilan', message: 'This ticket is at Pulilan. Ask an Admin if you need it.' });
+    expect(getApiErrorMessage(err, 'fallback')).toBe('This ticket is at Pulilan. Ask an Admin if you need it.');
+  });
+
+  it('is null for any other 403', () => {
+    expect(getOtherGarage(httpError(403, 'no'))).toBeNull();
   });
 });

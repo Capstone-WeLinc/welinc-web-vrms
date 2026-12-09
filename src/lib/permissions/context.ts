@@ -12,6 +12,8 @@ export interface PermissionsState {
   modules: Modules;
   /** Spec 0027: the caller is an active, assignable roster member. */
   inRoster: boolean;
+  /** Spec 0046: the garages the caller handles (`all` for Admin); undefined from an older backend. */
+  garages?: { all: boolean; items: { id: string; name: string }[] };
   /** Why the first fetch failed, for the error state. */
   error?: string;
   retry: () => void;

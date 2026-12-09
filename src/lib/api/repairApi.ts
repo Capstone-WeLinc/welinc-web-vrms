@@ -413,3 +413,24 @@ export type FixNoteChoice = 'USE' | 'EDIT' | 'ORIGINAL';
 export async function chooseFixNote(repairId: string, issueId: string, choice: FixNoteChoice, text?: string) {
   await api.put(`/vrms/repairs/${repairId}/issues/${issueId}/fix-note`, { choice, text });
 }
+
+export interface MoveGaragePayload {
+  garageId: string;
+  reason: string;
+  keepMechanics: boolean;
+  lastUpdatedAt: string;
+}
+
+export interface MoveGarageResponse {
+  id: string;
+  repairNumber: string;
+  garage: { id: string; name: string };
+  canOpen: boolean;
+}
+
+/** Spec 0046, AC-17 and AC-18: move an open ticket to another active garage with a reason. */
+export async function moveTicketGarage(repairId: string, payload: MoveGaragePayload): Promise<MoveGarageResponse> {
+  const response = await api.post<MoveGarageResponse>(`/vrms/repairs/${encodeURIComponent(repairId)}/move-garage`, payload);
+  refreshNavCounts();
+  return response.data;
+}

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { showToast } from '../../context/toast';
-import { ADMIN_CODE_MESSAGE, getApiErrorMessage, getDisabledModule, isAdminCodeRequired, MODULE_OFF_MESSAGE } from './errors';
+import { ADMIN_CODE_MESSAGE, getApiErrorMessage, getDisabledModule, getOtherGarage, isAdminCodeRequired, MODULE_OFF_MESSAGE } from './errors';
 import { DENIED_MESSAGE, FORBIDDEN_EVENT } from '../permissions/keys';
 import { installDataModes } from '../../features/dev-ui/worst-case/install';
 import { reportRequestFailed, reportRequestOk } from '../connection/connection';
@@ -69,7 +69,9 @@ api.interceptors.response.use(
       // A lock no longer signs anyone out (spec 0003, AC-4).
       window.dispatchEvent(new Event(FORBIDDEN_EVENT));
       // A switched off module says so instead (spec 0012, AC-11); the refetch then hides it
-      if (!quiet) showToast(getDisabledModule(error) ? MODULE_OFF_MESSAGE : DENIED_MESSAGE, 'error');
+      // Spec 0046, AC-19: a write outside your garages says which; a read has its own page text
+      const otherGarage = error.config?.method === 'get' ? null : getOtherGarage(error);
+      if (!quiet) showToast(otherGarage?.message ?? (getDisabledModule(error) ? MODULE_OFF_MESSAGE : DENIED_MESSAGE), 'error');
     }
     return Promise.reject(error);
   }

@@ -9,14 +9,15 @@ import { getApiErrorMessage } from '../../../../lib/api/errors';
 import type { TransferRequestBody } from '../../../../lib/api/transferApi';
 import { guardedClose } from '../../hooks/useEditSession';
 import { useTransferOptions } from '../../hooks/useTransferOptions';
+import type { GarageRef } from '../../lib/mechanicOrder';
 import { isOtherReason, TRANSFER_NOTE_MAX, transferNoteProblem } from '../../lib/transfer';
 
 interface RequestTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
-  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
-  garage?: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0046, AC-15). */
+  garage?: GarageRef;
   /** The ticket's mechanics, the caller among them: none of them can be suggested. */
   onTicket: readonly string[];
   /** Resolve once sent (the page closes the dialog); throw to show the message here. */

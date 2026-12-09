@@ -63,9 +63,9 @@ export function ReassignDialog({ ticket, fromName, finalFocusRef, onOpenChange, 
   const options = useMemo<ComboboxOption[]>(() => {
     // The email sits in the row only where two candidates share a name; otherwise it is the hover title
     const shared = sharedNames(candidates);
-    return byGarage(candidates, ticket?.garageName, shared).map(({ mechanic: m, group, description }) => ({
+    return byGarage(candidates, ticket?.garageName, shared).map(({ mechanic: m, label, group, description }) => ({
       value: m.id,
-      label: m.name,
+      label,
       group: group ?? 'In house',
       description,
       title: m.email ?? undefined,
@@ -103,7 +103,11 @@ export function ReassignDialog({ ticket, fromName, finalFocusRef, onOpenChange, 
       onOpenChange={close}
       finalFocusRef={finalFocusRef}
       title={ticket ? `Reassign ${ticket.repairNumber}` : 'Reassign'}
-      description={`Move it from ${fromName} to another mechanic. Mechanics with the fewest open tickets are listed first.`}
+      description={
+        ticket?.garageName
+          ? `Move it from ${fromName} to another mechanic. Mechanics at ${ticket.garageName} are listed first.`
+          : `Move it from ${fromName} to another mechanic.`
+      }
       footer={
         <>
           <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={saving} onClick={() => close(false)}>

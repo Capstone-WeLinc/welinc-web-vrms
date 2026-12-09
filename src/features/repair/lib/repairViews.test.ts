@@ -23,7 +23,7 @@ describe('repair list view presets', () => {
   });
 
   it('keeps view in the address with the other filters', () => {
-    const params = writeListState({ ...DEFAULT_REPAIR_LIST_FILTERS, view: 'signoff', garageId: '0b9c3d2e-1f4a-4b5c-8d6e-7f8091a2b3c4' }, 2);
+    const params = writeListState({ ...DEFAULT_REPAIR_LIST_FILTERS, view: 'signoff', status: 'IN_PROGRESS' }, 2);
 
     expect(params.get('view')).toBe('signoff');
     expect(readListState(params, true)).toMatchObject({ filters: { view: 'signoff' }, page: 2 });

@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
+import { ArrowRightLeft, BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -19,6 +19,7 @@ import { formatDateTime, formatRelativeTime, formatShortDate } from '../../../li
 import type { RepairTicket, TicketMove } from '../../../types';
 import { isClosed, type TicketActions } from '../lib/nextAction';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
+import { mechanicLabel } from '../lib/mechanicOrder';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { isFinishedStatus } from '../../../lib/repairStatus';
@@ -45,6 +46,8 @@ interface StatusCardProps {
   onOutsource?: () => void;
   /** Spec 0038, 0002 AC-29: "Bring back in house…" in the ⋮ menu. */
   onBringBack?: () => void;
+  /** Spec 0046, AC-17: "Move to another garage" in the ⋮ menu. */
+  onMoveGarage?: () => void;
   /** Boards R5 and R6: the title bar holds the ⋮ menu and the buttons; the card keeps the facts and the reason. */
   menuInTitle?: boolean;
   /** The reason is shown elsewhere (the mechanic's clock bar). */
@@ -60,6 +63,7 @@ export function MoreActions({
   ticketId,
   cancel,
   onCancel,
+  onMoveGarage,
   onOverride,
   onOutsource,
   onBringBack,
@@ -67,6 +71,7 @@ export function MoreActions({
   ticketId: string;
   cancel: TicketMove | null;
   onCancel: () => void;
+  onMoveGarage?: () => void;
   onOverride?: () => void;
   onOutsource?: () => void;
   onBringBack?: () => void;
@@ -88,7 +93,13 @@ export function MoreActions({
         <Copy aria-hidden="true" />
         Copy ticket link
       </DropdownMenuItem>
-      {(onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {(onMoveGarage || onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {onMoveGarage && (
+        <DropdownMenuItem onSelect={onMoveGarage}>
+          <ArrowRightLeft aria-hidden="true" />
+          Move to another garage
+        </DropdownMenuItem>
+      )}
       {onBringBack && (
         <DropdownMenuItem onSelect={onBringBack}>
           <Warehouse aria-hidden="true" />
@@ -151,7 +162,7 @@ export function BlockedReason({ id, actions, onPhotos }: { id: string; actions: 
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onOverride, onOutsource, onBringBack, menuInTitle = false, hideReason = false }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onMoveGarage, onOverride, onOutsource, onBringBack, menuInTitle = false, hideReason = false }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -213,7 +224,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
         )}
       </dl>
       {!menuInTitle && (
-        <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
+        <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onMoveGarage={!readOnly ? onMoveGarage : undefined} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
       )}
     </div>
   );
@@ -384,7 +395,7 @@ export function DetailsCard({ ticket, now, action }: { ticket: RepairTicket; now
       <Separator />
       <DetailsGroup title="Record">
         <DetailItem label="Garage" className="col-span-2">
-          {ticket.garageLocation ?? '—'}
+          {ticket.garage?.name ?? ticket.garageLocation ?? '—'}
         </DetailItem>
         <DetailItem label="Created">
           <DateValue value={ticket.createdAt} />
@@ -425,7 +436,7 @@ export function PeopleCard({ ticket, action }: { ticket: RepairTicket; action?: 
           ) : (
             <ul className="flex flex-col gap-1">
               {mechanics.map((mechanic) => (
-                <li key={mechanic.id}>{mechanic.name}</li>
+                <li key={mechanic.id}>{mechanicLabel(mechanic, ticket.garage ?? ticket.garageLocation)}</li>
               ))}
             </ul>
           )}

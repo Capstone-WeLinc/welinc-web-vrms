@@ -5,11 +5,20 @@ import type { RepairTicket, TicketTimeLog, TicketTimePerson } from '../../../typ
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { formatClockTime, formatDateTime } from '../../../lib/utils/format';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
+import { mechanicLabel, type GarageRef } from '../lib/mechanicOrder';
 import { initialsOf } from '../lib/people';
 import { formatLogged } from '../lib/timeLog';
 import { TimeEntriesSheet } from './TimeEntriesSheet';
 
-function PersonRow({ person }: { person: TicketTimePerson }) {
+function PersonRow({
+  person,
+  homeGarage,
+  ticketGarage,
+}: {
+  person: TicketTimePerson;
+  homeGarage?: { id: string; name: string } | null;
+  ticketGarage: GarageRef;
+}) {
   return (
     <li className="flex items-center gap-3">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-caption font-semibold text-secondary-foreground">
@@ -17,7 +26,7 @@ function PersonRow({ person }: { person: TicketTimePerson }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
         <span className="text-body text-foreground">
-          {person.name}
+          {mechanicLabel({ name: person.name, homeGarage }, ticketGarage)}
           {person.isMe && ' (you)'}
         </span>
         {person.running ? (
@@ -47,6 +56,8 @@ export function TimePeopleCard({ ticket, timeLog, title, action, readOnly = fals
   const [entriesOpen, setEntriesOpen] = useState(false);
   const people = timeLog.totals.perPerson;
   const mechanics = ticket.mechanics ?? [];
+  const ticketGarage = ticket.garage ?? ticket.garageLocation;
+  const homeByMechanicId = new Map(mechanics.map((m) => [m.id, m.homeGarage]));
   const closer = closedBy(ticket);
   const reportedBy = ticket.reportedByName;
   const hasMeta = Boolean(reportedBy || closer);
@@ -65,13 +76,18 @@ export function TimePeopleCard({ ticket, timeLog, title, action, readOnly = fals
       {people.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {people.map((person) => (
-            <PersonRow key={person.mechanicId} person={person} />
+            <PersonRow
+              key={person.mechanicId}
+              person={person}
+              homeGarage={homeByMechanicId.get(person.mechanicId)}
+              ticketGarage={ticketGarage}
+            />
           ))}
         </ul>
       ) : mechanics.length > 0 ? (
         <ul className="flex flex-col gap-1 text-body text-foreground">
           {mechanics.map((mechanic) => (
-            <li key={mechanic.id}>{mechanic.name}</li>
+            <li key={mechanic.id}>{mechanicLabel(mechanic, ticketGarage)}</li>
           ))}
         </ul>
       ) : (

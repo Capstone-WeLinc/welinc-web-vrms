@@ -20,6 +20,7 @@ import {
   getDriverExists,
   getInvalidTransition,
   getPhotoRequired,
+  otherGarageMessage,
 } from '../../../lib/api/errors';
 import { acceptExpedite, declineExpedite } from '../../../lib/api/expediteApi';
 import {
@@ -61,6 +62,7 @@ import {
   pauseTicketTime,
   resetDueDate,
   editTicketIssue,
+  moveTicketGarage,
   removeTicketIssue,
   saveIssueChecklist,
   overrideRepairStatus,
@@ -101,6 +103,8 @@ import { DueDateDialog } from '../components/due/DueDateDialog';
 import { localToIso, type DueDateValues } from '../lib/dueDateEdit';
 import { StatusOverrideDialog } from '../components/StatusOverrideDialog';
 import { overrideToast, type StatusOverrideValues } from '../lib/statusOverride';
+import { MoveGarageDialog } from '../components/MoveGarageDialog';
+import { canMoveGarage, isCantMoveNow, moveGarageToast, type MoveGarageValues } from '../lib/moveGarage';
 import { IssueEditDialog, type IssueSave } from '../components/edit/IssueEditDialog';
 import { ChecklistEditDialog, type ChecklistSave } from '../components/edit/ChecklistEditDialog';
 import { canEditChecklist, STALE_CHECKLIST_MESSAGE } from '../lib/checklist';
@@ -170,7 +174,7 @@ export function RepairDetailPage() {
   const closesShopJobs = setsShopAmount;
   // Spec 0024, AC-18: from 1024px the sidebar sits on the right; below, one column in the phone order
   const wide = useMediaQuery('(min-width: 1024px)');
-  const { state, ticket, loadedAt, errorCode, errorMessage, replace, reload, retry } = useRepairTicket(repairId, {
+  const { state, ticket, loadedAt, errorCode, errorMessage, errorGarage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
     paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose || shopDecision !== null,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
@@ -213,7 +217,7 @@ export function RepairDetailPage() {
       body = (
         <ScenePanel
           scene={<GateScene />}
-          title="This ticket isn’t assigned to you"
+          title={errorGarage ? otherGarageMessage(errorGarage) : 'This ticket isn’t assigned to you'}
           actions={<Button asChild variant="outline"><Link to="/repairs">Back to repairs</Link></Button>}
         />
       );
@@ -594,6 +598,29 @@ export function RepairDetailPage() {
     }
   };
 
+  // Spec 0046, AC-17 and AC-18: move to another active garage; CANT_MOVE_NOW and 400s stay inline in the dialog
+  const saveMoveGarage = async (opened: RepairTicket, values: MoveGarageValues) => {
+    try {
+      const moved = await moveTicketGarage(opened.id, {
+        garageId: values.garageId,
+        reason: values.reason.trim(),
+        keepMechanics: values.keepMechanics,
+        lastUpdatedAt: opened.updatedAt,
+      });
+      edits.close();
+      const message = moveGarageToast(moved.repairNumber, moved.garage.name);
+      showToast(message, 'success');
+      if (!moved.canOpen) {
+        navigate('/repairs', { replace: true });
+        return;
+      }
+      void reload();
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409 && !isCantMoveNow(err)) return handleStale();
+      throw err;
+    }
+  };
+
   // Spec 0019, AC-14 and AC-15: add or reword an issue, from the ticket as the dialog opened
   const saveIssue = async (opened: RepairTicket, issueId: string | undefined, save: IssueSave) => {
     try {
@@ -701,7 +728,7 @@ export function RepairDetailPage() {
           open
           onOpenChange={(open) => !open && setTransfer(null)}
           repairNumber={rep}
-          garage={ticket.garageLocation}
+          garage={ticket.garage ?? ticket.garageLocation}
           onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
           onSubmit={sendTransferRequest}
         />
@@ -711,7 +738,7 @@ export function RepairDetailPage() {
           open
           onOpenChange={(open) => !open && setTransfer(null)}
           repairNumber={rep}
-          garage={ticket.garageLocation}
+          garage={ticket.garage ?? ticket.garageLocation}
           request={ticket.transferRequest}
           onTicket={(ticket.mechanics ?? []).map((m) => m.id)}
           onSubmit={(replacementId) => {
@@ -887,6 +914,7 @@ export function RepairDetailPage() {
                         ticketId={ticket.id}
                         cancel={!readOnly ? (cancel ?? null) : null}
                         onCancel={() => setDialog('cancel')}
+                        onMoveGarage={!readOnly && canMoveGarage(ticket) ? () => edits.open('moveGarage', ticket) : undefined}
                         onOverride={!readOnly && overridesStatus ? () => edits.open('override', ticket) : undefined}
                         onOutsource={!readOnly && ticket.can.outsource ? () => setShopSend(true) : undefined}
                         onBringBack={!readOnly && canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
@@ -973,6 +1001,7 @@ export function RepairDetailPage() {
                       onCancel={() => setDialog('cancel')}
                       onPhotosBlocked={goToPhotos}
                       onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+                      onMoveGarage={canMoveGarage(ticket) ? () => edits.open('moveGarage', ticket) : undefined}
                       onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
                       onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
                       onBringBack={canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
@@ -1161,7 +1190,7 @@ export function RepairDetailPage() {
           open={dialog === 'primary'}
           onOpenChange={(open) => setDialog(open ? 'primary' : null)}
           repairNumber={rep}
-          garage={ticket.garageLocation}
+          garage={ticket.garage ?? ticket.garageLocation}
           status={ticket.status}
           onSubmit={assign}
         />
@@ -1173,7 +1202,7 @@ export function RepairDetailPage() {
           open={edits.session.open}
           onOpenChange={(open) => !open && edits.close()}
           repairNumber={rep}
-          garage={edits.session.ticket.garageLocation}
+          garage={edits.session.ticket.garage ?? edits.session.ticket.garageLocation}
           status={edits.session.ticket.status}
           current={edits.session.ticket.mechanics ?? []}
           needsReason={editNeedsReason(edits.session.ticket)}
@@ -1208,6 +1237,16 @@ export function RepairDetailPage() {
           onOpenChange={(open) => !open && edits.close()}
           ticket={edits.session.ticket}
           onSave={(values) => saveOverride(edits.session!.ticket, values)}
+        />
+      )}
+
+      {edits.session?.kind === 'moveGarage' && (
+        <MoveGarageDialog
+          key={edits.session.n}
+          open={edits.session.open}
+          onOpenChange={(open) => !open && edits.close()}
+          ticket={edits.session.ticket}
+          onSave={(values) => saveMoveGarage(edits.session!.ticket, values)}
         />
       )}
 

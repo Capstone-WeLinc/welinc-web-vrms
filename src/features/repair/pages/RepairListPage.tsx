@@ -16,7 +16,9 @@ import { TruckRemovedChip } from '../../../components/shared/TruckRemovedChip';
 import { PlateText } from '../../../components/shared/PlateText';
 import { PriorityBadge } from '../../../components/shared/PriorityBadge';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
-import { getAvailableMechanics, getGarages, type GarageOption, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
+import { NoGarageNotice } from '../../garages/NoGarageNotice';
+import { useGaragePicker } from '../../garages/useGaragePicker';
+import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import { dueLabel } from '../../../lib/utils/due';
 import { stripSystems } from '../lib/issueRow';
 import { Can } from '../../../lib/permissions/Can';
@@ -29,7 +31,7 @@ import { useReferrals } from '../hooks/useReferrals';
 import { ReferralsView } from '../components/referrals/ReferralsView';
 import { referralStatusParam, repairsView, type RepairsView } from '../lib/referrals';
 import { RepairViewChips } from '../components/RepairViewChips';
-import { REPAIR_VIEW_CONTEXT, REPAIR_VIEW_TITLES, viewAllowed } from '../lib/repairViews';
+import { REPAIR_VIEW_CONTEXT, REPAIR_VIEW_TITLES, viewAllowed, type RepairView } from '../lib/repairViews';
 import type { ReferralStatus } from '../../../lib/api/referralsApi';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
 
@@ -113,7 +115,7 @@ function MechanicCell({ ticket }: { ticket: RepairTicket }) {
   return <span>{names.join(', ')}</span>;
 }
 
-function listColumns(rows: RepairTicket[], now: number, seesAll: boolean): Column<RepairTicket>[] {
+function listColumns(rows: RepairTicket[], now: number, seesAll: boolean, showGarage: boolean): Column<RepairTicket>[] {
   // design.md "Empty values": a column empty for every row is hidden (due dates arrive with feature 42).
   const anyDue = rows.some((t) => dueLabel(t, now) !== null);
   const columns: (Column<RepairTicket> | false)[] = [
@@ -135,10 +137,13 @@ function listColumns(rows: RepairTicket[], now: number, seesAll: boolean): Colum
     // A mechanic only sees their own tickets, so the column says nothing new for them.
     seesAll && { id: 'mechanic', header: 'Mechanic', mobile: 'field', cell: (t) => <MechanicCell ticket={t} /> },
     anyDue && { id: 'due', header: 'Due', mobile: 'field', cell: (t) => <DueCell ticket={t} now={now} /> },
-    { id: 'garage', header: 'Garage', mobile: 'field', cell: (t) => t.garageLocation ?? <span className="text-muted-foreground">—</span> },
+    // Spec 0046, AC-14: with one garage picked every row would repeat it
+    showGarage && { id: 'garage', header: 'Garage', mobile: 'field', cell: (t) => t.garageLocation ?? <span className="text-muted-foreground">—</span> },
   ];
   return columns.filter((column): column is Column<RepairTicket> => column !== false);
 }
+
+const OWN_WORK_VIEWS: RepairView[] = ['mine', 'active', 'sentBack', 'done'];
 
 export function RepairListPage() {
   // Spec 0011: ticket.view_all reads every ticket and can filter by mechanic
@@ -161,18 +166,15 @@ export function RepairListPage() {
   // Spec 0027, AC-4: a preset this viewer's sidebar doesn't offer (an old link) reads as none.
   const preset = urlFilters.view && viewAllowed(urlFilters.view, { seesAll, inRoster }) ? urlFilters.view : null;
   const filters = preset === urlFilters.view ? urlFilters : { ...urlFilters, view: null };
-  const list = useRepairList({ ...repairListParams(filters, page), withChanged: true });
-  const [garages, setGarages] = useState<GarageOption[]>([]);
+  const picker = useGaragePicker();
+  // Spec 0046, AC-12: the picked garage narrows every view except the person's own work
+  const ownView = !!preset && OWN_WORK_VIEWS.includes(preset);
+  const garageId = ownView ? undefined : picker.garageId;
+  const list = useRepairList({ ...repairListParams(filters, page), garageId, withChanged: true });
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    // Without options a filter keeps only its "All" choice; the list still works.
-    getGarages()
-      .then((list) => {
-        if (!cancelled) setGarages(list);
-      })
-      .catch(() => {});
     if (seesAll) {
       getAvailableMechanics()
         .then((list) => {
@@ -240,7 +242,9 @@ export function RepairListPage() {
             : preset
               ? REPAIR_VIEW_CONTEXT[preset]
               : seesAll
-              ? 'Open repair tickets across every garage.'
+              ? !ownView && picker.single
+                ? `Open repair tickets at ${picker.label}.`
+                : 'Open repair tickets across every garage.'
               : 'Open repair tickets assigned to you.'
         }
         action={canCreate && view === 'tickets' ? newTicket : undefined}
@@ -262,11 +266,11 @@ export function RepairListPage() {
         <ReferralsView status={referralStatus} onStatusChange={showReferralStatus} list={referrals} />
       ) : (
         <>
+      <NoGarageNotice />
       <RepairViewChips />
       <RepairListFilters
         value={filters}
         searchText={searchText}
-        garages={garages}
         mechanics={seesAll ? mechanics : null}
         onSearchTextChange={setSearchText}
         onChange={setFilters}
@@ -281,7 +285,7 @@ export function RepairListPage() {
         />
       ) : (
         <DataTable
-          columns={listColumns(list.rows, list.fetchedAt, seesAll)}
+          columns={listColumns(list.rows, list.fetchedAt, seesAll, ownView || !picker.single)}
           rows={list.rows}
           flashIds={list.flashIds}
           getRowId={(row) => row.id}

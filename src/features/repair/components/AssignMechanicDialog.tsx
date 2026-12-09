@@ -11,15 +11,15 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import type { MechanicAssignment, RepairStatus } from '../../../types';
 import { guardedClose } from '../hooks/useEditSession';
-import { byGarage, sharedNames, sortMechanics } from '../lib/mechanicOrder';
+import { byGarage, garageNameOf, mechanicLabel, sharedNames, type GarageRef } from '../lib/mechanicOrder';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN, mechanicsEffect } from '../lib/ticketEdits';
 
 interface AssignMechanicDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   repairNumber: string;
-  /** The ticket's garage, whose mechanics are listed first (spec 0040). */
-  garage?: string;
+  /** The ticket's garage, whose mechanics are listed first (spec 0046, AC-15). */
+  garage?: GarageRef;
   /** The ticket's status as the dialog opened; decides what an empty list does (spec 0019, AC-10). */
   status: RepairStatus;
   /** The mechanics on the ticket as it opened; empty for the Assign action on an Open ticket. */
@@ -30,7 +30,7 @@ interface AssignMechanicDialogProps {
   onSubmit: (mechanicIds: string[], reason?: string) => Promise<void>;
 }
 
-type Chosen = { id: string; name: string };
+type Chosen = { id: string; name: string; homeGarage?: { id: string; name: string } | null };
 
 /**
  * Pick in house mechanics (spec 0016, AC-18). With `current` it edits the full list on any open
@@ -53,7 +53,7 @@ export function AssignMechanicDialog({
   const [mechanics, setMechanics] = useState<MechanicOption[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [chosen, setChosen] = useState<Chosen[]>(() => current.map((m) => ({ id: m.id, name: m.name })));
+  const [chosen, setChosen] = useState<Chosen[]>(() => current.map((m) => ({ id: m.id, name: m.name, homeGarage: m.homeGarage })));
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,12 +80,12 @@ export function AssignMechanicDialog({
   const options = useMemo<ComboboxOption[]>(
     () =>
       byGarage(
-        sortMechanics(mechanics ?? []).filter((m) => !chosen.some((c) => c.id === m.id)),
+        (mechanics ?? []).filter((m) => !chosen.some((c) => c.id === m.id)),
         garage,
         shared,
-      ).map(({ mechanic: m, group, description }) => ({
+      ).map(({ mechanic: m, label, group, description }) => ({
         value: m.id,
-        label: m.name,
+        label,
         group: group ?? 'In house',
         description,
         title: m.email ?? undefined,
@@ -93,6 +93,7 @@ export function AssignMechanicDialog({
       })),
     [mechanics, chosen, shared, garage],
   );
+  const garageName = garageNameOf(garage);
 
   const ids = chosen.map((m) => m.id);
   const changed = ids.length !== current.length || ids.some((id, i) => id !== current[i]?.id) || reason.trim() !== '';
@@ -104,7 +105,7 @@ export function AssignMechanicDialog({
 
   const changeOpen = guardedClose(editing && changed, saving, (next) => {
     if (!next) {
-      setChosen(current.map((m) => ({ id: m.id, name: m.name })));
+      setChosen(current.map((m) => ({ id: m.id, name: m.name, homeGarage: m.homeGarage })));
       setReason('');
       setError(null);
     }
@@ -131,8 +132,12 @@ export function AssignMechanicDialog({
       title={editing ? `Mechanics on ${repairNumber}` : `Assign a mechanic to ${repairNumber}?`}
       description={
         editing
-          ? 'Add, remove or swap mechanics. Mechanics with the fewest open tickets are listed first.'
-          : 'The ticket becomes Assigned. Mechanics with the fewest open tickets are listed first.'
+          ? garageName
+            ? `Add, remove or swap mechanics. Mechanics at ${garageName} are listed first.`
+            : 'Add, remove or swap mechanics.'
+          : garageName
+            ? `The ticket becomes Assigned. Mechanics at ${garageName} are listed first.`
+            : 'The ticket becomes Assigned.'
       }
       footer={
         <>
@@ -158,7 +163,7 @@ export function AssignMechanicDialog({
             value=""
             onValueChange={(id) => {
               const picked = mechanics?.find((m) => m.id === id);
-              if (picked) setChosen((list) => [...list, { id: picked.id, name: picked.name }]);
+              if (picked) setChosen((list) => [...list, { id: picked.id, name: picked.name, homeGarage: picked.garage ?? null }]);
             }}
             placeholder={mechanics === null && !loadFailed ? 'Loading mechanics' : 'Add a mechanic'}
             searchPlaceholder="Search mechanics"
@@ -178,21 +183,25 @@ export function AssignMechanicDialog({
         </div>
         {chosen.length > 0 ? (
           <ul aria-label={editing ? 'Mechanics on this ticket' : 'Mechanics to assign'} className="flex flex-wrap gap-2">
-            {chosen.map((m) => (
-              <li key={m.id} className="flex items-center gap-1.5 rounded-full border border-border bg-secondary py-0.5 pl-3 text-body text-foreground">
-                <span className="max-w-60 truncate">{m.name}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 rounded-full md:size-8"
-                  aria-label={`Remove ${m.name}`}
-                  onClick={() => setChosen((list) => list.filter((c) => c.id !== m.id))}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </li>
-            ))}
+            {chosen.map((m) => {
+              const full = mechanics?.find((row) => row.id === m.id);
+              const text = mechanicLabel({ name: m.name, homeGarage: m.homeGarage ?? full?.garage }, garage);
+              return (
+                <li key={m.id} className="flex items-center gap-1.5 rounded-full border border-border bg-secondary py-0.5 pl-3 text-body text-foreground">
+                  <span className="max-w-60 truncate">{text}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 rounded-full md:size-8"
+                    aria-label={`Remove ${m.name}`}
+                    onClick={() => setChosen((list) => list.filter((c) => c.id !== m.id))}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           editing && <p className="text-body text-muted-foreground">No mechanic on this ticket.</p>

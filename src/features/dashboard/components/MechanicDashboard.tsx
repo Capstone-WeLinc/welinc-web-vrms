@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { ErrorState } from '../../../components/shared/ErrorState';
+import { NoGarageNotice } from '../../garages/NoGarageNotice';
 import { useAuthStore } from '../../../store/authStore';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { countMechanicOverdue, greeting, isWaiting, mechanicWorkGroups } from '../lib/attention';
@@ -17,6 +18,7 @@ export function MechanicDashboard() {
   const user = useAuthStore((state) => state.user);
   const { active, fetchedAt, state, errorMessage, refreshFailed, truncated, retry } = useDashboardData({
     includeHistory: false,
+    ownOnly: true,
   });
 
   const derived = useMemo(() => {
@@ -38,6 +40,8 @@ export function MechanicDashboard() {
         title="Dashboard"
         context={`${greeting(user?.name)} Here's your work, most urgent first.`}
       />
+
+      <NoGarageNotice />
 
       {state === 'loading' && <DashboardSkeleton admin={false} />}
 

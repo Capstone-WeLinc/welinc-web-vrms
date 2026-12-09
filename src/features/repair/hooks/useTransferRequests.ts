@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useGaragePicker } from '../../garages/useGaragePicker';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getTransferRequests, type TransferQueue } from '../../../lib/api/transferApi';
 
@@ -9,10 +10,12 @@ import { getTransferRequests, type TransferQueue } from '../../../lib/api/transf
 export function useTransferRequests(enabled: boolean) {
   const [queue, setQueue] = useState<TransferQueue | null>(null);
 
+  const { garageId } = useGaragePicker();
+
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    getTransferRequests({ quiet: true })
+    getTransferRequests({ quiet: true, garageId })
       .then((next) => {
         if (!cancelled) setQueue(next);
       })
@@ -22,11 +25,11 @@ export function useTransferRequests(enabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [enabled, garageId]);
 
   useLiveRefresh(
     () =>
-      getTransferRequests({ quiet: true }).then((next) =>
+      getTransferRequests({ quiet: true, garageId }).then((next) =>
         setQueue((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
       ),
     { enabled: enabled, mode: 'list', anyTicket: true },

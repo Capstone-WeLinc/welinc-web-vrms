@@ -5,12 +5,10 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { DateRangeFilter } from '../../../components/shared/date-range/DateRangeFilter';
 import type { DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import type { VerifierOption } from '../../../lib/api/repairApi';
-import type { GarageOption } from '../../../lib/api/vrmsConfigApi';
 import type { HistoryFilterValues, Outcome } from '../lib/historyFilters';
 
 interface HistoryFiltersProps {
   value: HistoryFilterValues;
-  garages: GarageOption[];
   verifiers: VerifierOption[];
   rangeError?: string;
   onChange: (value: HistoryFilterValues) => void;
@@ -18,7 +16,7 @@ interface HistoryFiltersProps {
 
 const LABEL = 'text-label text-muted-foreground';
 
-export function HistoryFilters({ value, garages, verifiers, rangeError, onChange }: HistoryFiltersProps) {
+export function HistoryFilters({ value, verifiers, rangeError, onChange }: HistoryFiltersProps) {
   const set = (patch: Partial<HistoryFilterValues>) => onChange({ ...value, ...patch });
 
   return (
@@ -53,27 +51,6 @@ export function HistoryFilters({ value, garages, verifiers, rangeError, onChange
               <SelectItem value="all">All</SelectItem>
               <SelectItem value="CLOSED">Closed</SelectItem>
               <SelectItem value="CANCELLED">Cancelled</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="history-garage" className={LABEL}>
-          Garage
-        </Label>
-        <Select value={value.garageId} onValueChange={(garageId) => set({ garageId })}>
-          <SelectTrigger id="history-garage" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All garages</SelectItem>
-              {garages.map((garage) => (
-                <SelectItem key={garage.id} value={garage.id}>
-                  {garage.name}
-                </SelectItem>
-              ))}
             </SelectGroup>
           </SelectContent>
         </Select>

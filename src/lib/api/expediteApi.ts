@@ -33,8 +33,8 @@ export interface ExpediteRequestList {
 }
 
 /** AC-18: every waiting request, oldest first, for the Admin dashboard. */
-export async function getExpediteRequests(options: { quiet?: boolean } = {}) {
-  const response = await api.get<ExpediteRequestList>('/vrms/expedite-requests', { quiet: options.quiet });
+export async function getExpediteRequests(options: { quiet?: boolean; garageId?: string } = {}) {
+  const response = await api.get<ExpediteRequestList>('/vrms/expedite-requests', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }
 
