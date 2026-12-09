@@ -11,11 +11,13 @@ interface MechanicGarageFieldProps {
   authUserId: string;
   /** The saved home garage. */
   garage: GarageOption | null;
+  /** Spec 0046, AC-9: needs `team.garages.manage`; read only without it. */
+  canEdit: boolean;
   onChanged: () => void;
 }
 
 /** Spec 0040, AC-4: a mechanic's home garage, saved as it is picked. Mounted per person. */
-export function MechanicGarageField({ authUserId, garage, onChanged }: MechanicGarageFieldProps) {
+export function MechanicGarageField({ authUserId, garage, canEdit, onChanged }: MechanicGarageFieldProps) {
   const id = useId();
   const { showToast } = useToast();
   const [garages, setGarages] = useState<GarageOption[]>([]);
@@ -25,6 +27,7 @@ export function MechanicGarageField({ authUserId, garage, onChanged }: MechanicG
   const current = cleared ? null : (picked ?? garage);
 
   useEffect(() => {
+    if (!canEdit) return;
     let cancelled = false;
     getGarages().then(
       (rows) => {
@@ -35,7 +38,7 @@ export function MechanicGarageField({ authUserId, garage, onChanged }: MechanicG
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canEdit]);
 
   const options = current && !garages.some((g) => g.id === current.id) ? [...garages, current] : garages;
 
@@ -54,6 +57,15 @@ export function MechanicGarageField({ authUserId, garage, onChanged }: MechanicG
       setSaving(false);
     }
   };
+
+  if (!canEdit) {
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="text-body font-medium">Home garage</p>
+        <p className="text-body">{current?.name ?? 'No garage set'}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">

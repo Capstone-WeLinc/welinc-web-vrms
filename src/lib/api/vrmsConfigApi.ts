@@ -166,6 +166,16 @@ export async function setMechanicGarage(authUserId: string, garageId: string | n
   await api.put(`/vrms/mechanics/${authUserId}/garage`, { garageId }, { quiet: true });
 }
 
+/** Spec 0046, AC-7: replaces the garages a limited person handles; may be empty. */
+export async function setPersonGarages(authUserId: string, garageIds: string[]): Promise<GarageOption[]> {
+  const response = await api.put<{ garages: GarageOption[] }>(
+    `/vrms/people/${authUserId}/garages`,
+    { garageIds },
+    { quiet: true },
+  );
+  return response.data.garages;
+}
+
 export async function getMechanicOpenTickets(authUserId: string): Promise<MechanicOpenTickets> {
   const response = await api.get<MechanicOpenTickets>(`/vrms/mechanics/${authUserId}/open-tickets`, { quiet: true });
   return response.data;

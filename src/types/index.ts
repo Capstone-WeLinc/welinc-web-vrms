@@ -86,6 +86,10 @@ export interface TeamMember {
   isActive: boolean;
   /** Deleted at welinc-auth and in the grace period: restorable from the portal. */
   deleted: boolean;
+  /** Spec 0046: held to the garages they handle. Absent on an older backend, read as false. */
+  limited?: boolean;
+  /** Spec 0046: the garages they handle, by name. Absent on an older backend, read as none. */
+  garages?: { id: string; name: string }[];
 }
 
 /** Spec 0010. Open is every status except CLOSED and CANCELLED (lib/repairStatus.ts). */

@@ -10,6 +10,8 @@ export interface MyPermissions {
   modules: Modules;
   /** Spec 0027: an active, assignable roster member (the "Assigned to me" sub page); absent reads as false. */
   inRoster?: boolean;
+  /** Spec 0046: the garages the caller handles; nothing reads it yet. */
+  garages?: { all: boolean; items: { id: string; name: string }[] };
 }
 
 /** The caller's granted keys, the matrix version and which modules are on (spec 0011, AC-16; spec 0012, AC-12). */

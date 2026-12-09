@@ -31,7 +31,7 @@ describe('role filter from the URL', () => {
   });
 
   it('matches only the VRMS role', () => {
-    const filters = { search: '', role: 'MECHANIC', status: 'all', work: 'all' } as const;
+    const filters = { search: '', role: 'MECHANIC', status: 'all', work: 'all', garages: 'all' } as const;
     expect(matchesUserFilters(user([{ role: 'MECHANIC', system: 'VRMS' }]), filters)).toBe(true);
     expect(matchesUserFilters(user([{ role: 'MECHANIC', system: 'VMMS' }]), filters)).toBe(false);
   });

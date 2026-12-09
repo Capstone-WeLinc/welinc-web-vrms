@@ -4,6 +4,7 @@ import type { MechanicWorkload } from '../../../lib/api/vrmsConfigApi';
 import type { TeamMember } from '../../../types';
 import { getAccountStatus } from '../lib/accountStatus';
 import { UserNameCell, UserRoleCell } from './UserCells';
+import { UserGaragesCell } from './UserGaragesCell';
 import { UserWorkCell } from './UserWorkCell';
 
 /**
@@ -27,6 +28,7 @@ export function usersColumns(
       cell: (user) => <StatusBadge status={getAccountStatus(user)} />,
     },
     { id: 'work', header: 'Work', mobile: 'field', cell: (user) => <UserWorkCell user={user} workload={workload} /> },
+    { id: 'garages', header: 'Garages', mobile: 'field', cell: (user) => <UserGaragesCell user={user} /> },
   ];
 
   if (isMobile) {

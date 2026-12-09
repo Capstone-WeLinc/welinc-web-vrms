@@ -78,7 +78,7 @@ describe('the work filter', () => {
   });
 
   it('shows only mechanics in the chosen state', () => {
-    const filters = { ...DEFAULT_USER_FILTERS, work: 'free' as const };
+    const filters = { ...DEFAULT_USER_FILTERS, work: 'free' as const, garages: 'all' as const };
     expect(matchesUserFilters(person('idle', 'MECHANIC'), filters, 'free')).toBe(true);
     expect(matchesUserFilters(person('busy', 'MECHANIC'), filters, 'occupied')).toBe(false);
     expect(matchesUserFilters(person('boss', 'ADMIN'), filters, null)).toBe(false);
@@ -189,7 +189,7 @@ describe('the work filter beside the other filters', () => {
   });
 
   it('round trips with search, role, status and page together', () => {
-    const filters = { search: 'ana', role: 'MECHANIC' as const, status: 'ACTIVE' as const, work: 'free' as const };
+    const filters = { search: 'ana', role: 'MECHANIC' as const, status: 'ACTIVE' as const, work: 'free' as const, garages: 'all' as const };
     const params = writeUserListState(filters, 3);
     expect(params.get('work')).toBe('free');
     expect(readUserListState(params)).toEqual({ filters, page: 3 });

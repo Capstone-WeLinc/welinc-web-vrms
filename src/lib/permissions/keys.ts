@@ -52,6 +52,9 @@ export type PermissionKey =
   // Suite spec 0013, AC-30, AC-31: the Users page as a team and work view. users.manage and
   // permissions.manage left with account and matrix editing (now in the portal)
   | 'team.manage'
+  // Spec 0046: which garages a limited person handles, and the key that lifts the garage lock
+  | 'team.garages.manage'
+  | 'garages.all'
   | 'settings.manage'
   | 'lookups.manage';
 

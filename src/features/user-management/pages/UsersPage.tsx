@@ -10,6 +10,7 @@ import { lastPage, type RowAction } from '../../../components/shared/data-table/
 import { useAuthStore } from '../../../store/authStore';
 import type { TeamMember } from '../../../types';
 import { TeamPersonDialog } from '../components/TeamPersonDialog';
+import { UserNoGarageLine } from '../components/UserNoGarageLine';
 import { UserListFilters } from '../components/UserListFilters';
 import { UserStatusTiles } from '../components/UserStatusTiles';
 import { usersColumns } from '../components/usersColumns';
@@ -19,6 +20,7 @@ import { useVrmsRoles } from '../hooks/useVrmsRoles';
 import { useWorkload } from '../hooks/useWorkload';
 import { workStateOf } from '../lib/workload';
 import { onMechanicRoster, sortUsers } from '../lib/accountStatus';
+import { noGarageCount } from '../lib/garagesHandled';
 import { rowFocusRef } from '../lib/focusReturn';
 import { addUserUrl, manageAccountUrl } from '../lib/portalLinks';
 import { hasActiveFilters, matchesUserFilters, USERS_PAGE_SIZE } from '../lib/userFilters';
@@ -126,6 +128,14 @@ export function UsersPage() {
         />
       )}
 
+      {list.status === 'ready' && (
+        <UserNoGarageLine
+          count={noGarageCount(list.users)}
+          selected={filters.garages === 'none'}
+          onSelect={() => setFilters({ garages: filters.garages === 'none' ? 'all' : 'none' })}
+        />
+      )}
+
       <UserListFilters
         value={filters}
         searchText={searchText}
@@ -162,6 +172,8 @@ export function UsersPage() {
         user={dialog.user}
         finalFocusRef={dialogFocus}
         onWorkChanged={reloadWorkload}
+        onGaragesChanged={() => void list.refetch()}
+        currentUserId={currentUserId}
         onRoster={dialog.user ? onMechanicRoster(dialog.user, workload) : false}
         garage={dialog.user ? workload?.get(dialog.user.id)?.garage : undefined}
       />
