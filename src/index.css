@@ -1266,3 +1266,8 @@
 @utility h-below-topbar {
   height: calc(100dvh - --spacing(28));
 }
+
+/* Spec 0047, AC-25: the dashboard fits one laptop screen, the height left under the top bar and page padding. */
+@utility h-board {
+  height: calc(100dvh - 7rem);
+}
