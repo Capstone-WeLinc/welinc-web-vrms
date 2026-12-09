@@ -2,9 +2,9 @@ import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
 
 type Headline = NonNullable<KnowledgeEntryDetail['headline']>;
 
-/** What "didn't come back" means; the number of days is the repeat repair window when the server sends it. */
+/** What "didn't come back" means; the number of days is the comeback window when the server sends it. */
 export function didntComeBackHelp(days?: number) {
-  return `The truck didn’t come back for the same issue${days ? ` within ${days} days` : ' within the repeat repair window'}.`;
+  return `The truck didn’t come back for the same issue${days ? ` within ${days} days` : ' within the comeback window'}.`;
 }
 
 /** `18 of 23 trucks, within 30 days`; falls back to what the server sent. */

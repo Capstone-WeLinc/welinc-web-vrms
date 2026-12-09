@@ -47,7 +47,7 @@ export const DELIVERY_KIND_LABEL: Record<DeliveryKind, string> = {
   REPAIR_EVENT: 'Repair event',
   REFERRAL_REJECTED: 'Referral rejected',
   RETIREMENT_REQUEST: 'Retirement request',
-  REPEAT_REPAIR: 'Repeat repair',
+  REPEAT_REPAIR: 'Comeback',
   REGISTER_REQUEST: 'Register request',
   REPAIR_UPDATE: 'Repair update',
   EXPEDITE_ANSWER: 'Expedite answer',

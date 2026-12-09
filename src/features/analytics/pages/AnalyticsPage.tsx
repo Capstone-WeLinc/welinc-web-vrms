@@ -54,7 +54,8 @@ export function AnalyticsPage() {
   const periodRange = numbersState.data?.period ?? paneState.data?.period ?? fallbackPeriod;
   const periodSubtitle = formatPeriodComparison(periodRange);
 
-  const closedRepairsCount = numbersState.data?.numbers.find((n) => n.key === 'closed')?.sample;
+  const closedSummary = numbersState.data?.numbers.find((n) => n.key === 'closed');
+  const closedRepairsCount = closedSummary ? (closedSummary.value ?? closedSummary.sample) : undefined;
   const filtersDirty = hasActiveFilters(query);
 
   useEffect(() => {

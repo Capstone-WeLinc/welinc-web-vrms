@@ -1,47 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
-import type {
-  AiOutcomes,
-  AnalyticsNumberDetail,
-  AnalyticsQueryParams,
-  NumberKey,
+import {
+  getAiOutcomes,
+  getAnalyticsNumber,
+  type AiOutcomes,
+  type AnalyticsNumberDetail,
+  type AnalyticsQueryParams,
+  type NumberKey,
 } from '@/lib/api/analyticsApi';
 import { getApiErrorMessage } from '@/lib/api/errors';
-import {
-  getFixtureAiOutcomes,
-  getFixtureNumberDetail,
-  type FixtureAccessOptions,
-} from '../lib/fixture';
+import { outcomesRange } from '../lib/numbers';
+import { applySettled, readRequestState, type Settled } from './requestState';
+import type { AnalyticsAccess } from './useNumbers';
 
 export type NumberDetailLoader = (
   key: NumberKey,
   params: AnalyticsQueryParams,
-  access: FixtureAccessOptions,
 ) => Promise<AnalyticsNumberDetail>;
 
-/** Swapped for the `/vrms/analytics/numbers/:key` API call in Milestone 4. */
-function fetchNumber(
+export function fetchNumber(
   key: NumberKey,
   params: AnalyticsQueryParams,
-  access: FixtureAccessOptions,
 ): Promise<AnalyticsNumberDetail> {
-  return Promise.resolve().then(() => getFixtureNumberDetail(key, params, access));
+  return getAnalyticsNumber(key, params);
 }
 
-/** Swapped for `getAiOutcomes(outcomesRange(period))` in Milestone 4. */
-function fetchAiDetails(period: { from: string; to: string }): Promise<AiOutcomes> {
-  return Promise.resolve().then(() => getFixtureAiOutcomes(period));
-}
-
-interface Settled<T> {
-  requestId: string;
-  data: T | null;
-  error: string;
+export function fetchAiDetails(period: { from: string; to: string }): Promise<AiOutcomes> {
+  return getAiOutcomes(outcomesRange(period));
 }
 
 export function useNumber(
   key: NumberKey | null,
   params: AnalyticsQueryParams,
-  access: FixtureAccessOptions = {},
+  access: AnalyticsAccess = {},
   loader: NumberDetailLoader = fetchNumber,
 ) {
   const [attempt, setAttempt] = useState(0);
@@ -81,25 +71,22 @@ export function useNumber(
       ...(garageId ? { garageId } : {}),
       ...(categoryId ? { categoryId } : {}),
     };
-    const reqAccess: FixtureAccessOptions = {
-      canViewCosts,
-      canViewOutsourceCosts,
-      aiOn,
-    };
 
-    loader(key, reqParams, reqAccess)
+    loader(key, reqParams)
       .then((data) => {
         if (!cancelled) {
-          setSettled({ requestId, data, error: '' });
+          setSettled((prev) => applySettled(prev, requestId, { requestId, data, error: '' }));
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setSettled({
-            requestId,
-            data: null,
-            error: getApiErrorMessage(err, 'This number could not be loaded.'),
-          });
+          setSettled((prev) =>
+            applySettled(prev, requestId, {
+              requestId,
+              data: null,
+              error: getApiErrorMessage(err, 'This number could not be loaded.'),
+            }),
+          );
         }
       });
 
@@ -114,9 +101,6 @@ export function useNumber(
     to,
     garageId,
     categoryId,
-    canViewCosts,
-    canViewOutsourceCosts,
-    aiOn,
     loader,
   ]);
 
@@ -124,15 +108,9 @@ export function useNumber(
     setAttempt((n) => n + 1);
   }, []);
 
-  if (!key) {
-    return { data: null, loading: false, error: '', retry };
-  }
-
-  const current = settled?.requestId === requestId ? settled : null;
+  const state = readRequestState(settled, requestId);
   return {
-    data: current?.data ?? null,
-    loading: current === null,
-    error: current?.error ?? '',
+    ...state,
     retry,
   };
 }
@@ -155,15 +133,19 @@ export function useAiDetails(
     let cancelled = false;
     loader({ from, to })
       .then((data) => {
-        if (!cancelled) setSettled({ requestId, data, error: '' });
+        if (!cancelled) {
+          setSettled((prev) => applySettled(prev, requestId, { requestId, data, error: '' }));
+        }
       })
       .catch((err) => {
         if (!cancelled) {
-          setSettled({
-            requestId,
-            data: null,
-            error: getApiErrorMessage(err, 'AI details could not be loaded.'),
-          });
+          setSettled((prev) =>
+            applySettled(prev, requestId, {
+              requestId,
+              data: null,
+              error: getApiErrorMessage(err, 'AI details could not be loaded.'),
+            }),
+          );
         }
       });
     return () => {
@@ -175,15 +157,9 @@ export function useAiDetails(
     setAttempt((n) => n + 1);
   }, []);
 
-  if (!active) {
-    return { data: null, loading: false, error: '', retry };
-  }
-
-  const current = settled?.requestId === requestId ? settled : null;
+  const state = readRequestState(settled, requestId);
   return {
-    data: current?.data ?? null,
-    loading: current === null,
-    error: current?.error ?? '',
+    ...state,
     retry,
   };
 }

@@ -1,43 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import type {
-  AnalyticsChoices,
-  AnalyticsNumbersResponse,
-  AnalyticsQueryParams,
+import {
+  getAnalyticsChoices,
+  getAnalyticsNumbers,
+  type AnalyticsChoices,
+  type AnalyticsNumbersResponse,
+  type AnalyticsQueryParams,
 } from '@/lib/api/analyticsApi';
 import { getApiErrorMessage } from '@/lib/api/errors';
-import {
-  getFixtureChoices,
-  getFixtureNumbers,
-  type FixtureAccessOptions,
-} from '../lib/fixture';
+import { applySettled, readRequestState, type Settled } from './requestState';
 
-export type NumbersLoader = (
-  params: AnalyticsQueryParams,
-  access: FixtureAccessOptions,
-) => Promise<AnalyticsNumbersResponse>;
-
-/** Swapped for the `/vrms/analytics/numbers` API call in Milestone 4. */
-function fetchNumbers(
-  params: AnalyticsQueryParams,
-  access: FixtureAccessOptions,
-): Promise<AnalyticsNumbersResponse> {
-  return Promise.resolve().then(() => getFixtureNumbers(params, access));
+export interface AnalyticsAccess {
+  canViewCosts?: boolean;
+  canViewOutsourceCosts?: boolean;
+  aiOn?: boolean;
 }
 
-/** Swapped for the `/vrms/analytics/choices` API call in Milestone 4. */
-function fetchChoices(): Promise<AnalyticsChoices> {
-  return Promise.resolve().then(() => getFixtureChoices());
+export type NumbersLoader = (params: AnalyticsQueryParams) => Promise<AnalyticsNumbersResponse>;
+
+export function fetchNumbers(params: AnalyticsQueryParams): Promise<AnalyticsNumbersResponse> {
+  return getAnalyticsNumbers(params);
 }
 
-interface Settled<T> {
-  requestId: string;
-  data: T | null;
-  error: string;
+export function fetchChoices(): Promise<AnalyticsChoices> {
+  return getAnalyticsChoices();
 }
 
 export function useNumbers(
   params: AnalyticsQueryParams,
-  access: FixtureAccessOptions = {},
+  access: AnalyticsAccess = {},
   loader: NumbersLoader = fetchNumbers,
 ) {
   const [attempt, setAttempt] = useState(0);
@@ -73,25 +63,22 @@ export function useNumbers(
       ...(garageId ? { garageId } : {}),
       ...(categoryId ? { categoryId } : {}),
     };
-    const reqAccess: FixtureAccessOptions = {
-      canViewCosts,
-      canViewOutsourceCosts,
-      aiOn,
-    };
 
-    loader(reqParams, reqAccess)
+    loader(reqParams)
       .then((data) => {
         if (!cancelled) {
-          setSettled({ requestId, data, error: '' });
+          setSettled((prev) => applySettled(prev, requestId, { requestId, data, error: '' }));
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setSettled({
-            requestId,
-            data: null,
-            error: getApiErrorMessage(err, 'The numbers could not be loaded.'),
-          });
+          setSettled((prev) =>
+            applySettled(prev, requestId, {
+              requestId,
+              data: null,
+              error: getApiErrorMessage(err, 'The numbers could not be loaded.'),
+            }),
+          );
         }
       });
 
@@ -105,9 +92,6 @@ export function useNumbers(
     to,
     garageId,
     categoryId,
-    canViewCosts,
-    canViewOutsourceCosts,
-    aiOn,
     loader,
   ]);
 
@@ -115,12 +99,10 @@ export function useNumbers(
     setAttempt((n) => n + 1);
   }, []);
 
-  const current = settled?.requestId === requestId ? settled : null;
+  const state = readRequestState(settled, requestId);
 
   return {
-    data: current?.data ?? null,
-    loading: current === null,
-    error: current?.error ?? '',
+    ...state,
     retry,
   };
 }
@@ -134,15 +116,19 @@ export function useAnalyticsChoices(loader: () => Promise<AnalyticsChoices> = fe
     let cancelled = false;
     loader()
       .then((data) => {
-        if (!cancelled) setSettled({ requestId, data, error: '' });
+        if (!cancelled) {
+          setSettled((prev) => applySettled(prev, requestId, { requestId, data, error: '' }));
+        }
       })
       .catch((err) => {
         if (!cancelled) {
-          setSettled({
-            requestId,
-            data: null,
-            error: getApiErrorMessage(err, 'Filter choices could not be loaded.'),
-          });
+          setSettled((prev) =>
+            applySettled(prev, requestId, {
+              requestId,
+              data: null,
+              error: getApiErrorMessage(err, 'Filter choices could not be loaded.'),
+            }),
+          );
         }
       });
     return () => {
@@ -154,11 +140,11 @@ export function useAnalyticsChoices(loader: () => Promise<AnalyticsChoices> = fe
     setAttempt((n) => n + 1);
   }, []);
 
-  const current = settled?.requestId === requestId ? settled : null;
+  const state = readRequestState(settled, requestId);
   return {
-    choices: current?.data ?? { garages: [], issueTypes: [] },
-    loading: current === null,
-    error: current?.error ?? '',
+    choices: state.data ?? { garages: [], issueTypes: [] },
+    loading: state.loading,
+    error: state.error,
     retry,
   };
 }

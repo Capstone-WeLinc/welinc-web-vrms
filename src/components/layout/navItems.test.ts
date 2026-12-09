@@ -32,7 +32,7 @@ const ADMIN: PermissionKey[] = [
   'lookups.manage',
   'ai.use',
 ];
-const CHIEF: PermissionKey[] = ['ticket.view', 'ticket.view_all', 'ticket.work', 'ticket.verify', 'config.read', 'knowledge.view', 'knowledge.suggest', 'knowledge.edit'];
+const CHIEF: PermissionKey[] = ['ticket.view', 'ticket.view_all', 'ticket.work', 'ticket.verify', 'analytics.view', 'config.read', 'knowledge.view', 'knowledge.suggest', 'knowledge.edit'];
 const MECHANIC: PermissionKey[] = ['ticket.view', 'ticket.work', 'config.read', 'knowledge.view', 'knowledge.suggest'];
 
 const holding = (keys: PermissionKey[]) => (key: PermissionKey) => keys.includes(key);
@@ -106,9 +106,11 @@ describe('getNavSections', () => {
     expect(paths(ADMIN)).not.toContain('/reports');
   });
 
-  it('shows Analytics only with analytics.view (spec 0011, AC-22a)', () => {
+  it('shows Analytics only with analytics.view (spec 0011, AC-22a; spec 0043, AC-15)', () => {
     expect(paths(ADMIN.filter((key) => key !== 'analytics.view'))).not.toContain('/analytics');
-    expect(nav([...CHIEF, 'analytics.view'])[2]).toMatchObject({ title: 'Insights', items: [{ to: '/analytics' }, { to: '/knowledge-base' }] });
+    expect(paths(CHIEF.filter((key) => key !== 'analytics.view'))).not.toContain('/analytics');
+    expect(paths(MECHANIC)).not.toContain('/analytics');
+    expect(nav(CHIEF)[2]).toMatchObject({ title: 'Insights', items: [{ to: '/analytics' }, { to: '/knowledge-base' }] });
   });
 
   it('drops a section with no item left', () => {
@@ -130,10 +132,9 @@ describe('the phone tab bar', () => {
     expect(usesTabBar(nav(CHIEF))).toBe(true);
     // Five pages: someone who also sees Analytics keeps the tab bar
     expect(usesTabBar(nav([...MECHANIC, 'analytics.view']))).toBe(true);
-    expect(usesTabBar(nav([...CHIEF, 'analytics.view']))).toBe(true);
     // Any Admin page makes it six or more
     expect(usesTabBar(nav(ADMIN))).toBe(false);
-    expect(usesTabBar(nav([...CHIEF, 'analytics.view', 'audit.view']))).toBe(false);
+    expect(usesTabBar(nav([...CHIEF, 'audit.view']))).toBe(false);
   });
 });
 

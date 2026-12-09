@@ -1,5 +1,5 @@
 import type { Option } from '../lib/options';
-import { DUE_RESULTS, DUE_RESULT_LABELS, SOURCING_OPTIONS } from '../lib/reportView';
+import { DUE_RESULTS, DUE_RESULT_LABELS, SOURCING_OPTIONS, YES_NO_OPTIONS } from '../lib/reportView';
 import { useFilterOptions } from './useFilterOptions';
 
 export type Choices = (name: string) => Option[];
@@ -27,6 +27,7 @@ export function useChoices({ reportKey, filters, snapshot }: { reportKey: string
     if (name === 'priority') return PRIORITY_OPTIONS;
     if (name === 'status') return snapshot ? SNAPSHOT_STATUSES : STATUS_OPTIONS;
     if (name === 'sourcing') return SOURCING_OPTIONS;
+    if (name === 'repeatRepair' || name === 'fixedFirstTime') return YES_NO_OPTIONS;
     if (name === 'dueResult') return (DUE_RESULTS[reportKey] ?? []).map((v) => ({ value: v, label: DUE_RESULT_LABELS[v] ?? v }));
     return lists[name as keyof typeof lists] ?? [];
   };
