@@ -38,66 +38,11 @@ import {
   TimerOff,
   Trash2,
 } from 'lucide-react';
-import { ALL_TIME, type DateRangeValue } from '../../../components/shared/date-range/dateRange';
 import { PRIORITY_MAP } from '../../../components/shared/priorityStyles';
 import { dayKey, formatClockTime, formatDateTime, formatPeso, formatShortDate } from '../../../lib/utils/format';
 import type { AuditChange, AuditEvent } from '../../../types';
 
 // Spec 0003, AC-10 to AC-12, on the spec 0010 shape: one event with its list of changes.
-
-export type EventTypeFilter =
-  | 'all'
-  | 'CREATED'
-  | 'STATUS_CHANGE'
-  | 'COST_UPDATE'
-  | 'UNLOCK'
-  | 'GARAGE_CHANGE'
-  | 'TICKET_EDITED'
-  | 'ISSUE_ADDED'
-  | 'ISSUE_EDITED'
-  | 'ISSUE_REMOVED'
-  | 'REPORTS';
-
-export const TYPE_CHIPS: { value: EventTypeFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'CREATED', label: 'Created' },
-  { value: 'STATUS_CHANGE', label: 'Status' },
-  { value: 'COST_UPDATE', label: 'Costs' },
-  { value: 'UNLOCK', label: 'Unlocks' },
-  { value: 'GARAGE_CHANGE', label: 'Garage' },
-  // Spec 0019, AC-19b
-  { value: 'TICKET_EDITED', label: 'Edits' },
-  { value: 'ISSUE_ADDED', label: 'Issue added' },
-  { value: 'ISSUE_EDITED', label: 'Issue edited' },
-  { value: 'ISSUE_REMOVED', label: 'Issue removed' },
-  { value: 'REPORTS', label: 'Reports' },
-];
-
-export type AuditFilterValues = {
-  type: EventTypeFilter;
-  /** A VRMS user id from the actors list, or 'all'. */
-  actorId: string;
-  range: DateRangeValue;
-  repairNumber: string;
-};
-
-export const DEFAULT_AUDIT_FILTERS: AuditFilterValues = {
-  type: 'all',
-  actorId: 'all',
-  range: ALL_TIME,
-  repairNumber: '',
-};
-
-export const AUDIT_PAGE_SIZE = 50;
-
-export function hasActiveAuditFilters(filters: AuditFilterValues) {
-  return (
-    filters.type !== 'all' ||
-    filters.actorId !== 'all' ||
-    filters.range.preset !== 'all' ||
-    filters.repairNumber.trim() !== ''
-  );
-}
 
 type EventStyle = { icon: LucideIcon; tone: string };
 

@@ -107,6 +107,11 @@
 
 }
 
+/* The audit log's tables give up columns' width below 1400px (spec 0045) */
+@theme {
+  --breakpoint-wide: 87.5rem;
+}
+
 @theme inline {
   /* Tailwind's default palette is off: only tokens exist as color utilities. Keep this first. */
   --color-*: initial;
@@ -1267,6 +1272,38 @@
   height: calc(100dvh - --spacing(28));
 }
 
+/* Spec 0045: the audit log's table columns. Time, Person, What changed, Truck, Reason. */
+@utility audit-cols {
+  grid-template-columns: 40px 160px minmax(0, 1.25fr) 156px minmax(0, 0.75fr);
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+  }
+}
+/* One garage picked: the narrow Truck column holds the plate alone */
+@utility audit-cols-one {
+  grid-template-columns: 40px 160px minmax(0, 1.1fr) 76px minmax(0, 1fr);
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+  }
+}
+/* Panel open: Reason hides */
+@utility audit-cols-open {
+  grid-template-columns: 40px 120px minmax(0, 1fr) 72px;
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 76px;
+  }
+}
+/* Spec 0045: the panel's label and value pairs */
+@utility audit-facts {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+/* Spec 0045: the Deliveries table. Created, Truck, Message, Result, Last answer, Retry. */
+@utility delivery-cols {
+  grid-template-columns: 128px minmax(0, 206px) minmax(0, 200px) 92px minmax(0, 1fr) 64px;
+}
+@utility delivery-cols-open {
+  grid-template-columns: 128px 76px minmax(0, 1fr) 92px;
+}
 /* Spec 0047, AC-25: the dashboard fits one laptop screen, the height left under the top bar and page padding. */
 @utility h-board {
   height: calc(100dvh - 7rem);
