@@ -19,7 +19,7 @@ const PARTS: { key: Part; label: string; fill: string }[] = [
 export function StandCard({ parts, yours, className }: { parts: DashboardGarageParts; yours: Part[]; className?: string }) {
   const fillOf = (part: (typeof PARTS)[number]) => (yours.includes(part.key) ? 'bg-chart-3' : part.fill);
   return (
-    <BoardCard label="Where they stand" className={cn('gap-2 px-4 py-3 md:gap-2 md:px-5', className)}>
+    <BoardCard label="Where they stand" className={cn('gap-2 px-4 py-3 md:px-5', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-body font-semibold text-foreground">Where they stand</h2>
         {yours.length > 0 && (

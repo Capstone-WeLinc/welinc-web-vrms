@@ -28,8 +28,8 @@ function OnNowCard({ truck, loadedAt, onToggleClock }: { truck: DashboardOnNow; 
   const now = useSecondTick(running, loadedAt);
   const due = dueDay(truck.dueAt, loadedAt);
   return (
-    <BoardCard label={running ? 'On now' : 'Next up'} className="shrink-0 flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 md:flex-row md:gap-y-3 md:px-6">
-      <div className="min-w-0">
+    <BoardCard label={running ? 'On now' : 'Next up'} className="shrink-0 flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 md:px-6">
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-72">
         <p className={cn('flex items-center gap-1.5 text-small font-semibold', running ? 'text-success' : 'text-muted-strong')}>
           {running && <Clock aria-hidden="true" className="size-4" />}
           {running ? 'On now' : truck.sentBack ? 'Sent back, start here' : 'Next up'}
@@ -101,7 +101,7 @@ function openNote(truck: DashboardOpenTruck) {
     return (
       <>
         <BadgePill className="shrink-0 bg-error-bg text-error">Sent back</BadgePill>
-        <span className="truncate">{truck.reason}</span>
+        <span className="line-clamp-2">{truck.reason}</span>
       </>
     );
   }
@@ -223,7 +223,7 @@ function GuidesCard({ guides }: { guides: DashboardMyWork['guides'] }) {
 /** AC-23: hidden when the setting is empty. */
 function PhoneAppCard({ url }: { url: string }) {
   return (
-    <BoardCard label="Phone app" className="shrink-0 flex-row items-center gap-3 px-3 py-2.5 md:flex-row md:gap-3">
+    <BoardCard label="Phone app" className="shrink-0 flex-row items-center gap-3 px-3 py-2.5">
       <QRCodeSVG value={url} size={56} aria-hidden="true" className="shrink-0" />
       <p className="text-caption text-muted-foreground">
         Use the phone app on the floor.{' '}

@@ -29,7 +29,7 @@ export function FlowChart({ chart }: { chart: DashboardChart }) {
   const rows = chart.days.map((d, i) => ({ ...d, tick: tick(d.day, i, chart.days.length) }));
   return (
     <>
-      <div aria-hidden="true" className="h-36 min-h-24 flex-1 md:h-auto">
+      <div aria-hidden="true" className="h-36 min-h-24 w-full min-w-0 flex-1 overflow-hidden md:h-auto">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} barGap={2} margin={{ top: 6, right: 0, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--divider)" />
@@ -41,25 +41,28 @@ export function FlowChart({ chart }: { chart: DashboardChart }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>Trucks in and finished by day</caption>
-        <thead>
-          <tr>
-            <th>Day</th>
-            <th>Came in</th>
-            <th>Finished</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chart.days.map((d) => (
-            <tr key={d.day}>
-              <td>{formatShortDate(`${d.day}T12:00:00+08:00`)}</td>
-              <td>{d.cameIn}</td>
-              <td>{d.finished}</td>
+      {/* The wrapper hides it: a table ignores the 1px size and would stretch the page */}
+      <div className="sr-only">
+        <table>
+          <caption>Trucks in and finished by day</caption>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Came in</th>
+              <th>Finished</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {chart.days.map((d) => (
+              <tr key={d.day}>
+                <td>{formatShortDate(`${d.day}T12:00:00+08:00`)}</td>
+                <td>{d.cameIn}</td>
+                <td>{d.finished}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

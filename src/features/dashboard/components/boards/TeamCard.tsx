@@ -28,11 +28,11 @@ export function TeamCard({ team, className }: { team: DashboardTeam; className?:
               <Link to={mechanicPath(person.mechanicId)} className="flex items-center gap-2 rounded-md p-1 hover:bg-accent">
                 <InitialsTile name={person.name} />
                 <span className="min-w-0">
-                  <span className="block truncate text-small font-semibold text-foreground">
+                  <span className="block text-small font-semibold text-foreground">
                     {person.you ? 'You' : person.name}
                     {person.fromGarage && <span className="font-normal text-muted-foreground"> from {person.fromGarage}</span>}
                   </span>
-                  <span className={cn('block truncate text-caption', person.state === 'free' ? 'font-semibold text-success' : 'text-muted-foreground')}>
+                  <span className={cn('block text-caption', person.state === 'free' ? 'font-semibold text-success' : 'text-muted-foreground')}>
                     {stateText(person)}
                   </span>
                 </span>
