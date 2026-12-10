@@ -50,7 +50,7 @@ export function DateOptions({ value, today, onChange }: { value: Dates; today: s
           type="button"
           aria-pressed={value.period === option.value}
           onClick={() => pick(option.value)}
-          className="flex h-9 items-center gap-2 rounded-md px-2 text-left text-body outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:font-semibold"
+          className="flex h-9 max-md:h-11 items-center gap-2 rounded-md px-2 text-left text-body outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:font-semibold"
         >
           <Check aria-hidden="true" className={cn('size-4', value.period !== option.value && 'invisible')} />
           {option.label}

@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Minus } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /** The look of a toolbar button that opens a menu: filled in once its filter is in use. */
@@ -17,6 +18,18 @@ export function FilterButton({ active, className, children, ...props }: Componen
       {children}
       <ChevronDown aria-hidden="true" />
     </button>
+  );
+}
+
+/** Each menu's own state when the filter choices didn't load. */
+export function ChoicesFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2 p-3 text-body">
+      <p className="text-foreground">The choices didn’t load.</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
   );
 }
 

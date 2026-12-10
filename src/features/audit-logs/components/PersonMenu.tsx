@@ -4,7 +4,7 @@ import { roleLabel } from '../../../lib/roles';
 import type { AuditChoices } from '../../../lib/api/auditApi';
 import { toggleValue } from '../lib/auditQuery';
 import { ActorTile } from './ActorTile';
-import { CheckMark, FilterButton } from './MenuParts';
+import { CheckMark, ChoicesFailed, FilterButton } from './MenuParts';
 
 const SOURCES = [
   { id: 'SYSTEM', name: 'System', source: 'SYSTEM' as const },
@@ -26,6 +26,7 @@ export function PersonList({
     return (
       <CommandItem
         key={id}
+        className="max-md:min-h-11"
         value={`${name} ${role ? roleLabel(role) : ''} ${id}`}
         onSelect={() => onChange(toggleValue(picked, id))}
         aria-checked={on}
@@ -49,14 +50,24 @@ export function PersonList({
   );
 }
 
-export function PersonMenu(props: { choices: AuditChoices; picked: string[]; onChange: (next: string[]) => void }) {
+export function PersonMenu({
+  choices,
+  picked,
+  onChange,
+  onRetry,
+}: {
+  choices: AuditChoices | null;
+  picked: string[];
+  onChange: (next: string[]) => void;
+  onRetry: () => void;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <FilterButton active={props.picked.length > 0}>Person</FilterButton>
+        <FilterButton active={picked.length > 0}>Person</FilterButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-88 p-0">
-        <PersonList {...props} />
+        {choices ? <PersonList choices={choices} picked={picked} onChange={onChange} /> : <ChoicesFailed onRetry={onRetry} />}
       </PopoverContent>
     </Popover>
   );

@@ -30,20 +30,20 @@ export function PanelShell({ title, rowKey, headingRef, footer, children, onPrev
         <h2 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-heading text-foreground outline-none">
           {title}
         </h2>
-        <Button variant="ghost" size="icon" aria-label="Previous change" disabled={!onPrevious} onClick={onPrevious}>
+        <Button variant="ghost" size="icon" className="max-md:size-11" aria-label="Previous change" disabled={!onPrevious} onClick={onPrevious}>
           <ChevronUp aria-hidden="true" />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Next change" disabled={!onNext} onClick={onNext}>
+        <Button variant="ghost" size="icon" className="max-md:size-11" aria-label="Next change" disabled={!onNext} onClick={onNext}>
           <ChevronDown aria-hidden="true" />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
+        <Button variant="ghost" size="icon" className="max-md:size-11" aria-label="Close" onClick={onClose}>
           <X aria-hidden="true" />
         </Button>
       </div>
       <div key={rowKey} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {children}
       </div>
-      {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-5 py-3">{footer}</div>}
+      {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-5 py-3 max-md:*:min-h-11">{footer}</div>}
     </>
   );
   if (!covers) {
@@ -57,7 +57,7 @@ export function PanelShell({ title, rowKey, headingRef, footer, children, onPrev
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         showCloseButton={false}
-        className="w-full gap-0 max-md:rounded-none sm:max-w-md"
+        className="w-full gap-0 max-md:rounded-none sm:max-w-none md:max-w-md"
         // The page moves focus to the heading and back to the row
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}

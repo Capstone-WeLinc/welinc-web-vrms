@@ -4,7 +4,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { AuditChoices } from '../../../lib/api/auditApi';
 import { categoryState, toggleCategory, toggleType, toggleValue, WORTH_CHECKING_KEY } from '../lib/auditQuery';
-import { CheckMark, FilterButton } from './MenuParts';
+import { CheckMark, ChoicesFailed, FilterButton } from './MenuParts';
 
 const matches = (text: string, search: string) => text.toLowerCase().includes(search);
 
@@ -36,6 +36,7 @@ export function ChangeList({
         <CommandGroup>
           {showWorth && (
             <CommandItem
+              className="max-md:min-h-11"
               value={WORTH_CHECKING_KEY}
               aria-checked={worthOn}
               onSelect={() => onChange(toggleValue(picked, WORTH_CHECKING_KEY))}
@@ -55,7 +56,7 @@ export function ChangeList({
               <div key={category.category}>
                 <div className="flex items-center gap-1">
                   <CommandItem
-                    className="flex-1"
+                    className="flex-1 max-md:min-h-11"
                     value={category.category}
                     aria-checked={state === 'some' ? 'mixed' : state === 'all'}
                     onSelect={() => onChange(toggleCategory(picked, category))}
@@ -69,7 +70,7 @@ export function ChangeList({
                       aria-expanded={expanded}
                       aria-label={`Show ${category.label} changes`}
                       onClick={() => setOpen(toggleValue(open, category.category))}
-                      className="inline-flex size-8 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-8 max-md:size-11 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {expanded ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
                     </button>
@@ -81,7 +82,7 @@ export function ChangeList({
                     return (
                       <CommandItem
                         key={type.type}
-                        className="pl-9"
+                        className="pl-9 max-md:min-h-11"
                         value={type.type}
                         aria-checked={on}
                         onSelect={() => onChange(toggleType(picked, category, type.type))}
@@ -100,14 +101,24 @@ export function ChangeList({
   );
 }
 
-export function ChangeMenu(props: { choices: AuditChoices; picked: string[]; onChange: (next: string[]) => void }) {
+export function ChangeMenu({
+  choices,
+  picked,
+  onChange,
+  onRetry,
+}: {
+  choices: AuditChoices | null;
+  picked: string[];
+  onChange: (next: string[]) => void;
+  onRetry: () => void;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <FilterButton active={props.picked.length > 0}>Change</FilterButton>
+        <FilterButton active={picked.length > 0}>Change</FilterButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-84 p-0">
-        <ChangeList {...props} />
+        {choices ? <ChangeList choices={choices} picked={picked} onChange={onChange} /> : <ChoicesFailed onRetry={onRetry} />}
       </PopoverContent>
     </Popover>
   );

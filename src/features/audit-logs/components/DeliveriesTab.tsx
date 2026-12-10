@@ -1,5 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { History } from 'lucide-react';
+import { EmptyState } from '../../../components/shared/EmptyState';
+import { ErrorState } from '../../../components/shared/ErrorState';
 import { showToast } from '../../../context/toast';
 import type { DeliveryFilters } from '../../../lib/api/deliveriesApi';
 import type { DeliveriesData } from '../hooks/useFixtureDeliveries';
@@ -12,6 +15,7 @@ import {
   DELIVERY_TARGET_LABEL,
   DELIVERY_TARGETS,
 } from '../lib/deliveries';
+import { TableSkeleton } from './AuditStates';
 import { DeliveriesTable } from './DeliveriesTable';
 import { DeliveryPanel } from './DeliveryPanel';
 import { PanelShell } from './PanelShell';
@@ -35,7 +39,7 @@ function Filter<T extends string>({
 }) {
   return (
     <Select value={value ?? ANY} onValueChange={(next) => onChange(next === ANY ? undefined : (next as T))}>
-      <SelectTrigger aria-label={label} className="w-auto">
+      <SelectTrigger aria-label={label} className="w-auto max-md:h-11">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -60,7 +64,7 @@ export function DeliveryToolbar({ filters, onChange }: { filters: DeliveryFilter
       <Filter label="Message" any="All messages" value={filters.kind} options={DELIVERY_KINDS} names={DELIVERY_KIND_LABEL}
         onChange={(kind) => onChange({ ...filters, kind })} />
       {(filters.status || filters.target || filters.kind) && (
-        <Button variant="link" size="sm" onClick={() => onChange({})}>
+        <Button variant="link" size="sm" className="max-md:h-11" onClick={() => onChange({})}>
           Clear all
         </Button>
       )}
@@ -73,11 +77,12 @@ interface DeliveriesTabProps {
   filters: DeliveryFilters;
   openId: string | null;
   canRespond: boolean;
+  phone: boolean;
   onFilter: (next: DeliveryFilters) => void;
   onOpen: (id: string | null) => void;
 }
 
-export function DeliveriesTab({ data, filters, openId, canRespond, onFilter, onOpen }: DeliveriesTabProps) {
+export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilter, onOpen }: DeliveriesTabProps) {
   const detail = openId ? data.detailOf(openId) : null;
   const index = data.rows.findIndex((row) => row.id === openId);
   const previous = index > 0 ? data.rows[index - 1].id : undefined;
@@ -98,12 +103,34 @@ export function DeliveriesTab({ data, filters, openId, canRespond, onFilter, onO
     showToast('Message dismissed', 'success');
   };
 
+  const filtered = !!(filters.status || filters.target || filters.kind);
+  let body;
+  if (data.status === 'loading') body = <TableSkeleton />;
+  else if (data.status === 'error') {
+    body = <ErrorState kind="page" title="Deliveries didn’t load" message="Check your connection, then try again." onRetry={data.reload} reassure={false} />;
+  } else if (!data.rows.length) {
+    body = (
+      <EmptyState
+        icon={History}
+        title={filtered ? 'No messages match these filters' : 'No messages yet'}
+        description={filtered ? 'Remove a filter to see more.' : undefined}
+      />
+    );
+  } else {
+    body = (
+      <DeliveriesTable rows={data.rows} openId={openId} phone={phone} onOpen={onOpen} onRetry={canRespond ? retry : undefined} />
+    );
+  }
+
   return (
     <>
       <DeliveryToolbar filters={filters} onChange={onFilter} />
       <div className="flex min-h-0 flex-1 gap-3.5">
-        <section aria-label="Messages" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
-          <DeliveriesTable rows={data.rows} openId={openId} onOpen={onOpen} onRetry={canRespond ? retry : undefined} />
+        <section aria-label="Messages" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border bg-card md:overflow-hidden">
+          {body}
+          {data.rows.length >= 100 && (
+            <p className="px-4 py-3 text-center text-small text-muted-foreground">Showing 100 messages. Use the filters to find others.</p>
+          )}
         </section>
         {detail && (
           <DeliveryPanel

@@ -49,7 +49,8 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (value
 
 interface AuditToolbarProps {
   filters: AuditFilterState;
-  choices: AuditChoices;
+  choices: AuditChoices | null;
+  onRetryChoices: () => void;
   today: string;
   count: number | null;
   onChange: (patch: Partial<AuditFilterState>) => void;
@@ -59,14 +60,14 @@ interface AuditToolbarProps {
   onExport?: () => void;
 }
 
-export function AuditToolbar({ filters, choices, today, count, onChange, onSearch, onCopyLink, onExport }: AuditToolbarProps) {
+export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, onExport }: AuditToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox value={filters.q} onSearch={onSearch} />
       <DateMenu value={filters} today={today} onChange={onChange} />
-      <PersonMenu choices={choices} picked={filters.people} onChange={(people) => onChange({ people })} />
-      <ChangeMenu choices={choices} picked={filters.change} onChange={(change) => onChange({ change })} />
-      <MoreFilters choices={choices} filters={filters} onChange={onChange} />
+      <PersonMenu choices={choices} picked={filters.people} onChange={(people) => onChange({ people })} onRetry={onRetryChoices} />
+      <ChangeMenu choices={choices} picked={filters.change} onChange={(change) => onChange({ change })} onRetry={onRetryChoices} />
+      <MoreFilters choices={choices} filters={filters} onChange={onChange} onRetry={onRetryChoices} />
       <span className="flex-1" />
       {count !== null && (
         <span role="status" className="text-body whitespace-nowrap text-muted-foreground tabular-nums">
@@ -92,7 +93,7 @@ export function FilterChips({
   onChange,
 }: {
   filters: AuditFilterState;
-  choices: AuditChoices;
+  choices: AuditChoices | null;
   onChange: (next: AuditFilterState) => void;
 }) {
   const chips = filterChips(filters, choices, roleLabel);
@@ -100,21 +101,21 @@ export function FilterChips({
   return (
     <ul className="flex items-center gap-2 overflow-x-auto" aria-label="Filters in use">
       {chips.map((chip) => (
-        <li key={chip.key} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-info-bg pr-1 pl-2.5 text-small">
+        <li key={chip.key} className="flex h-8 max-md:h-11 shrink-0 items-center gap-1.5 rounded-lg bg-info-bg pr-1 pl-2.5 text-small">
           <span className="text-muted-foreground">{chip.label}</span>
           <span className="max-w-80 truncate font-medium text-foreground">{chip.value}</span>
           <button
             type="button"
             aria-label={`Remove ${chip.label} filter`}
             onClick={() => onChange(removeChip(filters, chip.key))}
-            className="inline-flex size-6 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-6 max-md:size-11 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X aria-hidden="true" className="size-3.5" />
           </button>
         </li>
       ))}
       <li className="shrink-0">
-        <Button variant="link" size="sm" onClick={() => onChange(DEFAULT_FILTERS)}>
+        <Button variant="link" size="sm" className="max-md:h-11" onClick={() => onChange(DEFAULT_FILTERS)}>
           Clear all
         </Button>
       </li>

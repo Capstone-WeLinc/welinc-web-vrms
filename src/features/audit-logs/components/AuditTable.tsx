@@ -14,6 +14,8 @@ interface AuditTableProps {
   panelOpen: boolean;
   /** One garage is in play, so rows name the model, not the garage (AC-2). */
   singleGarage: boolean;
+  /** Phones show each row as two lines. */
+  phone: boolean;
   onOpen: (id: string) => void;
   /** What sits under the last row. */
   end: ReactNode;
@@ -24,11 +26,11 @@ function columns(panelOpen: boolean, singleGarage: boolean) {
   return singleGarage ? 'audit-cols-one' : 'audit-cols';
 }
 
-export function AuditTable({ rows, today, openId, panelOpen, singleGarage, onOpen, end }: AuditTableProps) {
+export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone, onOpen, end }: AuditTableProps) {
   const grid = cn('grid items-center gap-3.5 px-4.5', columns(panelOpen, singleGarage));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {rows.length > 0 && (
+      {rows.length > 0 && !phone && (
         <div aria-hidden="true" className={cn(grid, 'h-10 shrink-0 border-b bg-muted text-small font-medium text-muted-strong')}>
           <span>Time</span>
           <span>Person</span>
@@ -37,7 +39,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, onOpe
           {!panelOpen && <span>Reason</span>}
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 md:overflow-y-auto">
         {rows.map((row, index) => {
           const day = manilaDay(row.at);
           const heading = index === 0 || manilaDay(rows[index - 1].at) !== day ? dayHeading(day, today) : null;
@@ -49,6 +51,26 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, onOpe
                   {heading}
                 </h2>
               )}
+              {phone ? (
+                <button
+                  type="button"
+                  data-row={row.id}
+                  aria-current={row.id === openId ? 'true' : undefined}
+                  onClick={() => onOpen(row.id)}
+                  className="flex min-h-18 w-full flex-col justify-center gap-1 border-b px-4 py-2.5 text-left text-small outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-info-bg"
+                >
+                  <span className="flex w-full items-start gap-2.5">
+                    <span className="min-w-0 flex-1">
+                      <SummaryText summary={row.summary} className="max-w-full flex-wrap" />
+                    </span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">{manilaTime(row.at)}</span>
+                  </span>
+                  <span className="flex max-w-full items-baseline gap-2 text-muted-foreground">
+                    {row.truck && <PlateText plate={row.truck.plate} />}
+                    <span className="truncate">{row.actor.name}</span>
+                  </span>
+                </button>
+              ) : (
               <button
                 type="button"
                 data-row={row.id}
@@ -82,6 +104,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, onOpe
                   <span className="truncate text-muted-foreground" title={row.note ?? undefined}>{row.note}</span>
                 )}
               </button>
+              )}
             </Fragment>
           );
         })}

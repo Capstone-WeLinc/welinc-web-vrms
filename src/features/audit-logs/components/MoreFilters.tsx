@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { roleLabel } from '../../../lib/roles';
 import type { AuditChoices } from '../../../lib/api/auditApi';
 import { moreCount, type AuditFilterState } from '../lib/auditQuery';
-import { FilterButton } from './MenuParts';
+import { ChoicesFailed, FilterButton } from './MenuParts';
 
 const ANY = 'any';
 
@@ -93,21 +93,27 @@ export function MoreFields({
   );
 }
 
-export function MoreFilters(props: {
-  choices: AuditChoices;
+export function MoreFilters({
+  choices,
+  filters,
+  onChange,
+  onRetry,
+}: {
+  choices: AuditChoices | null;
   filters: AuditFilterState;
   onChange: (patch: Partial<AuditFilterState>) => void;
+  onRetry: () => void;
 }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <FilterButton active={moreCount(props.filters) > 0}>
+        <FilterButton active={moreCount(filters) > 0}>
           <SlidersHorizontal aria-hidden="true" />
           More filters
         </FilterButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="grid w-120 grid-cols-2 gap-3">
-        <MoreFields {...props} />
+        {choices ? <MoreFields choices={choices} filters={filters} onChange={onChange} /> : <ChoicesFailed onRetry={onRetry} />}
       </PopoverContent>
     </Popover>
   );

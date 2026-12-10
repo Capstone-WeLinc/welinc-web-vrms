@@ -2,11 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 import { showToast } from '../../../context/toast';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { useGaragePickStore } from '../../garages/garagePickerStore';
 import { useGaragePicker } from '../../garages/useGaragePicker';
+import { AuditFilterSheet } from '../components/AuditFilterSheet';
 import { AuditPanel, type ShowOnly } from '../components/AuditPanel';
+import { AuditEmpty, TableSkeleton } from '../components/AuditStates';
 import { AuditTable } from '../components/AuditTable';
 import { DeliveriesTab } from '../components/DeliveriesTab';
 import { PanelShell } from '../components/PanelShell';
@@ -38,14 +42,18 @@ export function AuditLogsPage() {
   const garageName = picker.garageId ? picker.label : undefined;
   const canExport = useCan('reports.export');
   const canRespond = useCan('integration.respond');
+  const phone = useIsMobile();
+  // A row opened on a phone pushes one history entry, marked so Back and Close both undo it
+  const { state: historyState } = useLocation();
+  const pushed = !!(historyState as { auditRow?: boolean } | null)?.auditRow;
   const [today] = useState(() => manilaDay(new Date()));
   const audit = useFixtureAudit(filters, today, garageName);
   const deliveries = useFixtureDeliveries(address.delivery, today, garageName);
 
   const update = useCallback(
     (patch: Partial<AuditAddress>) =>
-      setSearchParams((current) => toParams({ ...parseAddress(current), ...patch }), { replace: true }),
-    [setSearchParams],
+      setSearchParams((current) => toParams({ ...parseAddress(current), ...patch }), { replace: true, state: historyState }),
+    [setSearchParams, historyState],
   );
   const setFilters = (patch: Partial<AuditFilterState>) => update({ filters: { ...filters, ...patch } });
   const setSearchText = useCallback(
@@ -55,9 +63,9 @@ export function AuditLogsPage() {
           const now = parseAddress(current);
           return toParams({ ...now, filters: { ...now.filters, q } });
         },
-        { replace: true },
+        { replace: true, state: historyState },
       ),
-    [setSearchParams],
+    [setSearchParams, historyState],
   );
 
   // AC-11: an old garageId link is handed to the picker, then leaves the address
@@ -84,7 +92,15 @@ export function AuditLogsPage() {
   const openId = address.view === 'timeline' ? address.row : null;
   const detail = openId ? audit.detailOf(openId) : null;
   const index = audit.rows.findIndex((row) => row.id === openId);
-  const openRow = useCallback((row: string | null) => update({ row }), [update]);
+  const openRow = useCallback(
+    (row: string | null) => {
+      if (phone && row && !address.row) {
+        setSearchParams((current) => toParams({ ...parseAddress(current), row }), { state: { auditRow: true } });
+      } else if (!row && pushed) navigate(-1);
+      else update({ row });
+    },
+    [phone, address.row, pushed, setSearchParams, navigate, update],
+  );
   const close = useCallback(() => openRow(null), [openRow]);
   const previousId = index > 0 ? audit.rows[index - 1].id : null;
   const nextId = index >= 0 ? audit.rows[index + 1]?.id : undefined;
@@ -114,16 +130,25 @@ export function AuditLogsPage() {
         : what === 'truck'
           ? { vehicleId: detail.truck?.id ?? '' }
           : { change: [detail.type] };
-    update({ filters: { ...DEFAULT_FILTERS, ...dates, ...only } });
+    // On a phone the panel covers the list, so it closes to show the result
+    update({ filters: { ...DEFAULT_FILTERS, ...dates, ...only }, ...(phone && { row: null }) });
   };
 
   const end = (
     <div className="flex flex-col items-center gap-1 px-4 py-5 text-center text-small text-muted-foreground">
+      {audit.olderFailed && (
+        <p role="alert">
+          Older changes didn’t load.{' '}
+          <Button variant="link" className="h-auto p-0 max-md:min-h-11" onClick={audit.retry}>
+            Try again
+          </Button>
+        </p>
+      )}
       {picker.single && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
       {isRecentPeriod(filters.period) ? (
         <p>
           Older changes:{' '}
-          <Button variant="link" className="h-auto p-0" onClick={() => setFilters({ period: '30d', from: '', to: '' })}>
+          <Button variant="link" className="h-auto p-0 max-md:min-h-11" onClick={() => setFilters({ period: '30d', from: '', to: '' })}>
             show the last 30 days
           </Button>
         </p>
@@ -133,6 +158,44 @@ export function AuditLogsPage() {
     </div>
   );
 
+  const count = audit.status === 'ready' ? audit.rows.length : null;
+  let table;
+  if (audit.status === 'loading') table = <TableSkeleton />;
+  else if (audit.status === 'error') {
+    table = (
+      <ErrorState
+        kind="page"
+        title="The audit log didn’t load"
+        message="Your filters are kept. Check your connection, then try again."
+        onRetry={audit.retry}
+        reassure={false}
+      />
+    );
+  } else if (!audit.rows.length) {
+    table = (
+      <AuditEmpty
+        recent={isRecentPeriod(filters.period)}
+        garageName={garageName}
+        onSearch30Days={() => setFilters({ period: '30d', from: '', to: '' })}
+        onClearAll={() => update({ filters: DEFAULT_FILTERS })}
+        onShowAllGarages={picker.mode === 'menu' ? () => setGarage(null) : undefined}
+      />
+    );
+  } else {
+    table = (
+      <AuditTable
+        rows={audit.rows}
+        today={today}
+        openId={openId}
+        panelOpen={!!openId}
+        singleGarage={picker.single}
+        phone={phone}
+        onOpen={openRow}
+        end={end}
+      />
+    );
+  }
+
   return (
     <Tabs
       value={address.view}
@@ -141,7 +204,7 @@ export function AuditLogsPage() {
     >
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b">
         <h1 className="pb-2 text-title text-foreground">Audit log</h1>
-        <TabsList>
+        <TabsList className="max-md:h-11!">
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="deliveries">
             Deliveries
@@ -155,28 +218,33 @@ export function AuditLogsPage() {
         </TabsList>
       </div>
       <TabsContent value="timeline" className="flex min-h-0 flex-col gap-2.5">
-        <AuditToolbar
-          filters={filters}
-          choices={audit.choices}
-          today={today}
-          count={audit.rows.length}
-          onChange={setFilters}
-          onSearch={setSearchText}
-          onCopyLink={copyLink}
-          onExport={canExport ? () => showToast('Audit log exported', 'success') : undefined}
-        />
+        {phone ? (
+          <AuditFilterSheet
+            filters={filters}
+            choices={audit.choices}
+            today={today}
+            count={count}
+            onChange={setFilters}
+            onSearch={setSearchText}
+            onRetryChoices={audit.retry}
+          />
+        ) : (
+          <AuditToolbar
+            filters={filters}
+            choices={audit.choices}
+            onRetryChoices={audit.retry}
+            today={today}
+            count={count}
+            onChange={setFilters}
+            onSearch={setSearchText}
+            onCopyLink={copyLink}
+            onExport={canExport ? () => showToast('Audit log exported', 'success') : undefined}
+          />
+        )}
         <FilterChips filters={filters} choices={audit.choices} onChange={(next) => update({ filters: next })} />
         <div className="flex min-h-0 flex-1 gap-3.5">
-          <section aria-label="Changes" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
-            <AuditTable
-              rows={audit.rows}
-              today={today}
-              openId={openId}
-              panelOpen={!!openId}
-              singleGarage={picker.single}
-              onOpen={openRow}
-              end={end}
-            />
+          <section aria-label="Changes" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border bg-card md:overflow-hidden">
+            {table}
           </section>
           {detail && (
             <AuditPanel detail={detail} headingRef={headingRef} onOpenNearby={openNearby} onShowOnly={showOnly} {...nav} />
@@ -194,6 +262,7 @@ export function AuditLogsPage() {
           filters={address.delivery}
           openId={address.view === 'deliveries' ? address.row : null}
           canRespond={canRespond}
+          phone={phone}
           onFilter={(delivery) => update({ delivery })}
           onOpen={openRow}
         />
