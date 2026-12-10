@@ -107,6 +107,11 @@
 
 }
 
+/* The audit log's tables give up columns' width below 1400px (spec 0045) */
+@theme {
+  --breakpoint-wide: 87.5rem;
+}
+
 @theme inline {
   /* Tailwind's default palette is off: only tokens exist as color utilities. Keep this first. */
   --color-*: initial;
@@ -1265,4 +1270,26 @@
 /* A page that fits one screen: the viewport less the 64px top bar and the page's 24px padding. */
 @utility h-below-topbar {
   height: calc(100dvh - --spacing(28));
+}
+
+/* Spec 0045: the audit log's table columns. Time, Person, What changed, Truck, Reason. */
+@utility audit-cols {
+  grid-template-columns: 40px 160px minmax(0, 1.25fr) 156px minmax(0, 0.75fr);
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+  }
+}
+/* One garage picked: the narrow Truck column holds the plate alone */
+@utility audit-cols-one {
+  grid-template-columns: 40px 160px minmax(0, 1.1fr) 76px minmax(0, 1fr);
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+  }
+}
+/* Panel open: Reason hides */
+@utility audit-cols-open {
+  grid-template-columns: 40px 120px minmax(0, 1fr) 72px;
+  @media (width >= 87.5rem) {
+    grid-template-columns: 44px 164px minmax(0, 1fr) 76px;
+  }
 }
