@@ -1,18 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ListError } from '@/components/shared/ListError';
 import { PlateText } from '@/components/shared/PlateText';
 import { ResponsiveDialog } from '@/components/shared/ResponsiveDialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/context/toast';
 import { useGaragePicker } from '@/features/garages/useGaragePicker';
 import { useAuthStore } from '@/store/authStore';
-import { useModuleOn } from '@/lib/permissions/usePermissions';
+import { useCan, useModuleOn, usePermissions } from '@/lib/permissions/usePermissions';
 import { cn } from '@/lib/utils';
+import { rootCausesFor } from '@/lib/repairOptions';
 import type { AccountType, PriorityLevel } from '@/types';
-import { referralLabel } from '@/lib/api/referralsApi';
-import { formatClockTime, formatHours, formatIsoDate, formatNearDateTime } from '@/lib/utils/format';
+import { getNewTicketOptions, getNewTicketTrucks } from '@/lib/api/newTicketApi';
+import { referralLabel, type ReferralDetail } from '@/lib/api/referralsApi';
+import { createRepair } from '@/lib/api/repairApi';
+import { getGarages, type GarageOption } from '@/lib/api/vrmsConfigApi';
+import { useLoad } from '../../knowledge-base/hooks/useLoad';
+import { RegisterRequests } from '../components/register/RegisterRequests';
+import { allowedFormGarages } from '../lib/formGarages';
+import { useReferral } from '../hooks/useReferral';
+import { toCreateProblem, type CreateProblem } from './createErrors';
+import { formatClockTime, formatHours, formatNearDateTime } from '@/lib/utils/format';
 import { computeDueAt } from '../lib/computeDueAt';
 import { findingDescription, referralBlocker } from '../lib/referralPrefill';
 import { MAX_ISSUES } from '../lib/repairFormSchema';
@@ -23,7 +34,6 @@ import {
   saveNewTicketDraft,
   type StoredNewTicketDraft,
 } from './draftStore';
-import { buildNewTicketFixtures, rootCauseForGuide } from './fixtures';
 import {
   PRIORITY_LABELS,
   PRIORITY_ORDER,
@@ -50,7 +60,7 @@ import { useNewTicketData } from './useNewTicketData';
 import type {
   CommonIssueItem,
   GuideMatchItem,
-  NewTicketCreatePayload,
+  NewTicketOptions,
   NewTicketFormState,
   NewTicketIssueDraft,
   NewTicketStep,
@@ -68,16 +78,27 @@ interface InitialBootstrap {
   referralId: string | null;
 }
 
+export interface NewTicketBase {
+  options: NewTicketOptions;
+  trucks: NewTicketTruck[];
+  /** The garages this person may open a ticket in. */
+  garages: GarageOption[];
+  referral: ReferralDetail | null;
+}
+
+/** The cause already picked, if the new system offers it too. */
+function keptRootCause(cause: string | undefined, categoryName: string) {
+  return cause && rootCausesFor(categoryName).includes(cause) ? cause : '';
+}
+
 function resolveInitialState(
-  now: Date,
+  base: NewTicketBase,
   topBarGarageId: string | undefined,
   topBarGarageLabel: string,
   topBarMode: 'none' | 'single' | 'menu',
   truckParam: string | null,
-  referralParam: string | null,
 ): InitialBootstrap {
-  const bundle = buildNewTicketFixtures(now);
-  const defaultGarageId = topBarGarageDefault(bundle.garages, {
+  const defaultGarageId = topBarGarageDefault(base.garages, {
     mode: topBarMode,
     garageId: topBarGarageId,
     label: topBarGarageLabel,
@@ -93,11 +114,10 @@ function resolveInitialState(
   };
 
   // AC-5: ?referral=<id> prefills truck, garage, odometer and findings, starts on step 2 (driver optional).
-  if (referralParam) {
-    const ref = bundle.referrals[referralParam];
-    if (ref) {
+  const ref = base.referral;
+  if (ref) {
       const refTruck =
-        bundle.trucks.find((t) => t.id === ref.vehicle.id || t.plateNumber === ref.vehicle.plateNumber) ?? null;
+        base.trucks.find((t) => t.id === ref.vehicle.id || t.plateNumber === ref.vehicle.plateNumber) ?? null;
       const inRepair = Boolean(refTruck?.openTicket || ref.vehicle.openTicket);
       const blocker = referralBlocker(ref);
       // Already answered, or the truck is gone: start a plain ticket and say why
@@ -127,26 +147,20 @@ function resolveInitialState(
           : null,
         referralId: ref.id,
       };
-    }
   }
 
   // AC-5: ?truck=<vehicleId> prefills the truck, its home garage and last driver, starts on step 2.
   if (truckParam) {
-    const matched = bundle.trucks.find(
+    const matched = base.trucks.find(
       (t) => t.id === truckParam || t.plateNumber.toLowerCase() === truckParam.toLowerCase(),
     );
     if (matched) {
-      const summary = bundle.summariesByVehicleId[matched.id];
       const inRepair = Boolean(matched.openTicket);
       return {
         step: inRepair ? 1 : 2,
         values: {
           ...createInitialFormState(matched.homeGarage?.id ?? defaultGarageId),
           vehicleId: matched.id,
-          // Spec 0029 AC-31: an empty reading starts at VMMS's
-          odometerReading: !inRepair && summary?.vmmsOdometer ? String(summary.vmmsOdometer) : '',
-          driverId: summary?.lastDriver?.id ?? '',
-          driverLabel: summary?.lastDriver?.name ?? '',
         },
         seen: { 1: true, 2: !inRepair, 3: false },
         openedFromTruckPlate: matched.plateNumber,
@@ -160,21 +174,78 @@ function resolveInitialState(
   return blank;
 }
 
-interface CreatedReceipt {
-  repairNumber: string;
-  plate: string;
-  model: string;
-  garageName: string;
-  dueLabel: string;
-  mechanicNames: string[];
-  billingLabel: string;
-  payload: NewTicketCreatePayload;
+function PageSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-title text-foreground">New ticket</h1>
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-96 w-full" />
+      <span className="sr-only">Loading the form</span>
+    </div>
+  );
 }
 
+const fetchOptions = () => getNewTicketOptions();
+const fetchTrucks = () => getNewTicketTrucks();
+const fetchGarages = () => getGarages();
+
+/** Spec 0048: the form opens once its options, trucks and garages (and any referral) are in. */
 export function NewTicketPage() {
+  const [searchParams] = useSearchParams();
+  const referralId = searchParams.get('referral');
+  const options = useLoad('options', fetchOptions, 'The form didn’t load.');
+  const trucks = useLoad('trucks', fetchTrucks, 'The trucks didn’t load.');
+  const garages = useLoad('garages', fetchGarages, 'The garages didn’t load.');
+  const referral = useReferral(referralId);
+  const { garages: myGarages } = usePermissions();
+  const seesAll = useCan('ticket.view_all');
+  const allowed = useMemo(() => allowedFormGarages(garages.data, myGarages, seesAll), [garages.data, myGarages, seesAll]);
+
+  const failed = [options, trucks, garages].find((read) => read.state === 'error' && !read.data);
+  if (failed || referral.state === 'error') {
+    return (
+      <div className="flex flex-col gap-3">
+        <h1 className="text-title text-foreground">New ticket</h1>
+        <ListError
+          message={failed?.errorMessage ?? (referral.state === 'error' ? referral.message : 'The form didn’t load.')}
+          onRetry={() => {
+            if (failed) failed.retry();
+            if (referral.state === 'error') referral.retry();
+          }}
+        />
+        <Link to="/repairs" className="text-small text-primary hover:underline">
+          Back to Repair tickets
+        </Link>
+      </div>
+    );
+  }
+  if (!options.data || !trucks.data || !allowed || referral.state === 'loading') return <PageSkeleton />;
+
+  return (
+    <NewTicketForm
+      base={{
+        options: options.data,
+        trucks: trucks.data,
+        garages: allowed,
+        referral: referral.state === 'ready' ? referral.referral : null,
+      }}
+      onReloadOptions={options.refresh}
+      onReloadTrucks={trucks.refresh}
+    />
+  );
+}
+
+interface NewTicketFormProps {
+  base: NewTicketBase;
+  onReloadOptions: () => Promise<unknown>;
+  onReloadTrucks: () => Promise<unknown>;
+}
+
+export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTicketFormProps) {
   const [searchParams] = useSearchParams();
   const truckParam = searchParams.get('truck');
   const referralParam = searchParams.get('referral');
+  const navigate = useNavigate();
 
   const { showToast } = useToast();
   const user = useAuthStore((s) => s.user);
@@ -183,7 +254,7 @@ export function NewTicketPage() {
   const reporter = user?.name?.trim() || user?.email || 'Garage Admin';
 
   const knowledgeOn = useModuleOn('knowledge');
-  // Fixtures and the "reported at" line stay at the opening time; due dates follow the clock
+  // The "reported at" line stays at the opening time; due dates follow the clock
   const [openedAt] = useState(() => new Date());
   const [now, setNow] = useState(openedAt);
   useEffect(() => {
@@ -192,14 +263,7 @@ export function NewTicketPage() {
   }, []);
   const initial = useMemo(
     () =>
-      resolveInitialState(
-        openedAt,
-        garagePicker.garageId,
-        garagePicker.label,
-        garagePicker.mode,
-        truckParam,
-        referralParam,
-      ),
+      resolveInitialState(base, garagePicker.garageId, garagePicker.label, garagePicker.mode, truckParam),
     // Initialized once on mount for the opened route params
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -213,17 +277,24 @@ export function NewTicketPage() {
   const [driverQuery, setDriverQuery] = useState('');
   const [truckSearch, setTruckSearch] = useState('');
   const [jumpConfirmed, setJumpConfirmed] = useState(false);
+  const [serverProblem, setServerProblem] = useState<CreateProblem | null>(null);
   /** True once the user changes something; only then is the draft written. */
   const [isDirty, setIsDirty] = useState(false);
   const editValues = useCallback((update: (prev: NewTicketFormState) => NewTicketFormState) => {
     setIsDirty(true);
+    setServerProblem(null);
     setValues(update);
   }, []);
   const [needBanner, setNeedBanner] = useState<string | null>(null);
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
   const [droppedMechanicNote, setDroppedMechanicNote] = useState<string | null>(null);
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
-  const [receipt, setReceipt] = useState<CreatedReceipt | null>(null);
+  /** The server's words when it asked for the confirmation, else null. */
+  const [jumpMessage, setJumpMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  /** Set once the ticket exists, so no draft is written on the way out. */
+  const [created, setCreated] = useState(false);
+  const savingRef = useRef(false);
 
   // AC-18: check for an existing browser draft for this user (<= 7 days old).
   const [pendingDraft, setPendingDraft] = useState<StoredNewTicketDraft | null>(() => {
@@ -251,53 +322,59 @@ export function NewTicketPage() {
   const safeIssueIndex = Math.min(openIssueIndex, Math.max(0, values.issues.length - 1));
   const currentOpenIssue = values.issues[safeIssueIndex];
 
+  const truckGarages = useMemo(
+    () => new Map(base.trucks.flatMap((t) => (t.homeGarage ? [[t.id, t.homeGarage.id] as const] : []))),
+    [base.trucks],
+  );
+  // Trips only for the garages of the rows on screen, and only those this person may read
+  const tripGarageIds = useMemo(() => {
+    const readable = new Set(base.garages.map((g) => g.id));
+    const shown = visibleTrucks(base.trucks, truckSearch, values.garageId).ordered;
+    return [...new Set(shown.map((t) => t.homeGarage?.id ?? ''))].filter((id) => readable.has(id)).sort();
+  }, [base.garages, base.trucks, truckSearch, values.garageId]);
+
+  const highlightedOrPicked = useMemo(
+    () =>
+      resolveHighlight(
+        visibleTrucks(base.trucks, truckSearch, values.garageId).ordered,
+        highlightedVehicleId,
+        values.vehicleId,
+        truckSearch,
+      ),
+    [base.trucks, highlightedVehicleId, truckSearch, values.garageId, values.vehicleId],
+  );
+  const shownTruckId = highlightedOrPicked;
+
   const data = useNewTicketData({
-    now: openedAt,
     garageId: values.garageId,
-    previewVehicleId: highlightedVehicleId ?? (values.vehicleId || null),
+    previewVehicleId: shownTruckId,
     selectedVehicleId: values.vehicleId || null,
     categoryIds: activeCategoryIds,
+    openIssueId: currentOpenIssue?.id ?? '',
     openIssueQuery: currentOpenIssue?.description ?? '',
     openIssueCategoryId: currentOpenIssue?.categoryId ?? '',
     driverQuery,
-    referralId: initial.referralId,
+    canAssign: base.options.canAssign,
+    tripGarageIds,
+    truckGarages,
   });
 
   if (seenTopBarKey !== topBarKey) {
     setSeenTopBarKey(topBarKey);
     if (!garageTouched && !values.vehicleId) {
-      const garageId = topBarGarageDefault(data.garages, garagePicker);
+      const garageId = topBarGarageDefault(base.garages, garagePicker);
       setValues((prev) => ({ ...prev, garageId }));
       setHighlightedVehicleId(null);
     }
   }
 
-  const shownTruckId = useMemo(
-    () =>
-      resolveHighlight(
-        visibleTrucks(data.trucks, truckSearch, values.garageId).ordered,
-        highlightedVehicleId,
-        values.vehicleId,
-        truckSearch,
-      ),
-    [data.trucks, highlightedVehicleId, truckSearch, values.garageId, values.vehicleId],
-  );
-
-  const effectivePreviewId = shownTruckId;
-  const effectivePreviewSummary = useMemo(() => {
-    if (!effectivePreviewId) return null;
-    if (data.previewSummary?.id === effectivePreviewId) return data.previewSummary;
-    const bundle = buildNewTicketFixtures(openedAt);
-    return bundle.summariesByVehicleId[effectivePreviewId] ?? null;
-  }, [data.previewSummary, effectivePreviewId, openedAt]);
-
   const selectedTruck = useMemo(
-    () => data.trucks.find((t) => t.id === values.vehicleId) ?? null,
-    [data.trucks, values.vehicleId],
+    () => base.trucks.find((t) => t.id === values.vehicleId) ?? null,
+    [base.trucks, values.vehicleId],
   );
   const selectedGarage = useMemo(
-    () => data.garages.find((g) => g.id === values.garageId) ?? null,
-    [data.garages, values.garageId],
+    () => base.garages.find((g) => g.id === values.garageId) ?? null,
+    [base.garages, values.garageId],
   );
 
   const categoriesById = useMemo(
@@ -312,8 +389,8 @@ export function NewTicketPage() {
     [categoriesById, entriesById, values.issues],
   );
   const workHours = useMemo(
-    () => totalWorkHours(values.issues, entriesById, categoriesById, data.options.maxIssueHours, knowledgeOn),
-    [categoriesById, data.options.maxIssueHours, entriesById, knowledgeOn, values.issues],
+    () => totalWorkHours(values.issues, entriesById, categoriesById, base.options.maxIssueHours, knowledgeOn),
+    [categoriesById, base.options.maxIssueHours, entriesById, knowledgeOn, values.issues],
   );
 
   const priorityDues = useMemo<Record<PriorityLevel, Date>>(() => {
@@ -323,8 +400,8 @@ export function NewTicketPage() {
         priority: level,
         issues: dueInputs,
         settings: {
-          priorityHours: data.options.priorityHours,
-          maxIssueHours: data.options.maxIssueHours,
+          priorityHours: base.options.priorityHours,
+          maxIssueHours: base.options.maxIssueHours,
           knowledgeEnabled: knowledgeOn,
         },
         now,
@@ -332,10 +409,10 @@ export function NewTicketPage() {
       map[level] = new Date(res.dueAt);
     }
     return map;
-  }, [data.options.maxIssueHours, data.options.priorityHours, dueInputs, knowledgeOn, now]);
+  }, [base.options.maxIssueHours, base.options.priorityHours, dueInputs, knowledgeOn, now]);
 
   // Null while a custom date is half typed: the priority's date must not pose as it
-  const isCustomActive = values.dueMode === 'custom' && data.options.canSetDueDate;
+  const isCustomActive = values.dueMode === 'custom' && base.options.canSetDueDate;
   const activeDueAt = isCustomActive
     ? customDueToDate(values.customDay, values.customTime)
     : priorityDues[values.priority];
@@ -356,9 +433,9 @@ export function NewTicketPage() {
         { mechanicIds: values.mechanicIds, mechanicsTouched: values.mechanicsTouched },
         rankedAssignees,
         comebackIds,
-        data.options.canAssign,
+        base.options.canAssign,
       ),
-    [comebackIds, data.options.canAssign, rankedAssignees, values.mechanicIds, values.mechanicsTouched],
+    [comebackIds, base.options.canAssign, rankedAssignees, values.mechanicIds, values.mechanicsTouched],
   );
 
   const effectiveValues = useMemo<NewTicketFormState>(
@@ -366,23 +443,39 @@ export function NewTicketPage() {
     [effectiveMechanicIds, values],
   );
 
-  const driverOptional = Boolean(initial.referralId && data.referral);
+  const driverOptional = Boolean(initial.referralId);
+
+  // Spec 0016, AC-12 and spec 0029, AC-31: once per picked truck, an empty reading starts at VMMS's
+  // and an empty driver at whoever drove it last (never on a referral).
+  const [filledFor, setFilledFor] = useState<string | null>(null);
+  const summary = data.selectedSummary;
+  if (summary && summary.id === values.vehicleId && filledFor !== summary.id) {
+    setFilledFor(summary.id);
+    setValues((prev) => {
+      const driver = !driverOptional && !prev.addingDriver && !prev.driverId ? summary.lastDriver : null;
+      return {
+        ...prev,
+        odometerReading: prev.odometerReading || (summary.vmmsOdometer ? String(summary.vmmsOdometer) : ''),
+        ...(driver ? { driverId: driver.id, driverLabel: driver.name } : {}),
+      };
+    });
+  }
 
   const validateAt = useCallback(
     (at: Date) =>
       validateNewTicket(effectiveValues, {
         truck: selectedTruck,
         summary: data.selectedSummary,
-        options: data.options,
+        options: base.options,
         now: at,
         driverOptional,
       }),
-    [data.options, data.selectedSummary, driverOptional, effectiveValues, selectedTruck],
+    [base.options, data.selectedSummary, driverOptional, effectiveValues, selectedTruck],
   );
   const validation = useMemo(() => validateAt(now), [now, validateAt]);
 
   // AC-15: a tick on someone no longer listed (garage changed, draft restored) goes, with a note
-  if (data.options.canAssign && values.mechanicsTouched && !receipt) {
+  if (data.assigneesReady && values.mechanicsTouched && !created) {
     const listed = new Set(data.assignees.map((m) => m.id));
     const gone = values.mechanicIds.filter((id) => !listed.has(id));
     if (gone.length > 0) {
@@ -399,10 +492,10 @@ export function NewTicketPage() {
   // AC-18: the draft is written only after the user changes something, so opening a truck's or a
   // referral's link never overwrites a saved one.
   useEffect(() => {
-    if (!user?.id || receipt || pendingDraft || !isDirty) return;
+    if (!user?.id || created || pendingDraft || !isDirty) return;
     if (hasDraftContent(effectiveValues)) saveNewTicketDraft(userId, step, effectiveValues, Date.now());
     else clearNewTicketDraft(userId);
-  }, [effectiveValues, isDirty, pendingDraft, receipt, step, user?.id, userId]);
+  }, [created, effectiveValues, isDirty, pendingDraft, step, user?.id, userId]);
 
   const goToStep = useCallback((next: NewTicketStep) => {
     setStep(next);
@@ -425,8 +518,6 @@ export function NewTicketPage() {
       setNeedBanner(null);
       setRestoreNote(null);
       setHighlightedVehicleId(truck.id);
-      const bundle = buildNewTicketFixtures(openedAt);
-      const summary = bundle.summariesByVehicleId[truck.id];
       editValues((prev) => {
         const isSameTruck = prev.vehicleId === truck.id;
         return {
@@ -435,22 +526,14 @@ export function NewTicketPage() {
           vehicleId: truck.id,
           odometerReading: isSameTruck ? prev.odometerReading : '',
           addingDriver: isSameTruck ? prev.addingDriver : false,
-          driverId: isSameTruck
-            ? prev.driverId
-            : driverOptional
-              ? ''
-              : (summary?.lastDriver?.id ?? ''),
-          driverLabel: isSameTruck
-            ? prev.driverLabel
-            : driverOptional
-              ? ''
-              : (summary?.lastDriver?.name ?? ''),
+          driverId: isSameTruck ? prev.driverId : '',
+          driverLabel: isSameTruck ? prev.driverLabel : '',
           newDriverName: isSameTruck ? prev.newDriverName : '',
           newDriverLicense: isSameTruck ? prev.newDriverLicense : '',
         };
       });
     },
-    [driverOptional, editValues, openedAt],
+    [editValues],
   );
 
   const handleSearchChange = useCallback((search: string) => {
@@ -492,10 +575,11 @@ export function NewTicketPage() {
       handleUpdateIssue(index, {
         knowledgeEntryId: guide.id,
         categoryId: guide.categoryId,
-        rootCause: guide.rootCause,
+        // A guide carries no cause: the picked one stays only if the guide's system has it
+        rootCause: keptRootCause(values.issues[index]?.rootCause, guide.categoryName),
       });
     },
-    [handleUpdateIssue],
+    [handleUpdateIssue, values.issues],
   );
 
   const handleUnlinkGuide = useCallback(
@@ -506,12 +590,11 @@ export function NewTicketPage() {
   const handlePickCommonChip = useCallback(
     (chip: CommonIssueItem) => {
       const entry = entriesById.get(chip.knowledgeEntryId);
-      const cat = categoriesById.get(chip.categoryId);
       const patch = {
         description: entry?.descriptionTemplate || chip.name,
         knowledgeEntryId: chip.knowledgeEntryId,
         categoryId: chip.categoryId,
-        rootCause: rootCauseForGuide(chip.knowledgeEntryId, cat?.name ?? ''),
+        rootCause: '',
       };
       const emptyIdx = values.issues.findIndex(
         (i) => !i.description.trim() && !i.knowledgeEntryId && !i.categoryId,
@@ -527,7 +610,7 @@ export function NewTicketPage() {
       editValues((prev) => ({ ...prev, issues: next }));
       setOpenIssueIndex(next.length - 1);
     },
-    [categoriesById, editValues, entriesById, handleUpdateIssue, values.issues],
+    [editValues, entriesById, handleUpdateIssue, values.issues],
   );
 
   const handleToggleCustomDue = useCallback(
@@ -563,7 +646,6 @@ export function NewTicketPage() {
   // AC-18: restore draft and re-check truck open status, custom due date in past, and mechanic list.
   const handleRestoreDraft = useCallback(() => {
     if (!pendingDraft) return;
-    const bundle = buildNewTicketFixtures(openedAt);
     const notes: string[] = [];
     const nextValues: NewTicketFormState = {
       ...createInitialFormState(pendingDraft.values.garageId),
@@ -576,7 +658,7 @@ export function NewTicketPage() {
     let nextStep: NewTicketStep = pendingDraft.step;
 
     if (nextValues.vehicleId) {
-      const truck = bundle.trucks.find((t) => t.id === nextValues.vehicleId);
+      const truck = base.trucks.find((t) => t.id === nextValues.vehicleId);
       if (!truck) {
         nextValues.vehicleId = '';
         notes.push('The truck in your draft is no longer in the fleet list.');
@@ -606,62 +688,92 @@ export function NewTicketPage() {
     setSeen({ 1: true, 2: nextStep >= 2, 3: nextStep === 3 });
     setPendingDraft(null);
     setRestoreNote(notes.length > 0 ? notes.join(' ') : null);
-  }, [openedAt, pendingDraft]);
+  }, [base.trucks, pendingDraft]);
 
   const handleDiscardDraft = useCallback(() => {
     clearNewTicketDraft(userId);
     setPendingDraft(null);
   }, [userId]);
 
-  const finalizeFixtureCreate = useCallback(
-    (confirmJump: boolean) => {
-      if (!selectedTruck || !selectedGarage) return;
+  // What step 2's panel showed for each issue, recorded as offers on save (spec 0044, AC-38)
+  const [offeredByIssue, setOfferedByIssue] = useState<ReadonlyMap<string, string[]>>(new Map());
+  const openIssueId = currentOpenIssue?.id;
+  const shownGuideKey = data.guideMatches.map((g) => g.id).join(',');
+  if (openIssueId && shownGuideKey && (offeredByIssue.get(openIssueId) ?? []).join(',') !== shownGuideKey) {
+    setOfferedByIssue(new Map(offeredByIssue).set(openIssueId, shownGuideKey.split(',')));
+  }
+
+  const submit = useCallback(
+    async (confirmJump: boolean) => {
+      if (!selectedTruck || !selectedGarage || savingRef.current) return;
       const payload = buildCreatePayload(effectiveValues, {
         truck: selectedTruck,
         garageName: selectedGarage.name,
-        options: data.options,
+        options: base.options,
         confirmOdometerJump: confirmJump,
         referralId: initial.referralId ?? undefined,
+        offers: new Map(
+          [...offeredByIssue].map(([id, entryIds]) => [
+            id,
+            entryIds.map((entryId, i) => ({ entryId, rank: i + 1, source: 'WORD_SEARCH' as const, surface: 'AI_TYPING' as const })),
+          ]),
+        ),
       });
-
-      // Fixture create: log exact POST /vrms/repairs request body and show success state without calling server.
-      console.info('[new-ticket v2 fixture create]', payload);
-      clearNewTicketDraft(userId);
-      setPendingDraft(null);
-      setJumpDialogOpen(false);
+      savingRef.current = true;
+      setSaving(true);
+      setServerProblem(null);
       setNeedBanner(null);
-
-      const repairNumber = `REP-${formatIsoDate(openedAt).replace(/-/g, '')}-V2FX`;
-      const pickedNames = effectiveMechanicIds
-        .map((id) => rankedAssignees.find((m) => m.id === id)?.name)
-        .filter((n): n is string => Boolean(n));
-      const corpName = data.corporations.find((c) => c.id === effectiveValues.corporationId)?.name;
-
-      showToast(`${repairNumber} created (fixture).`, 'success');
-      setReceipt({
-        repairNumber,
-        plate: selectedTruck.plateNumber,
-        model: [selectedTruck.make, selectedTruck.model].filter(Boolean).join(' '),
-        garageName: selectedGarage.name,
-        dueLabel: `${dueText ?? '—'}${isCustomActive ? ' (custom)' : ` (${PRIORITY_LABELS[effectiveValues.priority]})`}`,
-        mechanicNames: pickedNames,
-        billingLabel:
-          effectiveValues.accountType === 'CORPORATE'
-            ? `Corporate account (${corpName ?? 'Selected'})`
-            : 'Online customer',
-        payload,
-      });
+      try {
+        const ticket = await createRepair(payload);
+        setCreated(true);
+        clearNewTicketDraft(userId);
+        showToast(`${ticket.repairNumber} created.`, 'success');
+        // Spec 0029, AC-5: saved on the last copy of the truck; the sync catches up later
+        if (ticket.fleetStale) {
+          showToast('VMMS can’t be reached, using the last copy', 'warning', {
+            body: 'The truck’s details on this ticket come from VRMS’s last copy and update once VMMS is back.',
+          });
+        }
+        navigate(`/repairs/${ticket.id}`, { replace: true });
+      } catch (err) {
+        savingRef.current = false;
+        setSaving(false);
+        let problem = toCreateProblem(err);
+        if (problem.jump) {
+          setJumpConfirmed(false);
+          setJumpMessage(problem.message);
+          setJumpDialogOpen(true);
+          return;
+        }
+        setJumpDialogOpen(false);
+        // A 403 names no right: re-read them and say which one went
+        if (problem.denied) {
+          const fresh = await getNewTicketOptions().catch(() => null);
+          if (fresh && base.options.canSetDueDate && !fresh.canSetDueDate) {
+            problem = { ...problem, message: 'You can no longer set a custom due date.' };
+          } else if (fresh && base.options.canAssign && !fresh.canAssign) {
+            problem = { ...problem, message: 'You can no longer assign mechanics.' };
+          }
+          void onReloadOptions();
+        }
+        setServerProblem(problem);
+        goToStep(problem.step);
+        showToast(problem.message, 'error');
+        // What the form listed may be out of date now
+        void onReloadTrucks();
+        data.assigneesRead.retry();
+      }
     },
     [
-      dueText,
-      initial.referralId,
-      isCustomActive,
-      data.corporations,
-      data.options,
-      effectiveMechanicIds,
+      base.options,
+      data.assigneesRead,
       effectiveValues,
-      openedAt,
-      rankedAssignees,
+      goToStep,
+      initial.referralId,
+      navigate,
+      offeredByIssue,
+      onReloadOptions,
+      onReloadTrucks,
       selectedGarage,
       selectedTruck,
       showToast,
@@ -673,6 +785,7 @@ export function NewTicketPage() {
   // saying what. It checks against the clock at the click, not the last tick.
   const refuseCreate = useCallback((err: { step: NewTicketStep; message: string; issueIndex?: number }) => {
     setJumpDialogOpen(false);
+    setServerProblem(null);
     setNeedBanner(err.message);
     setStep(err.step);
     setSeen((prev) => ({ ...prev, 1: true, 2: prev[2] || err.step >= 2, 3: true }));
@@ -692,28 +805,32 @@ export function NewTicketPage() {
       }
       if (check.odometerNeedsJumpConfirm && !confirmedJump) {
         setJumpConfirmed(false);
+        setJumpMessage(null);
         setJumpDialogOpen(true);
         return;
       }
-      finalizeFixtureCreate(confirmedJump);
+      void submit(confirmedJump);
     },
-    [finalizeFixtureCreate, refuseCreate, setNow, validateAt],
+    [refuseCreate, setNow, submit, validateAt],
   );
 
-  const handleStartAnother = useCallback(() => {
-    const fresh = createInitialFormState(selectedGarage?.id ?? data.garages[0]?.id ?? '');
-    setValues(fresh);
-    setIsDirty(false);
-    setTruckSearch('');
-    setHighlightedVehicleId(null);
-    setStep(1);
-    setSeen({ 1: true, 2: false, 3: false });
-    setOpenIssueIndex(0);
-    setNeedBanner(null);
-    setRestoreNote(null);
-    setDroppedMechanicNote(null);
-    setReceipt(null);
-  }, [data.garages, selectedGarage?.id]);
+  // "Use <name>" after DRIVER_EXISTS: switch from the new driver fields to that driver
+  const switchToExistingDriver = (driver: { id: string; name: string }) => {
+    editValues((prev) => ({
+      ...prev,
+      addingDriver: false,
+      driverId: driver.id,
+      driverLabel: driver.name,
+      newDriverName: '',
+      newDriverLicense: '',
+    }));
+  };
+
+  // A truck VMMS added after being asked: pick it like a row
+  const pickAddedTruck = (plate: string) => {
+    const truck = base.trucks.find((t) => t.plateNumber === plate);
+    if (truck) handlePickTruck(truck);
+  };
 
   // Step header summaries & problem marks (AC-17)
   const step1Summary = selectedTruck
@@ -761,7 +878,7 @@ export function NewTicketPage() {
 
   const draftSummary = useMemo(() => {
     if (!pendingDraft) return null;
-    const dTruck = data.trucks.find((t) => t.id === pendingDraft.values.vehicleId);
+    const dTruck = base.trucks.find((t) => t.id === pendingDraft.values.vehicleId);
     const issueCount = pendingDraft.values.issues?.length ?? 0;
     const mechCount = pendingDraft.values.mechanicIds?.length ?? 0;
     const parts: string[] = [];
@@ -772,77 +889,7 @@ export function NewTicketPage() {
       savedTime: formatNearDateTime(new Date(pendingDraft.savedAt), now),
       detail: parts.join(', '),
     };
-  }, [data.trucks, now, pendingDraft]);
-
-  if (receipt) {
-    return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 py-4">
-        <div className="flex flex-col gap-4 rounded-xl border border-transparent bg-card p-6 shadow-card">
-          <div className="flex items-start gap-3">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success-bg text-success">
-              <Check aria-hidden="true" className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-title text-foreground">Ticket ready to save</h1>
-              <p className="mt-1 text-small text-muted-foreground">
-                Fixture mode built the request body and logged it to the browser console without calling the server.
-              </p>
-            </div>
-          </div>
-
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-2 border-y border-divider py-4 text-small sm:grid-cols-2">
-            <div>
-              <dt className="text-label">Ticket</dt>
-              <dd className="font-mono font-medium text-foreground">{receipt.repairNumber}</dd>
-            </div>
-            <div>
-              <dt className="text-label">Truck</dt>
-              <dd className="flex items-baseline gap-2">
-                <PlateText plate={receipt.plate} />
-                <span className="text-muted-foreground">{receipt.model}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-label">Garage</dt>
-              <dd className="text-foreground">{receipt.garageName}</dd>
-            </div>
-            <div>
-              <dt className="text-label">Due</dt>
-              <dd className="text-foreground tabular-nums">{receipt.dueLabel}</dd>
-            </div>
-            <div>
-              <dt className="text-label">Assigned</dt>
-              <dd className="text-foreground">
-                {receipt.mechanicNames.length > 0 ? receipt.mechanicNames.join(', ') : 'Open (unassigned)'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-label">Billing</dt>
-              <dd className="text-foreground">{receipt.billingLabel}</dd>
-            </div>
-          </dl>
-
-          <details className="rounded-lg bg-muted p-3 text-caption">
-            <summary className="cursor-pointer font-medium text-foreground">
-              Request body (POST /vrms/repairs)
-            </summary>
-            <pre className="mt-2 overflow-x-auto font-mono text-caption text-muted-strong">
-              {JSON.stringify(receipt.payload, null, 2)}
-            </pre>
-          </details>
-
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button type="button" variant="outline" asChild>
-              <Link to="/repairs">Back to Repair tickets</Link>
-            </Button>
-            <Button type="button" onClick={handleStartAnother}>
-              Create another ticket
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  }, [base.trucks, now, pendingDraft]);
 
   return (
     <div className="flex flex-col new-ticket-shell">
@@ -950,6 +997,26 @@ export function NewTicketPage() {
           })}
         </nav>
 
+        {serverProblem && (
+          <div
+            role="alert"
+            className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-divider bg-error-bg px-5 py-2 text-small font-medium text-error"
+          >
+            <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+            <span>{serverProblem.message}</span>
+            {serverProblem.ticket && (
+              <Link to={`/repairs/${serverProblem.ticket.id}`} className="underline underline-offset-2">
+                Open {serverProblem.ticket.repairNumber}
+              </Link>
+            )}
+            {serverProblem.driver && (
+              <Button type="button" size="sm" variant="outline" onClick={() => switchToExistingDriver(serverProblem.driver!)}>
+                Use {serverProblem.driver.name}
+              </Button>
+            )}
+          </div>
+        )}
+
         {needBanner && (
           <div
             role="alert"
@@ -964,14 +1031,19 @@ export function NewTicketPage() {
           <Step1Truck
             now={now}
             values={effectiveValues}
-            garages={data.garages}
-            trucks={data.trucks}
+            garages={base.garages}
+            trucks={base.trucks}
             tripsByVehicleId={data.tripsByVehicleId}
             tripsLoading={data.tripsLoading}
             highlightedId={shownTruckId}
             search={truckSearch}
             onSearchChange={handleSearchChange}
-            previewSummary={effectivePreviewSummary}
+            previewSummary={data.previewSummary}
+            summaryRead={data.summaryRead}
+            driversRead={data.driversRead}
+            registerSlot={
+              <RegisterRequests garages={base.garages} plates={base.trucks.map((t) => t.plateNumber)} onUse={pickAddedTruck} />
+            }
             selectedSchedule={data.selectedSchedule}
             drivers={data.drivers}
             driverOptional={driverOptional}
@@ -1016,6 +1088,9 @@ export function NewTicketPage() {
             categories={data.categories}
             entries={data.entries}
             guideMatches={data.guideMatches}
+            categoriesRead={data.categoriesRead}
+            entriesRead={data.entriesRead}
+            guideRead={data.guideRead}
             onOpenIssueChange={setOpenIssueIndex}
             onAddIssue={handleAddIssue}
             onRemoveIssue={handleRemoveIssue}
@@ -1030,7 +1105,7 @@ export function NewTicketPage() {
           <Step3BillingWhenWho
             now={now}
             values={effectiveValues}
-            options={data.options}
+            options={base.options}
             truck={selectedTruck}
             garageName={selectedGarage?.name ?? ''}
             selectedSchedule={data.selectedSchedule}
@@ -1039,6 +1114,8 @@ export function NewTicketPage() {
             workHours={workHours}
             categories={data.categories}
             corporations={data.corporations}
+            corporationsRead={data.corporationsRead}
+            assigneesRead={data.assigneesRead}
             rankedAssignees={rankedAssignees}
             comebackIds={comebackIds}
             droppedMechanicNote={droppedMechanicNote}
@@ -1118,7 +1195,7 @@ export function NewTicketPage() {
                 <ChevronRight aria-hidden="true" className="size-4" />
               </Button>
             ) : (
-              <Button type="button" onClick={() => handleCreateClick(false)}>
+              <Button type="button" loading={saving} onClick={() => handleCreateClick(false)}>
                 Create ticket
               </Button>
             )}
@@ -1130,13 +1207,13 @@ export function NewTicketPage() {
         open={jumpDialogOpen}
         onOpenChange={setJumpDialogOpen}
         title="Check the odometer"
-        description={`${selectedTruck?.plateNumber ?? 'The truck'} read ${lastReading.toLocaleString('en-US')} km in VMMS. ${typedReading.toLocaleString('en-US')} km is ${(typedReading - lastReading).toLocaleString('en-US')} km more, a jump the server asks you to confirm.`}
+        description={jumpMessage ?? `${selectedTruck?.plateNumber ?? 'The truck'} read ${lastReading.toLocaleString('en-US')} km in VMMS. ${typedReading.toLocaleString('en-US')} km is ${(typedReading - lastReading).toLocaleString('en-US')} km more, a jump the server asks you to confirm.`}
         footer={
           <>
             <Button type="button" variant="outline" onClick={() => setJumpDialogOpen(false)}>
               Change the reading
             </Button>
-            <Button type="button" disabled={!jumpConfirmed} onClick={() => handleCreateClick(true)}>
+            <Button type="button" loading={saving} disabled={!jumpConfirmed} onClick={() => handleCreateClick(true)}>
               Create ticket
             </Button>
           </>

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { computeDueAt } from '../lib/computeDueAt';
-import { attachLastOnTruck, buildNewTicketFixtures, searchFixtureGuides } from './fixtures';
+import { attachLastOnTruck, buildNewTicketFixtures, searchFixtureGuides } from './testFixtures';
 import {
   PRIORITY_ORDER,
   comebackMechanicIds,
@@ -17,6 +17,7 @@ import { Step2Issues } from './Step2Issues';
 import { Step3BillingWhenWho } from './Step3BillingWhenWho';
 import type { PriorityLevel } from '../../../types';
 
+const idle = { failed: false, retry: () => {} };
 const NOW = new Date('2026-12-10T01:40:00.000Z');
 const ISO_DATE_RE = /\b20\d{2}-\d{2}-\d{2}\b/;
 
@@ -48,6 +49,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
         MemoryRouter,
         null,
         createElement(Step1Truck, {
+          summaryRead: idle,
+          driversRead: idle,
           now: NOW,
           values,
           garages: bundle.garages,
@@ -98,6 +101,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
         MemoryRouter,
         null,
         createElement(Step1Truck, {
+          summaryRead: idle,
+          driversRead: idle,
           now: NOW,
           values: openValues,
           garages: bundle.garages,
@@ -148,6 +153,9 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
 
     const html = renderToStaticMarkup(
       createElement(Step2Issues, {
+        categoriesRead: idle,
+        entriesRead: idle,
+        guideRead: idle,
         now: NOW,
         truck: ncv,
         summary: ncvSummary,
@@ -224,6 +232,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
 
     const singleHtml = renderToStaticMarkup(
       createElement(Step3BillingWhenWho, {
+        corporationsRead: idle,
+        assigneesRead: { ...idle, loading: false },
         now: NOW,
         values: baseValues,
         options: bundle.options,
@@ -273,6 +283,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
     };
     const multiHtml = renderToStaticMarkup(
       createElement(Step3BillingWhenWho, {
+        corporationsRead: idle,
+        assigneesRead: { ...idle, loading: false },
         now: NOW,
         values: multiValues,
         options: bundle.options,

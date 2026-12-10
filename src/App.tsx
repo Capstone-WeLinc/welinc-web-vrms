@@ -4,7 +4,7 @@ import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { HistoryPage } from './features/repair/pages/HistoryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RepairDetailPage } from './features/repair/pages/RepairDetailPage';
-import { NewRepairRoute } from './features/repair/new-ticket/NewRepairRoute';
+import { NewTicketPage } from './features/repair/new-ticket/NewTicketPage';
 import { RepairListPage } from './features/repair/pages/RepairListPage';
 import { UsersPage } from './features/user-management/pages/UsersPage';
 import { AuditLogsPage } from './features/audit-logs/pages/AuditLogsPage';
@@ -172,7 +172,7 @@ function App() {
             path="repairs/new"
             element={
               <RequirePermission keys={['ticket.create']} label="New repair">
-                <NewRepairRoute />
+                <NewTicketPage />
               </RequirePermission>
             }
           />

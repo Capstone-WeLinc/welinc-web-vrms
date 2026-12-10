@@ -3,11 +3,13 @@ import { AlertTriangle, BookOpen, Check, History, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ListError } from '@/components/shared/ListError';
 import { cn } from '@/lib/utils';
 import type { EntryOption, IssueCategory } from '@/lib/api/knowledgeApi';
 import { rootCausesFor } from '@/lib/repairOptions';
 import { formatHours, formatShortDate } from '@/lib/utils/format';
 import { DESCRIPTION_LIMIT, MAX_ISSUES } from '../lib/repairFormSchema';
+import type { ReadState } from './useNewTicketData';
 import { singleIssueHours } from './logic';
 import type {
   CommonIssueItem,
@@ -26,6 +28,9 @@ export interface Step2IssuesProps {
   categories: IssueCategory[];
   entries: EntryOption[];
   guideMatches: GuideMatchItem[];
+  categoriesRead: ReadState;
+  entriesRead: ReadState;
+  guideRead: ReadState;
   knowledgeEnabled: boolean;
   /** Create was refused: mark what the open issue is missing. */
   showValidationErrors: boolean;
@@ -47,6 +52,9 @@ export function Step2Issues({
   categories,
   entries,
   guideMatches,
+  categoriesRead,
+  entriesRead,
+  guideRead,
   knowledgeEnabled,
   showValidationErrors,
   onOpenIssueChange,
@@ -245,6 +253,7 @@ export function Step2Issues({
                         ))}
                       </SelectContent>
                     </Select>
+                    {categoriesRead.failed && <ListError message="The systems didn’t load." onRetry={categoriesRead.retry} />}
                   </div>
 
                   <div>
@@ -369,7 +378,16 @@ export function Step2Issues({
             <span>Suggested guides</span>
           </div>
           {guideMatches.length > 0 && !openIssue?.knowledgeEntryId && (
-            <p className="text-caption text-muted-foreground">One tap sets the system, root cause and hours</p>
+            <p className="text-caption text-muted-foreground">One tap sets the system and hours</p>
+          )}
+          {(guideRead.failed || entriesRead.failed) && (
+            <ListError
+              message="The guides didn’t load."
+              onRetry={() => {
+                guideRead.retry();
+                entriesRead.retry();
+              }}
+            />
           )}
           {guideMatches.length > 0 ? (
             <div className="flex flex-col gap-2">
@@ -391,7 +409,7 @@ export function Step2Issues({
                     <span className="min-w-0 flex-1">
                       <span className="block text-small font-semibold text-foreground">{guide.name}</span>
                       <span className="block text-caption text-muted-foreground">
-                        {guide.categoryName}, {guide.rootCause.toLowerCase()}
+                        {guide.categoryName}
                         {guide.hours ? `, about ${formatHours(guide.hours)}` : ''}
                       </span>
                     </span>
@@ -402,7 +420,9 @@ export function Step2Issues({
                       </span>
                     ) : (
                       <span className="flex shrink-0 flex-col items-end text-caption tabular-nums">
-                        <strong className="font-semibold text-muted-strong">{guide.score}%</strong>
+                        {guide.fixedFirstTime != null && (
+                          <strong className="font-semibold text-muted-strong">{guide.fixedFirstTime}% first time</strong>
+                        )}
                         <span className="font-semibold text-primary">Use</span>
                       </span>
                     )}

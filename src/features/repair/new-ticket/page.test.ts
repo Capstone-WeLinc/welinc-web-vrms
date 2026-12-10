@@ -8,7 +8,7 @@ import { clearUserDrafts } from '../../../lib/drafts/drafts';
 import { opensAddIssue } from '../lib/ticketEdits';
 import { CustomCalendarPopover } from './CustomCalendarPopover';
 import { draftKeyForUser, saveNewTicketDraft } from './draftStore';
-import { buildNewTicketFixtures } from './fixtures';
+import { attachLastOnTruck, buildNewTicketFixtures } from './testFixtures';
 import {
   createEmptyIssue,
   createInitialFormState,
@@ -23,22 +23,57 @@ import {
   validateNewTicket,
   visibleTrucks,
 } from './logic';
-import { usesNewTicketForm } from './newRoute';
-import { NewTicketPage } from './NewTicketPage';
+import type { NewTicketData, UseNewTicketDataParams } from './useNewTicketData';
+import { NewTicketForm } from './NewTicketPage';
 import { Step3BillingWhenWho } from './Step3BillingWhenWho';
 
 const NOW = new Date('2026-12-10T01:40:00.000Z');
 const bundle = buildNewTicketFixtures(NOW);
 
+const idle = { failed: false, retry: () => {} };
+
+vi.mock('./useNewTicketData', () => ({
+  useNewTicketData: ({ previewVehicleId, selectedVehicleId, garageId }: UseNewTicketDataParams): NewTicketData => {
+    const summaryOf = (id: string | null) => (id ? (bundle.summariesByVehicleId[id] ?? null) : null);
+    return {
+      tripsByVehicleId: bundle.tripsByVehicleId,
+      tripsLoading: false,
+      previewSummary: summaryOf(previewVehicleId),
+      selectedSummary: summaryOf(selectedVehicleId),
+      summaryRead: idle,
+      selectedSchedule: null,
+      assignees: attachLastOnTruck(bundle.assigneesByGarageId[garageId] ?? [], summaryOf(selectedVehicleId)),
+      assigneesReady: Boolean(garageId),
+      assigneesRead: { ...idle, loading: false },
+      mechanicNames: new Map(),
+      categories: bundle.categories,
+      categoriesRead: idle,
+      entries: bundle.entries,
+      entriesRead: idle,
+      corporations: bundle.corporations,
+      corporationsRead: idle,
+      drivers: bundle.drivers,
+      driversRead: idle,
+      guideMatches: [],
+      guideRead: idle,
+    };
+  },
+}));
+
 function renderPage(path: string) {
+  const referralId = new URLSearchParams(path.split('?')[1]).get('referral');
+  const base = {
+    options: bundle.options,
+    trucks: bundle.trucks,
+    garages: bundle.garages,
+    referral: referralId ? (bundle.referrals[referralId] ?? null) : null,
+  };
+  const form = createElement(NewTicketForm, { base, onReloadOptions: async () => {}, onReloadTrucks: async () => {} });
   return renderToStaticMarkup(
-    createElement(
-      AbilityProvider,
-      {
-        value: createMongoAbility([]),
-        children: createElement(MemoryRouter, { initialEntries: [path] }, createElement(NewTicketPage)),
-      },
-    ),
+    createElement(AbilityProvider, {
+      value: createMongoAbility([]),
+      children: createElement(MemoryRouter, { initialEntries: [path] }, form),
+    }),
   );
 }
 
@@ -61,7 +96,7 @@ afterEach(() => {
 
 describe('NewTicketPage render', () => {
   it('opens on step 1 with three step headers, no draft offer and no shortcut hints', () => {
-    const html = renderPage('/repairs/new?v2=1');
+    const html = renderPage('/repairs/new');
     expect(html).toContain('aria-label="Steps"');
     expect(html).toContain('Billing, when and who');
     expect(html).toContain('aria-label="Trucks"');
@@ -71,7 +106,7 @@ describe('NewTicketPage render', () => {
   });
 
   it('starts ?truck= on step 2 with the VMMS reading, so step 1 asks for nothing', () => {
-    const html = renderPage('/repairs/new?v2=1&truck=veh-ncv-3390');
+    const html = renderPage('/repairs/new?truck=veh-ncv-3390');
     expect(html).toContain('Help for issue 1');
     expect(html).toContain('Opened from NCV 3390');
     expect(html).not.toContain('Needs the odometer');
@@ -79,9 +114,9 @@ describe('NewTicketPage render', () => {
   });
 
   it('fills a waiting referral and ignores one already handled', () => {
-    expect(renderPage('/repairs/new?v2=1&referral=ref-sample-1')).toContain('From VMMS referral');
+    expect(renderPage('/repairs/new?referral=ref-sample-1')).toContain('From VMMS referral');
 
-    const handled = renderPage('/repairs/new?v2=1&referral=ref-handled-1');
+    const handled = renderPage('/repairs/new?referral=ref-handled-1');
     expect(handled).toContain('This referral was already handled.');
     expect(handled).not.toContain('From VMMS referral');
     expect(handled).not.toContain('Wiper arm loose');
@@ -93,22 +128,14 @@ describe('NewTicketPage render', () => {
     vi.stubGlobal('window', { localStorage: storage });
     const values = { ...createInitialFormState('g-marikina'), vehicleId: 'veh-ncv-3390' };
     saveNewTicketDraft('local-user', 2, values, Date.now(), storage);
-    const html = renderPage('/repairs/new?v2=1');
+    const html = renderPage('/repairs/new');
     expect(html).toContain('You left a ticket half done');
     expect(html).toContain('Restore your draft');
     expect(html).toContain('Discard');
   });
 });
 
-describe('route, sign out and Add issue link', () => {
-  it('shows the fixture form only in development with ?v2=1', () => {
-    const v2 = new URLSearchParams('v2=1');
-    expect(usesNewTicketForm(v2, true)).toBe(true);
-    expect(usesNewTicketForm(v2, false)).toBe(false);
-    expect(usesNewTicketForm(new URLSearchParams('v2=1&fixture=1'), false)).toBe(false);
-    expect(usesNewTicketForm(new URLSearchParams(), true)).toBe(false);
-  });
-
+describe('sign out and Add issue link', () => {
   it('sign out drops that person\u2019s new ticket draft only', () => {
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
@@ -222,6 +249,8 @@ describe('step 3 gates, custom date and latest fixes', () => {
     const noop = () => {};
     return renderToStaticMarkup(
       createElement(Step3BillingWhenWho, {
+        corporationsRead: idle,
+        assigneesRead: { ...idle, loading: false },
         now: NOW,
         values,
         options: bundle.options,

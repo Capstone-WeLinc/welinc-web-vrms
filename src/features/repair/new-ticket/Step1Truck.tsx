@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, History, Search, Truck, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
+import { ListError } from '@/components/shared/ListError';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlateText } from '@/components/shared/PlateText';
 import { PriorityBadge } from '@/components/shared/PriorityBadge';
@@ -13,6 +14,7 @@ import type { UpcomingTrips } from '@/lib/api/expediteApi';
 import type { DriverOption, GarageOption } from '@/lib/api/vrmsConfigApi';
 import { formatNearDateTime, formatShortDate } from '@/lib/utils/format';
 import { tripDateTime, upcomingTripTimes, visibleTrucks, type NewTicketValidation } from './logic';
+import type { ReadState } from './useNewTicketData';
 import type {
   NewTicketFormState,
   NewTicketTruck,
@@ -35,6 +37,10 @@ export interface Step1TruckProps {
   previewSummary: NewTicketVehicleSummary | null;
   selectedSchedule: UpcomingTrips | null;
   drivers: DriverOption[];
+  summaryRead: ReadState;
+  driversRead: ReadState;
+  /** "Truck not listed? Ask VMMS to add it" and the requests waiting (spec 0029, AC-32). */
+  registerSlot?: ReactNode;
   driverOptional: boolean;
   validation: NewTicketValidation;
   showValidationErrors: boolean;
@@ -66,6 +72,9 @@ export function Step1Truck({
   previewSummary,
   selectedSchedule,
   drivers,
+  summaryRead,
+  driversRead,
+  registerSlot,
   driverOptional,
   validation,
   showValidationErrors,
@@ -258,7 +267,7 @@ export function Step1Truck({
         ) : (
           <>
             <div className="flex items-center gap-1.5 text-caption text-muted-strong tabular-nums">
-              {tripsLoading ? (
+              {tripsLoading && !tripInfo ? (
                 <span className="inline-block h-3.5 w-24 rounded-sm bg-muted" aria-label="Loading trips" />
               ) : tripInfo && !tripInfo.available ? (
                 <span className="text-muted-foreground">Trips unavailable</span>
@@ -381,6 +390,7 @@ export function Step1Truck({
               </div>
             )}
           </div>
+          {registerSlot && !values.vehicleId && <div className="shrink-0 border-t border-divider px-3.5 py-2">{registerSlot}</div>}
         </div>
 
         <aside
@@ -400,7 +410,11 @@ export function Step1Truck({
                     {[shownTruck.make, shownTruck.model].filter(Boolean).join(' ')}
                   </span>
                 </div>
-                {inRepair ? (
+                {shownSummary?.retirementPending ? (
+                  <p className="text-small font-medium text-warning">
+                    VMMS is deciding whether to retire this truck. It takes no new ticket until VMMS answers.
+                  </p>
+                ) : inRepair ? (
                   <div className="inline-flex items-center gap-1.5 text-small font-medium text-warning">
                     <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
                     <span>Already in repair</span>
@@ -417,6 +431,10 @@ export function Step1Truck({
                 )}
                 {awayNote && <p className="text-caption text-muted-foreground">{awayNote}</p>}
               </div>
+
+              {summaryRead.failed && !shownSummary && (
+                <ListError message="The truck’s details didn’t load. You can still create the ticket." onRetry={summaryRead.retry} />
+              )}
 
               {inRepair && openRef ? (
                 <>
@@ -541,6 +559,7 @@ export function Step1Truck({
                               emptyText="No driver matches."
                               aria-invalid={showDriverErr || undefined}
                             />
+                            {driversRead.failed && <ListError message="The drivers didn’t load." onRetry={driversRead.retry} />}
                             {showDriverErr && (
                               <p className="mt-1 text-caption text-error" role="alert">
                                 {validation.driverError}
@@ -630,6 +649,8 @@ export function Step1Truck({
                             </div>
                           ))}
                         </div>
+                      ) : !shownSummary ? (
+                        <p className="text-small text-muted-foreground">{summaryRead.failed ? 'Not loaded' : 'Loading…'}</p>
                       ) : (
                         <p className="text-small text-muted-foreground">No repairs in VRMS yet</p>
                       )}

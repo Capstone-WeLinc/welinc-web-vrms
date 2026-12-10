@@ -13,7 +13,7 @@ import type {
   NewTicketVehicleSummary,
 } from './types';
 
-// Typed fixtures matching VRMS spec 0048's API table, anchored relative to `now` so dates
+// Test data for the new ticket form, shaped like VRMS spec 0048's API table and anchored relative to `now` so dates
 // ("Today", "Tomorrow", "16 days ago") always read naturally whenever the page is opened.
 
 const DAY_MS = 86_400_000;
@@ -965,7 +965,7 @@ export function searchFixtureGuides(
     .split(/[^a-z0-9]+/)
     .filter((t) => t.length >= 3);
 
-  const scored: GuideMatchItem[] = [];
+  const scored: { item: GuideMatchItem; score: number }[] = [];
   for (const entry of entries) {
     const haystack = `${entry.name} ${entry.symptoms} ${entry.categoryName}`.toLowerCase();
     let hits = 0;
@@ -981,15 +981,17 @@ export function searchFixtureGuides(
     );
     if (tokens.length > 0 && hits === 0 && !categoryMatch) continue;
     scored.push({
-      id: entry.id,
-      name: entry.name,
-      categoryId: entry.categoryId,
-      categoryName: entry.categoryName,
-      rootCause: rootCauseForGuide(entry.id, entry.categoryName),
-      hours: entry.typicalHours ?? entry.estimatedHours,
+      item: {
+        id: entry.id,
+        name: entry.name,
+        categoryId: entry.categoryId,
+        categoryName: entry.categoryName,
+        hours: entry.typicalHours ?? entry.estimatedHours,
+        fixedFirstTime: null,
+      },
       score: rawScore,
     });
   }
 
-  return scored.sort((a, b) => b.score - a.score).slice(0, 4);
+  return scored.sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.item);
 }

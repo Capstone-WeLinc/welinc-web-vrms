@@ -204,7 +204,8 @@ export interface EntryListParams {
 }
 
 export interface SearchParams {
-  q: string;
+  /** Left out, the system alone narrows the rows. */
+  q?: string;
   system?: string;
   model?: string;
   view?: EntryView;

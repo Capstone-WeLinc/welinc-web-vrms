@@ -17,6 +17,8 @@ import {
   formatShortDate,
 } from '@/lib/utils/format';
 import { CustomCalendarPopover } from './CustomCalendarPopover';
+import { ListError } from '@/components/shared/ListError';
+import type { ReadState } from './useNewTicketData';
 import {
   PRIORITY_LABELS,
   PRIORITY_ORDER,
@@ -50,6 +52,8 @@ export interface Step3BillingWhenWhoProps {
   workHours: number;
   categories: IssueCategory[];
   corporations: LookupOption[];
+  corporationsRead: ReadState;
+  assigneesRead: ReadState & { loading: boolean };
   rankedAssignees: NewTicketAssignee[];
   comebackIds: ReadonlySet<string>;
   droppedMechanicNote: string | null;
@@ -76,6 +80,8 @@ export function Step3BillingWhenWho({
   workHours,
   categories,
   corporations,
+  corporationsRead,
+  assigneesRead,
   rankedAssignees,
   comebackIds,
   droppedMechanicNote,
@@ -358,6 +364,9 @@ export function Step3BillingWhenWho({
                   ))}
                 </SelectContent>
               </Select>
+              {corporationsRead.failed && (
+                <ListError message="The corporations didn’t load." onRetry={corporationsRead.retry} />
+              )}
             </div>
           )}
 
@@ -401,7 +410,14 @@ export function Step3BillingWhenWho({
               </div>
 
               <div role="group" aria-label="Mechanics" className="min-h-0 flex-1 overflow-y-auto">
-                {rankedAssignees.length === 0 ? (
+                {assigneesRead.failed && (
+                  <div className="px-4 py-3">
+                    <ListError message="The mechanics didn’t load." onRetry={assigneesRead.retry} />
+                  </div>
+                )}
+                {assigneesRead.loading ? (
+                  <p className="px-4 py-8 text-center text-small text-muted-foreground">Loading mechanics…</p>
+                ) : rankedAssignees.length === 0 && assigneesRead.failed ? null : rankedAssignees.length === 0 ? (
                   <p className="px-4 py-8 text-center text-small text-muted-foreground">
                     {garageName
                       ? `No assignable mechanics listed for ${garageName}.`

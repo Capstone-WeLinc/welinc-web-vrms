@@ -2,7 +2,7 @@ import type { AccountType, CreateRepairPayload, PriorityLevel, RepairStatus } fr
 import type { UpcomingTrip } from '../../../lib/api/expediteApi';
 import type { GarageOption, RecurringIssue, VehicleSummary } from '../../../lib/api/vrmsConfigApi';
 
-// Response shapes matching VRMS spec 0048's API table so task 9 can swap fixtures for real calls.
+// Response shapes of VRMS spec 0048's read routes and the create body.
 
 /** GET /vrms/repairs/new/options */
 export interface NewTicketOptions {
@@ -120,15 +120,15 @@ export interface NewTicketCreatePayload extends CreateRepairPayload {
   dueAt?: string;
 }
 
-/** Guide match shown in step 2's Suggested guides panel. */
+/** Guide match shown in step 2's Suggested guides panel (from /vrms/knowledge/search). */
 export interface GuideMatchItem {
   id: string;
   name: string;
   categoryId: string;
   categoryName: string;
-  rootCause: string;
   hours: number | null;
-  score: number;
+  /** Whole percent, null below the minimum number of uses. */
+  fixedFirstTime: number | null;
 }
 
 export type NewTicketStep = 1 | 2 | 3;

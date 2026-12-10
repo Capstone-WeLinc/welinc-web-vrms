@@ -7,7 +7,7 @@ import {
   loadNewTicketDraft,
   saveNewTicketDraft,
 } from './draftStore';
-import { attachLastOnTruck, buildNewTicketFixtures } from './fixtures';
+import { attachLastOnTruck, buildNewTicketFixtures } from './testFixtures';
 import {
   buildCreatePayload,
   comebackMechanicIds,

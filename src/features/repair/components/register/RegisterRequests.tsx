@@ -67,7 +67,7 @@ export function RegisterRequests({ garages, plates, onUse }: RegisterRequestsPro
                 {r.status === 'READY'
                   ? 'Ready'
                   : r.deliveryStatus === 'FAILED'
-                    ? 'Waiting · VMMS can’t take requests yet'
+                    ? 'Waiting, VMMS can’t take requests yet'
                     : 'Waiting on VMMS'}
               </span>
               {r.status === 'READY' && plates.includes(r.plateNumber) && (

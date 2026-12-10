@@ -1,3 +1,4 @@
+import type { FixOffer } from '../../../lib/api/aiApi';
 import type { PriorityLevel } from '../../../types';
 import type { UpcomingTrip } from '../../../lib/api/expediteApi';
 import type { EntryOption, IssueCategory } from '../../../lib/api/knowledgeApi';
@@ -453,7 +454,9 @@ export function validateNewTicket(values: NewTicketFormState, ctx: ValidationCon
     ? 'Needs a truck'
     : inRepair
       ? 'In repair already'
-      : !values.garageId
+      : summary?.retirementPending
+        ? 'Retirement pending'
+        : !values.garageId
         ? 'Choose a garage'
         : odometerError
           ? 'Needs the odometer'
@@ -571,6 +574,8 @@ export interface BuildPayloadContext {
   options: NewTicketOptions;
   confirmOdometerJump?: boolean;
   referralId?: string;
+  /** The guides shown for each issue draft id (spec 0044, AC-38). */
+  offers?: ReadonlyMap<string, FixOffer[]>;
 }
 
 /** Builds the POST /vrms/repairs body per spec 0016 + spec 0048 (optional dueAt only for Custom). */
@@ -607,6 +612,7 @@ export function buildCreatePayload(values: NewTicketFormState, ctx: BuildPayload
       rootCause: issue.rootCause,
       ...(issue.description.trim() ? { description: issue.description.trim() } : {}),
       ...(issue.knowledgeEntryId ? { knowledgeEntryId: issue.knowledgeEntryId } : {}),
+      ...(ctx.offers?.get(issue.id)?.length ? { offers: ctx.offers.get(issue.id) } : {}),
     })),
     ...(customDate ? { dueAt: customDate.toISOString() } : {}),
   };

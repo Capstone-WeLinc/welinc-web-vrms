@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useDriverSearch } from '../../hooks/useDriverSearch';
 import { NAME_LIMIT } from '../../lib/repairFormSchema';
 import type { DetailsFormValues } from '../../lib/ticketEdits';
-import { ListError } from '../repair-form/RepairFormParts';
+import { ListError } from '@/components/shared/ListError';
 
 interface DetailsDriverFieldProps {
   control: Control<DetailsFormValues>;
