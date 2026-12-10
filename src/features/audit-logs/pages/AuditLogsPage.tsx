@@ -6,11 +6,16 @@ import { showToast } from '../../../context/toast';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { useGaragePickStore } from '../../garages/garagePickerStore';
 import { useGaragePicker } from '../../garages/useGaragePicker';
+import { AuditPanel, type ShowOnly } from '../components/AuditPanel';
 import { AuditTable } from '../components/AuditTable';
+import { PanelShell } from '../components/PanelShell';
 import { AuditToolbar, FilterChips } from '../components/AuditToolbar';
 import { useFixtureAudit } from '../hooks/useFixtureAudit';
+import { usePanelKeys } from '../hooks/usePanelKeys';
 import {
+  DEFAULT_FILTERS,
   isRecentPeriod,
+  jumpFilters,
   manilaDay,
   parseAddress,
   takeLegacyAuditGarage,
@@ -71,6 +76,43 @@ export function AuditLogsPage() {
     );
   };
 
+  // The open change: up and down walk the loaded list, and are off for a row that isn't in it
+  const openId = address.view === 'timeline' ? address.row : null;
+  const detail = openId ? audit.detailOf(openId) : null;
+  const index = audit.rows.findIndex((row) => row.id === openId);
+  const openRow = useCallback((row: string | null) => update({ row }), [update]);
+  const close = useCallback(() => openRow(null), [openRow]);
+  const previousId = index > 0 ? audit.rows[index - 1].id : null;
+  const nextId = index >= 0 ? audit.rows[index + 1]?.id : undefined;
+  const nav = {
+    onPrevious: previousId ? () => openRow(previousId) : undefined,
+    onNext: nextId ? () => openRow(nextId) : undefined,
+    onClose: close,
+  };
+  const headingRef = usePanelKeys({ openId, ...nav });
+
+  const openNearby = (id: string) => {
+    if (audit.rows.some((row) => row.id === id)) return openRow(id);
+    const target = audit.detailOf(id);
+    if (!target?.truck) return openRow(id);
+    const next = jumpFilters(manilaDay(target.at), today, target.truck.id);
+    update({ filters: next, row: id });
+    showToast(next.period === '30d' ? 'Showing this truck, last 30 days' : `Showing this truck since ${next.from}`, 'info');
+  };
+
+  // Show only this keeps the dates and replaces every other filter
+  const showOnly = (what: ShowOnly) => {
+    if (!detail) return;
+    const dates = { period: filters.period, from: filters.from, to: filters.to };
+    const only =
+      what === 'person'
+        ? { people: [detail.actor.id ?? detail.actor.source] }
+        : what === 'truck'
+          ? { vehicleId: detail.truck?.id ?? '' }
+          : { change: [detail.type] };
+    update({ filters: { ...DEFAULT_FILTERS, ...dates, ...only } });
+  };
+
   const end = (
     <div className="flex flex-col items-center gap-1 px-4 py-5 text-center text-small text-muted-foreground">
       {picker.single && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
@@ -117,13 +159,21 @@ export function AuditLogsPage() {
             <AuditTable
               rows={audit.rows}
               today={today}
-              openId={address.row}
-              panelOpen={false}
+              openId={openId}
+              panelOpen={!!openId}
               singleGarage={picker.single}
-              onOpen={(row) => update({ row })}
+              onOpen={openRow}
               end={end}
             />
           </section>
+          {detail && (
+            <AuditPanel detail={detail} headingRef={headingRef} onOpenNearby={openNearby} onShowOnly={showOnly} {...nav} />
+          )}
+          {openId && !detail && (
+            <PanelShell title="Change" rowKey={openId} headingRef={headingRef} onClose={close}>
+              <p className="text-body text-muted-foreground">This change isn’t available.</p>
+            </PanelShell>
+          )}
         </div>
       </TabsContent>
       <TabsContent value="deliveries" />

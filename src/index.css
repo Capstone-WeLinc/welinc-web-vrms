@@ -1293,3 +1293,7 @@
     grid-template-columns: 44px 164px minmax(0, 1fr) 76px;
   }
 }
+/* Spec 0045: the panel's label and value pairs */
+@utility audit-facts {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}

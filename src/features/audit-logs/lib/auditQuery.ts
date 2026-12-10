@@ -298,3 +298,16 @@ export function apiParams(filters: AuditFilterState, today: string, garageId: st
     garageId,
   };
 }
+
+/**
+ * Choosing an On this ticket row that isn't in the list: the truck's rows over the last 30 days,
+ * or from that row's day when it is older.
+ */
+export function jumpFilters(rowDay: string, today: string, vehicleId: string): AuditFilterState {
+  const recent = rowDay >= addDays(today, -29);
+  return {
+    ...DEFAULT_FILTERS,
+    vehicleId,
+    ...(recent ? { period: '30d' as const } : { period: 'custom' as const, from: rowDay, to: addDays(today, 1) }),
+  };
+}
