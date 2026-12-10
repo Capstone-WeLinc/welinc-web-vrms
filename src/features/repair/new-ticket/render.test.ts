@@ -164,6 +164,7 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
         categories: bundle.categories,
         entries: bundle.entries,
         guideMatches: matches,
+        aiHelp: null,
         knowledgeEnabled: true,
         showValidationErrors: false,
         onOpenIssueChange: () => {},

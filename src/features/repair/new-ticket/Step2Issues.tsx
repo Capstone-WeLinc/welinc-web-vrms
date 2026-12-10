@@ -10,7 +10,9 @@ import { rootCausesFor } from '@/lib/repairOptions';
 import { formatHours, formatShortDate } from '@/lib/utils/format';
 import { DESCRIPTION_LIMIT, MAX_ISSUES } from '../lib/repairFormSchema';
 import type { ReadState } from './useNewTicketData';
-import { singleIssueHours } from './logic';
+import { AiHintsCard } from './AiHintsCard';
+import { GuideButton } from './GuideButton';
+import { singleIssueHours, type AiHelp } from './logic';
 import type {
   CommonIssueItem,
   GuideMatchItem,
@@ -28,6 +30,8 @@ export interface Step2IssuesProps {
   categories: IssueCategory[];
   entries: EntryOption[];
   guideMatches: GuideMatchItem[];
+  /** The AI's hints for the open issue, null when there is nothing to show. */
+  aiHelp: AiHelp | null;
   categoriesRead: ReadState;
   entriesRead: ReadState;
   guideRead: ReadState;
@@ -52,6 +56,7 @@ export function Step2Issues({
   categories,
   entries,
   guideMatches,
+  aiHelp,
   categoriesRead,
   entriesRead,
   guideRead,
@@ -106,6 +111,9 @@ export function Step2Issues({
     if (!summary || !activeCategoryId) return [];
     return summary.recentRepairs.filter((r) => r.categoryIds.includes(activeCategoryId));
   }, [activeCategoryId, summary]);
+
+  // A guide the AI card offers is not listed a second time
+  const wordGuides = guideMatches.filter((guide) => !aiHelp?.guides.some((ai) => ai.id === guide.id));
 
   const commonIssues = summary?.commonIssues ?? [];
   const openEntry = openIssue?.knowledgeEntryId ? entriesById.get(openIssue.knowledgeEntryId) : undefined;
@@ -372,6 +380,14 @@ export function Step2Issues({
           </div>
         )}
 
+        {aiHelp && (
+          <AiHintsCard
+            help={aiHelp}
+            usedGuideId={openIssue?.knowledgeEntryId}
+            onUse={(guide) => onApplyGuide(safeIndex, guide)}
+          />
+        )}
+
         <section className="flex flex-col gap-2 border-t border-border pt-3">
           <div className="flex items-center gap-1.5 text-small font-semibold text-foreground">
             <BookOpen aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -389,52 +405,25 @@ export function Step2Issues({
               }}
             />
           )}
-          {guideMatches.length > 0 ? (
+          {wordGuides.length > 0 ? (
             <div className="flex flex-col gap-2">
-              {guideMatches.map((guide) => {
-                const isUsed = openIssue?.knowledgeEntryId === guide.id;
-                return (
-                  <button
-                    key={guide.id}
-                    type="button"
-                    onClick={() => onApplyGuide(safeIndex, guide)}
-                    className={cn(
-                      'flex w-full items-start gap-2.5 rounded-lg border p-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      isUsed
-                        ? 'border-success bg-success-bg'
-                        : 'border-border bg-card hover:bg-accent',
-                    )}
-                  >
-                    <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-small font-semibold text-foreground">{guide.name}</span>
-                      <span className="block text-caption text-muted-foreground">
-                        {guide.categoryName}
-                        {guide.hours ? `, about ${formatHours(guide.hours)}` : ''}
-                      </span>
-                    </span>
-                    {isUsed ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 text-caption font-semibold text-success">
-                        <Check aria-hidden="true" className="size-3.5" />
-                        Used
-                      </span>
-                    ) : (
-                      <span className="flex shrink-0 flex-col items-end text-caption tabular-nums">
-                        {guide.fixedFirstTime != null && (
-                          <strong className="font-semibold text-muted-strong">{guide.fixedFirstTime}% first time</strong>
-                        )}
-                        <span className="font-semibold text-primary">Use</span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {wordGuides.map((guide) => (
+                <GuideButton
+                  key={guide.id}
+                  guide={guide}
+                  used={openIssue?.knowledgeEntryId === guide.id}
+                  score={guide.fixedFirstTime == null ? null : `${guide.fixedFirstTime}% first time`}
+                  onUse={() => onApplyGuide(safeIndex, guide)}
+                />
+              ))}
             </div>
           ) : (
             <p className="text-small text-muted-foreground">
-              {(openIssue?.description.trim().length ?? 0) < 12
-                ? 'Type at least 12 characters and matching guides show here.'
-                : 'No guide matches yet. Choose the system and root cause by hand.'}
+              {aiHelp?.guides.length
+                ? 'No other guide matches.'
+                : (openIssue?.description.trim().length ?? 0) < 12
+                  ? 'Type at least 12 characters and matching guides show here.'
+                  : 'No guide matches yet. Choose the system and root cause by hand.'}
             </p>
           )}
         </section>

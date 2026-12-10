@@ -1,4 +1,4 @@
-import type { FixOffer } from '../../../lib/api/aiApi';
+import type { FixOffer, IssueHintsResult } from '../../../lib/api/aiApi';
 import type { PriorityLevel } from '../../../types';
 import type { UpcomingTrip } from '../../../lib/api/expediteApi';
 import type { EntryOption, IssueCategory } from '../../../lib/api/knowledgeApi';
@@ -12,6 +12,7 @@ import {
 } from '../lib/repairFormSchema';
 import { issueFixHours, sumIssueHours, type DueIssueInput } from '../lib/computeDueAt';
 import type {
+  GuideMatchItem,
   NewTicketAssignee,
   NewTicketCreatePayload,
   NewTicketFormState,
@@ -566,6 +567,57 @@ export function validateNewTicket(values: NewTicketFormState, ctx: ValidationCon
     corporationError,
     firstCreateError,
   };
+}
+
+/** What step 2's AI card shows for the open issue (spec 0042, AC-15, AC-16). */
+export interface AiHelp {
+  guides: (GuideMatchItem & { match: number | null })[];
+  alreadyListed: number[];
+  repeat: IssueHintsResult['repeat'];
+}
+
+const AI_GUIDES_SHOWN = 3;
+/** The create route takes this many offers per issue. */
+const MAX_OFFERS = 5;
+
+/**
+ * Null when there is nothing to show. With AI unusable (`meaning: false`) the hints are word matches,
+ * which Suggested guides already lists. `entries` is empty while the knowledge base is off.
+ */
+export function buildAiHelp(
+  hints: IssueHintsResult | null,
+  entries: ReadonlyMap<string, EntryOption>,
+  categories: ReadonlyMap<string, IssueCategory>,
+): AiHelp | null {
+  if (!hints?.meaning) return null;
+  const guides = hints.knownFixes.slice(0, AI_GUIDES_SHOWN).flatMap((fix) => {
+    const entry = entries.get(fix.entryId);
+    const category = entry && categories.get(entry.categoryId);
+    if (!entry || !category) return [];
+    return [
+      {
+        id: entry.id,
+        name: fix.name,
+        categoryId: category.id,
+        categoryName: category.name,
+        hours: entry.typicalHours ?? entry.estimatedHours,
+        fixedFirstTime: null,
+        match: fix.match,
+      },
+    ];
+  });
+  const { alreadyListed, repeat } = hints;
+  return guides.length || alreadyListed.length || repeat.length ? { guides, alreadyListed, repeat } : null;
+}
+
+/** One issue's offers (spec 0044, AC-38): the AI card's guides first, then the word matches, no guide twice. */
+export function buildOffers(aiIds: readonly string[], wordIds: readonly string[]): FixOffer[] {
+  return [...new Set([...aiIds, ...wordIds])].slice(0, MAX_OFFERS).map((entryId, index) => ({
+    entryId,
+    rank: index + 1,
+    source: aiIds.includes(entryId) ? 'AI' : 'WORD_SEARCH',
+    surface: 'AI_TYPING',
+  }));
 }
 
 export interface BuildPayloadContext {

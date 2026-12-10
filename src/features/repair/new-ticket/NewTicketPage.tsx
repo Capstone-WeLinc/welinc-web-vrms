@@ -22,6 +22,7 @@ import { useLoad } from '../../knowledge-base/hooks/useLoad';
 import { RegisterRequests } from '../components/register/RegisterRequests';
 import { allowedFormGarages } from '../lib/formGarages';
 import { useReferral } from '../hooks/useReferral';
+import { useIssueHints } from '../hooks/useIssueHints';
 import { toCreateProblem, type CreateProblem } from './createErrors';
 import { formatClockTime, formatHours, formatNearDateTime } from '@/lib/utils/format';
 import { computeDueAt } from '../lib/computeDueAt';
@@ -37,7 +38,9 @@ import {
 import {
   PRIORITY_LABELS,
   PRIORITY_ORDER,
+  buildAiHelp,
   buildCreatePayload,
+  buildOffers,
   comebackMechanicIds,
   createEmptyIssue,
   createInitialFormState,
@@ -383,6 +386,19 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   );
   const entriesById = useMemo(() => new Map(data.entries.map((e) => [e.id, e])), [data.entries]);
 
+  // Spec 0042, AC-15 and AC-16: the AI's hints for the open issue. A blank issue above goes by its guide's name.
+  const hints = useIssueHints(
+    {
+      text: currentOpenIssue?.description ?? '',
+      vehicleId: values.vehicleId || undefined,
+      draftIssues: values.issues
+        .slice(0, safeIssueIndex)
+        .map((issue) => issue.description.trim() || entriesById.get(issue.knowledgeEntryId)?.name || 'Issue'),
+    },
+    `${currentOpenIssue?.id}|${values.vehicleId}`,
+  );
+  const aiHelp = useMemo(() => buildAiHelp(hints, entriesById, categoriesById), [categoriesById, entriesById, hints]);
+
   // Live spec 0030 due date calculations for all four priorities
   const dueInputs = useMemo(
     () => issuesToDueInputs(values.issues, entriesById, categoriesById),
@@ -697,7 +713,12 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
 
   // What step 2's panel showed for each issue, recorded as offers on save (spec 0044, AC-38)
   const [offeredByIssue, setOfferedByIssue] = useState<ReadonlyMap<string, string[]>>(new Map());
+  const [aiOfferedByIssue, setAiOfferedByIssue] = useState<ReadonlyMap<string, string[]>>(new Map());
   const openIssueId = currentOpenIssue?.id;
+  const shownAiKey = aiHelp?.guides.map((g) => g.id).join(',') ?? '';
+  if (openIssueId && shownAiKey && (aiOfferedByIssue.get(openIssueId) ?? []).join(',') !== shownAiKey) {
+    setAiOfferedByIssue(new Map(aiOfferedByIssue).set(openIssueId, shownAiKey.split(',')));
+  }
   const shownGuideKey = data.guideMatches.map((g) => g.id).join(',');
   if (openIssueId && shownGuideKey && (offeredByIssue.get(openIssueId) ?? []).join(',') !== shownGuideKey) {
     setOfferedByIssue(new Map(offeredByIssue).set(openIssueId, shownGuideKey.split(',')));
@@ -713,9 +734,9 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
         confirmOdometerJump: confirmJump,
         referralId: initial.referralId ?? undefined,
         offers: new Map(
-          [...offeredByIssue].map(([id, entryIds]) => [
-            id,
-            entryIds.map((entryId, i) => ({ entryId, rank: i + 1, source: 'WORD_SEARCH' as const, surface: 'AI_TYPING' as const })),
+          effectiveValues.issues.map((issue) => [
+            issue.id,
+            buildOffers(aiOfferedByIssue.get(issue.id) ?? [], offeredByIssue.get(issue.id) ?? []),
           ]),
         ),
       });
@@ -772,6 +793,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
       initial.referralId,
       navigate,
       offeredByIssue,
+      aiOfferedByIssue,
       onReloadOptions,
       onReloadTrucks,
       selectedGarage,
@@ -1088,6 +1110,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             categories={data.categories}
             entries={data.entries}
             guideMatches={data.guideMatches}
+            aiHelp={aiHelp}
             categoriesRead={data.categoriesRead}
             entriesRead={data.entriesRead}
             guideRead={data.guideRead}
