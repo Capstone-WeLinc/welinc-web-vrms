@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Link2, Search, X } from 'lucide-react';
+import { Download, Link2, Loader2, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { roleLabel } from '../../../lib/roles';
 import type { AuditChoices } from '../../../lib/api/auditApi';
@@ -50,7 +50,7 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (value
 interface AuditToolbarProps {
   filters: AuditFilterState;
   choices: AuditChoices | null;
-  onRetryChoices: () => void;
+  onRetryChoices?: () => void;
   today: string;
   count: number | null;
   onChange: (patch: Partial<AuditFilterState>) => void;
@@ -58,9 +58,10 @@ interface AuditToolbarProps {
   onCopyLink: () => void;
   /** Absent without the export right. */
   onExport?: () => void;
+  exporting: boolean;
 }
 
-export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, onExport }: AuditToolbarProps) {
+export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, onExport, exporting }: AuditToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox value={filters.q} onSearch={onSearch} />
@@ -78,8 +79,8 @@ export function AuditToolbar({ filters, choices, onRetryChoices, today, count, o
         <Link2 aria-hidden="true" />
       </Button>
       {onExport && (
-        <Button variant="outline" onClick={onExport} disabled={!count}>
-          <Download aria-hidden="true" />
+        <Button variant="outline" onClick={onExport} disabled={!count || exporting} aria-busy={exporting || undefined}>
+          {exporting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Download aria-hidden="true" />}
           Export
         </Button>
       )}

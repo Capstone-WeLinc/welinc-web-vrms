@@ -102,7 +102,7 @@ export function MoreFilters({
   choices: AuditChoices | null;
   filters: AuditFilterState;
   onChange: (patch: Partial<AuditFilterState>) => void;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <Popover>

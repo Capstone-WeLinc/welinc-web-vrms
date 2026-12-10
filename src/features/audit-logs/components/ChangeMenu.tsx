@@ -110,7 +110,7 @@ export function ChangeMenu({
   choices: AuditChoices | null;
   picked: string[];
   onChange: (next: string[]) => void;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <Popover>

@@ -639,9 +639,3 @@ export interface AuditEvent {
   /** A reason or comment: the cancel reason, the unlock reason, or the remarks sent with a move. */
   note: string | null;
 }
-
-export interface AuditActor {
-  id: string;
-  name: string;
-  email: string;
-}

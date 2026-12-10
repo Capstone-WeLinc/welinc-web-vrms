@@ -21,8 +21,9 @@ export function FilterButton({ active, className, children, ...props }: Componen
   );
 }
 
-/** Each menu's own state when the filter choices didn't load. */
-export function ChoicesFailed({ onRetry }: { onRetry: () => void }) {
+/** Each menu's own state without the filter choices: loading, or failed with Try again. */
+export function ChoicesFailed({ onRetry }: { onRetry?: () => void }) {
+  if (!onRetry) return <p className="p-3 text-body text-muted-foreground">Loading…</p>;
   return (
     <div role="alert" className="flex flex-col items-start gap-2 p-3 text-body">
       <p className="text-foreground">The choices didn’t load.</p>

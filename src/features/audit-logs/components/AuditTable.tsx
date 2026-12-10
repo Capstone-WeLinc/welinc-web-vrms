@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { PlateText } from '../../../components/shared/PlateText';
 import { cn } from '../../../lib/utils';
 import type { AuditRow } from '../../../lib/api/auditApi';
@@ -19,6 +19,8 @@ interface AuditTableProps {
   onOpen: (id: string) => void;
   /** What sits under the last row. */
   end: ReactNode;
+  /** Absent when there is nothing older, or the last try failed. */
+  onNearEnd?: () => void;
 }
 
 function columns(panelOpen: boolean, singleGarage: boolean) {
@@ -26,7 +28,24 @@ function columns(panelOpen: boolean, singleGarage: boolean) {
   return singleGarage ? 'audit-cols-one' : 'audit-cols';
 }
 
-export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone, onOpen, end }: AuditTableProps) {
+export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone, onOpen, end, onNearEnd }: AuditTableProps) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  const more = useEffectEvent(() => onNearEnd?.());
+  const watch = !!onNearEnd;
+  // Watching again after every page fires at once when the end is still in view
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!watch || !el) return;
+    const observer = new IntersectionObserver(
+      (hits) => {
+        if (hits.some((hit) => hit.isIntersecting)) more();
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [watch, rows.length]);
+
   const grid = cn('grid items-center gap-3.5 px-4.5', columns(panelOpen, singleGarage));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -108,7 +127,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
             </Fragment>
           );
         })}
-        {end}
+        <div ref={sentinel}>{end}</div>
       </div>
     </div>
   );

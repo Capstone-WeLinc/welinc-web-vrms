@@ -1,13 +1,7 @@
-import type { DeliveryFilters, DeliveryItem, DeliveryKind, DeliveryRow, DeliveryStatus, DeliveryTarget } from '../../../lib/api/deliveriesApi';
+import type { DeliveryFilters, DeliveryKind, DeliveryRow, DeliveryStatus, DeliveryTarget } from '../../../lib/api/deliveriesApi';
 
 // Spec 0029 (child 0004), AC-22: the Deliveries tab's words and URL filters. Pure, so they test
 // without a browser.
-
-export type AuditView = 'activity' | 'deliveries';
-
-export function auditView(raw: string | null): AuditView {
-  return raw === 'deliveries' ? 'deliveries' : 'activity';
-}
 
 export const DELIVERY_STATUSES: DeliveryStatus[] = ['FAILED', 'PENDING', 'SENT', 'DISMISSED'];
 export const DELIVERY_TARGETS: DeliveryTarget[] = ['VMMS', 'BMS', 'EMAIL', 'PUSH'];
@@ -66,21 +60,6 @@ export function deliveryFiltersFrom(params: URLSearchParams): DeliveryFilters {
   };
 }
 
-/** The URL for the Deliveries tab with these filters. */
-export function deliveryParams(filters: DeliveryFilters): Record<string, string> {
-  return {
-    view: 'deliveries',
-    ...(filters.status && { status: filters.status }),
-    ...(filters.target && { target: filters.target }),
-    ...(filters.kind && { kind: filters.kind }),
-  };
-}
-
-/** What the message is about: its ticket, the referral it answers, or nothing. */
-export function deliverySubject(row: Pick<DeliveryRow, 'ticket' | 'referral'>): string | null {
-  return row.ticket?.repairNumber ?? (row.referral ? (row.referral.workOrderNumber ?? 'VMMS fuel anomaly') : null);
-}
-
 /** The last error as people read it: "409 INVALID_REPAIR_EVENT", "TimeoutError", or null. */
 export function lastErrorText(row: Pick<DeliveryRow, 'lastStatusCode' | 'lastError'>): string | null {
   if (row.lastStatusCode && row.lastError) return `${row.lastStatusCode} ${row.lastError}`;
@@ -108,7 +87,7 @@ export function lastAnswer({ target, status, attempts, lastStatusCode: code }: A
   return `${target} is not answering`;
 }
 
-export const deliveryResult = (row: Pick<DeliveryItem, 'status' | 'waitingBehind'>) =>
+export const deliveryResult = (row: Pick<DeliveryRow, 'status' | 'waitingBehind'>) =>
   row.waitingBehind ? 'Waiting' : DELIVERY_STATUS_LABEL[row.status];
 
 export const DELIVERY_SECTIONS: { label: string; statuses: DeliveryStatus[] }[] = [

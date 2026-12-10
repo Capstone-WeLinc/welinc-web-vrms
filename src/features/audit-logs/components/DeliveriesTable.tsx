@@ -2,13 +2,13 @@ import { Fragment } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlateText } from '../../../components/shared/PlateText';
 import { cn } from '../../../lib/utils';
-import type { DeliveryItem } from '../../../lib/api/deliveriesApi';
+import type { DeliveryRow } from '../../../lib/api/deliveriesApi';
 import { manilaDateTime } from '../lib/auditQuery';
 import { DELIVERY_SECTIONS, deliveryTitle, lastAnswer } from '../lib/deliveries';
 import { DeliveryResultPill } from './DeliveryResultPill';
 
 interface DeliveriesTableProps {
-  rows: DeliveryItem[];
+  rows: DeliveryRow[];
   openId: string | null;
   /** Phones show each message as two lines; Retry is in the panel. */
   phone: boolean;

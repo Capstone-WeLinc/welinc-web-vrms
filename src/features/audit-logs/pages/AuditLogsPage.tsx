@@ -13,12 +13,15 @@ import { AuditPanel, type ShowOnly } from '../components/AuditPanel';
 import { AuditEmpty, TableSkeleton } from '../components/AuditStates';
 import { AuditTable } from '../components/AuditTable';
 import { DeliveriesTab } from '../components/DeliveriesTab';
-import { PanelShell } from '../components/PanelShell';
 import { AuditToolbar, FilterChips } from '../components/AuditToolbar';
-import { useFixtureAudit } from '../hooks/useFixtureAudit';
-import { useFixtureDeliveries } from '../hooks/useFixtureDeliveries';
+import { useAuditChoices } from '../hooks/useAuditChoices';
+import { useAuditExport } from '../hooks/useAuditExport';
+import { useAuditLog } from '../hooks/useAuditLog';
+import { useAuditRow } from '../hooks/useAuditRow';
+import { useDeliveries } from '../hooks/useDeliveries';
 import { usePanelKeys } from '../hooks/usePanelKeys';
 import {
+  apiParams,
   DEFAULT_FILTERS,
   isRecentPeriod,
   jumpFilters,
@@ -47,8 +50,10 @@ export function AuditLogsPage() {
   const { state: historyState } = useLocation();
   const pushed = !!(historyState as { auditRow?: boolean } | null)?.auditRow;
   const [today] = useState(() => manilaDay(new Date()));
-  const audit = useFixtureAudit(filters, today, garageName);
-  const deliveries = useFixtureDeliveries(address.delivery, today, garageName);
+  const audit = useAuditLog(filters, today, picker.garageId);
+  const { choices, retry: retryChoices } = useAuditChoices(picker.garageId);
+  const exporter = useAuditExport();
+  const deliveries = useDeliveries(address.delivery, picker.garageId, address.view === 'deliveries');
 
   const update = useCallback(
     (patch: Partial<AuditAddress>) =>
@@ -90,32 +95,45 @@ export function AuditLogsPage() {
 
   // The open change: up and down walk the loaded list, and are off for a row that isn't in it
   const openId = address.view === 'timeline' ? address.row : null;
-  const detail = openId ? audit.detailOf(openId) : null;
-  const index = audit.rows.findIndex((row) => row.id === openId);
+  const row = useAuditRow(openId);
+  const detail = row.status === 'ready' ? row.detail : null;
+  const index = audit.rows.findIndex((item) => item.id === openId);
   const openRow = useCallback(
-    (row: string | null) => {
-      if (phone && row && !address.row) {
-        setSearchParams((current) => toParams({ ...parseAddress(current), row }), { state: { auditRow: true } });
-      } else if (!row && pushed) navigate(-1);
-      else update({ row });
+    (next: string | null) => {
+      if (phone && next && !address.row) {
+        setSearchParams((current) => toParams({ ...parseAddress(current), row: next }), { state: { auditRow: true } });
+      } else if (!next && pushed) navigate(-1);
+      else update({ row: next });
     },
     [phone, address.row, pushed, setSearchParams, navigate, update],
   );
   const close = useCallback(() => openRow(null), [openRow]);
+
+  // AC-14: a link to a row inside a run answers as the run, so the address takes the run's id
+  const runId = detail && detail.id !== openId ? detail.id : null;
+  useEffect(() => {
+    if (runId) update({ row: runId });
+  }, [runId, update]);
+
   const previousId = index > 0 ? audit.rows[index - 1].id : null;
   const nextId = index >= 0 ? audit.rows[index + 1]?.id : undefined;
+  // Past the last loaded row, the next page loads first
+  const nextPage = index >= 0 && !nextId && audit.hasOlder;
   const nav = {
     onPrevious: previousId ? () => openRow(previousId) : undefined,
-    onNext: nextId ? () => openRow(nextId) : undefined,
+    onNext: nextId
+      ? () => openRow(nextId)
+      : nextPage
+        ? () => void audit.loadOlder().then((rows) => rows?.[0] && openRow(rows[0].id))
+        : undefined,
     onClose: close,
   };
   const headingRef = usePanelKeys({ openId, ...nav });
 
-  const openNearby = (id: string) => {
-    if (audit.rows.some((row) => row.id === id)) return openRow(id);
-    const target = audit.detailOf(id);
-    if (!target?.truck) return openRow(id);
-    const next = jumpFilters(manilaDay(target.at), today, target.truck.id);
+  // On this ticket: every row there is about the open row's truck
+  const openNearby = (id: string, at: string) => {
+    if (audit.rows.some((item) => item.id === id) || !detail?.truck) return openRow(id);
+    const next = jumpFilters(manilaDay(at), today, detail.truck.id);
     update({ filters: next, row: id });
     showToast(next.period === '30d' ? 'Showing this truck, last 30 days' : `Showing this truck since ${next.from}`, 'info');
   };
@@ -139,13 +157,14 @@ export function AuditLogsPage() {
       {audit.olderFailed && (
         <p role="alert">
           Older changes didn’t load.{' '}
-          <Button variant="link" className="h-auto p-0 max-md:min-h-11" onClick={audit.retry}>
+          <Button variant="link" className="h-auto p-0 max-md:min-h-11" onClick={() => void audit.loadOlder()}>
             Try again
           </Button>
         </p>
       )}
-      {picker.single && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
-      {isRecentPeriod(filters.period) ? (
+      {audit.hasOlder && !audit.olderFailed && <p>Loading older changes…</p>}
+      {!audit.hasOlder && picker.single && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
+      {audit.hasOlder ? null : isRecentPeriod(filters.period) ? (
         <p>
           Older changes:{' '}
           <Button variant="link" className="h-auto p-0 max-md:min-h-11" onClick={() => setFilters({ period: '30d', from: '', to: '' })}>
@@ -158,7 +177,7 @@ export function AuditLogsPage() {
     </div>
   );
 
-  const count = audit.status === 'ready' ? audit.rows.length : null;
+  const count = audit.status === 'ready' ? audit.total : null;
   let table;
   if (audit.status === 'loading') table = <TableSkeleton />;
   else if (audit.status === 'error') {
@@ -192,6 +211,7 @@ export function AuditLogsPage() {
         phone={phone}
         onOpen={openRow}
         end={end}
+        onNearEnd={audit.hasOlder && !audit.olderFailed ? () => void audit.loadOlder() : undefined}
       />
     );
   }
@@ -221,38 +241,41 @@ export function AuditLogsPage() {
         {phone ? (
           <AuditFilterSheet
             filters={filters}
-            choices={audit.choices}
+            choices={choices}
             today={today}
             count={count}
             onChange={setFilters}
             onSearch={setSearchText}
-            onRetryChoices={audit.retry}
+            onRetryChoices={retryChoices}
           />
         ) : (
           <AuditToolbar
             filters={filters}
-            choices={audit.choices}
-            onRetryChoices={audit.retry}
+            choices={choices}
+            onRetryChoices={retryChoices}
             today={today}
             count={count}
             onChange={setFilters}
             onSearch={setSearchText}
             onCopyLink={copyLink}
-            onExport={canExport ? () => showToast('Audit log exported', 'success') : undefined}
+            onExport={canExport ? () => void exporter.run(apiParams(filters, today, picker.garageId)) : undefined}
+            exporting={exporter.busy}
           />
         )}
-        <FilterChips filters={filters} choices={audit.choices} onChange={(next) => update({ filters: next })} />
+        <FilterChips filters={filters} choices={choices} onChange={(next) => update({ filters: next })} />
         <div className="flex min-h-0 flex-1 gap-3.5">
           <section aria-label="Changes" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border bg-card md:overflow-hidden">
             {table}
           </section>
-          {detail && (
-            <AuditPanel detail={detail} headingRef={headingRef} onOpenNearby={openNearby} onShowOnly={showOnly} {...nav} />
-          )}
-          {openId && !detail && (
-            <PanelShell title="Change" rowKey={openId} headingRef={headingRef} onClose={close}>
-              <p className="text-body text-muted-foreground">This change isn’t available.</p>
-            </PanelShell>
+          {openId && (
+            <AuditPanel
+              openId={openId}
+              row={row}
+              headingRef={headingRef}
+              onOpenNearby={openNearby}
+              onShowOnly={showOnly}
+              {...nav}
+            />
           )}
         </div>
       </TabsContent>

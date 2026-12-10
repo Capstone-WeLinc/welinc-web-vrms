@@ -1,58 +1,63 @@
 import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
-import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getDeliveries, type DeliveryFilters, type DeliveryList } from '../../../lib/api/deliveriesApi';
 
-type Loaded = { key: string; status: 'ready'; list: DeliveryList } | { key: string; status: 'error'; message: string };
+type Loaded = { key: string } & ({ status: 'ready'; list: DeliveryList } | { status: 'error' });
 
 /** The newest 100 that match: failed rows first, then the rest, newest first. */
 const LIMIT = 100;
 
 /**
- * Spec 0029, AC-22: messages to VMMS and BMS, refetched in the background while the page shows
- * (the worker sends every 15 s). With `enabled` false it loads only once, for the tab's count.
+ * Spec 0029, AC-22: messages to VMMS and BMS under the picked garage, refetched in the background
+ * while the page shows (the worker sends every 15 s). With `enabled` false it loads only once, for
+ * the tab's count.
  */
-export function useDeliveries(filters: DeliveryFilters, enabled: boolean) {
+export function useDeliveries(filters: DeliveryFilters, garageId: string | undefined, enabled: boolean) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const key = `${attempt}:${filters.status ?? ''}:${filters.target ?? ''}:${filters.kind ?? ''}`;
+  const [failedCount, setFailedCount] = useState(0);
+  const key = `${attempt}:${garageId ?? ''}:${filters.status ?? ''}:${filters.target ?? ''}:${filters.kind ?? ''}`;
 
+  const fetchList = (quiet: boolean) => getDeliveries({ ...filters, garageId, limit: LIMIT }, { quiet });
   useEffect(() => {
     let cancelled = false;
-    getDeliveries({ ...filters, limit: LIMIT })
+    fetchList(false)
       .then((list) => {
-        if (!cancelled) setLoaded({ key, status: 'ready', list });
+        if (cancelled) return;
+        setFailedCount(list.failedCount);
+        setLoaded({ key, status: 'ready', list });
       })
-      .catch((err) => {
-        if (!cancelled) setLoaded({ key, status: 'error', message: getApiErrorMessage(err, 'Deliveries didn’t load.') });
+      .catch(() => {
+        if (!cancelled) setLoaded({ key, status: 'error' });
       });
     return () => {
       cancelled = true;
     };
-    // key carries the filters and the retry count
+    // key carries the filters, the garage and the retry count
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const current = loaded?.key === key ? loaded : null;
-  const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
+  const status: 'loading' | 'error' | 'ready' = current?.status ?? 'loading';
 
-  useLiveRefresh(
-    () =>
-      getDeliveries({ ...filters, limit: LIMIT }, { quiet: true }).then((list) =>
-        setLoaded((prev) => {
-          if (prev?.key !== key) return prev;
-          if (prev.status === 'ready' && JSON.stringify(prev.list) === JSON.stringify(list)) return prev;
-          return { key, status: 'ready', list };
-        }),
-      ),
-    { enabled: enabled && state === 'ready', mode: 'list', anyTicket: true, queue: 'deliveries' },
-  );
+  // An answer that lands after the filters moved on is dropped by the key check
+  const refresh = () =>
+    fetchList(true).then((list) => {
+      setFailedCount(list.failedCount);
+      setLoaded((prev) => {
+        if (prev?.key !== key) return prev;
+        if (prev.status === 'ready' && JSON.stringify(prev.list) === JSON.stringify(list)) return prev;
+        return { key, status: 'ready', list };
+      });
+    });
+  useLiveRefresh(refresh, { enabled: enabled && status === 'ready', mode: 'list', anyTicket: true, queue: 'deliveries' });
 
   return {
-    state,
+    status,
     rows: current?.status === 'ready' ? current.list.items : [],
-    failedCount: current?.status === 'ready' ? current.list.failedCount : null,
-    errorMessage: current?.status === 'error' ? current.message : undefined,
-    retry: () => setAttempt((n) => n + 1),
+    failedCount,
+    reload: () => setAttempt((n) => n + 1),
+    /** After Retry or Dismiss: the same list again, without a skeleton. */
+    refresh: () => void refresh().catch(() => undefined),
   };
 }

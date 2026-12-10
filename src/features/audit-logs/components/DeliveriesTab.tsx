@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { History } from 'lucide-react';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { showToast } from '../../../context/toast';
-import type { DeliveryFilters } from '../../../lib/api/deliveriesApi';
-import type { DeliveriesData } from '../hooks/useFixtureDeliveries';
+import { dismissDelivery, retryDelivery, type DeliveryDetail, type DeliveryFilters } from '../../../lib/api/deliveriesApi';
+import { getApiErrorMessage } from '../../../lib/api/errors';
+import type { useDeliveries } from '../hooks/useDeliveries';
+import { useDelivery } from '../hooks/useDelivery';
 import { usePanelKeys } from '../hooks/usePanelKeys';
 import {
   DELIVERY_KIND_LABEL,
@@ -18,7 +21,6 @@ import {
 import { TableSkeleton } from './AuditStates';
 import { DeliveriesTable } from './DeliveriesTable';
 import { DeliveryPanel } from './DeliveryPanel';
-import { PanelShell } from './PanelShell';
 
 const ANY = 'any';
 
@@ -73,7 +75,7 @@ export function DeliveryToolbar({ filters, onChange }: { filters: DeliveryFilter
 }
 
 interface DeliveriesTabProps {
-  data: DeliveriesData;
+  data: ReturnType<typeof useDeliveries>;
   filters: DeliveryFilters;
   openId: string | null;
   canRespond: boolean;
@@ -83,7 +85,8 @@ interface DeliveriesTabProps {
 }
 
 export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilter, onOpen }: DeliveriesTabProps) {
-  const detail = openId ? data.detailOf(openId) : null;
+  const listed = data.rows.find((row) => row.id === openId);
+  const { state: open, replace } = useDelivery(openId, listed ? `${listed.status}:${listed.attempts}` : '');
   const index = data.rows.findIndex((row) => row.id === openId);
   const previous = index > 0 ? data.rows[index - 1].id : undefined;
   const next = index >= 0 ? data.rows[index + 1]?.id : undefined;
@@ -94,14 +97,23 @@ export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilt
   };
   const headingRef = usePanelKeys({ openId, ...nav });
 
-  const retry = (id: string) => {
-    data.retry(id);
-    showToast('Sending again', 'success');
+  const [busy, setBusy] = useState(false);
+  /** Retry and Dismiss: the answer fills the panel and the list reads again, a refusal included. */
+  const act = async (id: string, call: () => Promise<DeliveryDetail>, done: string) => {
+    setBusy(true);
+    try {
+      const answer = await call();
+      if (id === openId) replace(answer);
+      showToast(done, 'success');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'That didn’t go through. Try again.'), 'error');
+    } finally {
+      setBusy(false);
+      data.refresh();
+    }
   };
-  const dismiss = (id: string, reason: string) => {
-    data.dismiss(id, reason);
-    showToast('Message dismissed', 'success');
-  };
+  const retry = (id: string) => void act(id, () => retryDelivery(id), 'Sending again');
+  const dismiss = (id: string, reason: string) => void act(id, () => dismissDelivery(id, reason), 'Message dismissed');
 
   const filtered = !!(filters.status || filters.target || filters.kind);
   let body;
@@ -118,7 +130,7 @@ export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilt
     );
   } else {
     body = (
-      <DeliveriesTable rows={data.rows} openId={openId} phone={phone} onOpen={onOpen} onRetry={canRespond ? retry : undefined} />
+      <DeliveriesTable rows={data.rows} openId={openId} phone={phone} onOpen={onOpen} onRetry={canRespond && !busy ? retry : undefined} />
     );
   }
 
@@ -132,19 +144,16 @@ export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilt
             <p className="px-4 py-3 text-center text-small text-muted-foreground">Showing 100 messages. Use the filters to find others.</p>
           )}
         </section>
-        {detail && (
+        {openId && (
           <DeliveryPanel
             {...nav}
-            delivery={detail}
+            openId={openId}
+            state={open}
             headingRef={headingRef}
-            onRetry={canRespond ? () => retry(detail.id) : undefined}
-            onDismiss={canRespond ? (reason) => dismiss(detail.id, reason) : undefined}
+            busy={busy}
+            onRetry={canRespond ? () => retry(openId) : undefined}
+            onDismiss={canRespond ? (reason) => dismiss(openId, reason) : undefined}
           />
-        )}
-        {openId && !detail && (
-          <PanelShell title="Message" rowKey={openId} headingRef={headingRef} onClose={nav.onClose}>
-            <p className="text-body text-muted-foreground">This message isn’t available.</p>
-          </PanelShell>
         )}
       </div>
     </>

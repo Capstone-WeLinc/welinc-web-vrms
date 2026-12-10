@@ -31,6 +31,10 @@ export interface DeliveryRow {
   referral: { id: string; workOrderNumber: string | null } | null;
   /** Still retrying after 3 attempts: a missing grant shows within minutes. */
   warning: boolean;
+  /** The truck the message is about, when there is one (spec 0045). */
+  truck: { id: string | null; plate: string; model: string } | null;
+  /** Held back by a failed message sent earlier (spec 0045). */
+  waitingBehind: boolean;
 }
 
 export interface DeliveryList {
@@ -51,15 +55,16 @@ export interface DeliveryDetail extends DeliveryRow {
 }
 
 export type DeliveryFilters = { status?: DeliveryStatus; target?: DeliveryTarget; kind?: DeliveryKind };
+type DeliveryQuery = DeliveryFilters & { garageId?: string; cursor?: string; limit?: number };
 
 /** `quiet` skips the global error toasts, for a background refetch. */
-export async function getDeliveries(params: DeliveryFilters & { cursor?: string; limit?: number } = {}, options: { quiet?: boolean } = {}) {
+export async function getDeliveries(params: DeliveryQuery = {}, options: { quiet?: boolean } = {}) {
   const response = await api.get<DeliveryList>('/vrms/deliveries', { params, quiet: options.quiet });
   return response.data;
 }
 
-export async function getDelivery(id: string) {
-  const response = await api.get<DeliveryDetail>(`/vrms/deliveries/${encodeURIComponent(id)}`);
+export async function getDelivery(id: string, options: { quiet?: boolean } = {}) {
+  const response = await api.get<DeliveryDetail>(`/vrms/deliveries/${encodeURIComponent(id)}`, { quiet: options.quiet });
   return response.data;
 }
 
@@ -72,12 +77,3 @@ export async function dismissDelivery(id: string, reason: string) {
   const response = await api.post<DeliveryDetail>(`/vrms/deliveries/${encodeURIComponent(id)}/dismiss`, { reason });
   return response.data;
 }
-
-/** Spec 0045: what the deliveries list and detail add. */
-export interface DeliveryExtra {
-  truck: { id: string | null; plate: string; model: string } | null;
-  /** Held back by a failed message sent earlier. */
-  waitingBehind: boolean;
-}
-export type DeliveryItem = DeliveryRow & DeliveryExtra;
-export type DeliveryItemDetail = DeliveryDetail & DeliveryExtra;

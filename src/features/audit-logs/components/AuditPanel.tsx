@@ -1,10 +1,12 @@
 import type { Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PlateText } from '../../../components/shared/PlateText';
 import { roleLabel } from '../../../lib/roles';
 import type { AuditRowDetail } from '../../../lib/api/auditApi';
 import { manilaDateTime, manilaDateTimeSeconds, manilaTime } from '../lib/auditQuery';
+import type { AuditRowState } from '../hooks/useAuditRow';
 import { garageMeaning, sourceLabel, summaryString } from '../lib/auditWords';
 import { ActorTile } from './ActorTile';
 import { Fact, PanelShell, type PanelNav } from './PanelShell';
@@ -68,44 +70,81 @@ function Changes({ detail }: { detail: AuditRowDetail }) {
 }
 
 interface AuditPanelProps extends PanelNav {
-  detail: AuditRowDetail;
+  /** The open row's id. */
+  openId: string;
+  row: AuditRowState;
   headingRef: Ref<HTMLHeadingElement>;
-  onOpenNearby: (id: string) => void;
+  onOpenNearby: (id: string, at: string) => void;
   onShowOnly: (what: ShowOnly) => void;
 }
 
-export function AuditPanel({ detail, headingRef, onOpenNearby, onShowOnly, ...nav }: AuditPanelProps) {
-  const { actor, truck, movedFrom } = detail;
-  const person = actor.source === 'PERSON';
-  // An old row without a user id has no person to narrow to
-  const canNarrowActor = !person || !!actor.id;
-  const garages = detail.type === 'PERSON_GARAGES_CHANGED' ? detail.fields[0] : undefined;
+interface DetailBodyProps {
+  detail: AuditRowDetail;
+  onOpenNearby: (id: string, at: string) => void;
+}
 
+/** One shell whatever the state, so focus and the sheet stay put while the row loads. */
+export function AuditPanel({ openId, row, headingRef, onOpenNearby, onShowOnly, ...nav }: AuditPanelProps) {
+  const detail = row.status === 'ready' ? row.detail : null;
   return (
     <PanelShell
       {...nav}
-      title={detail.title}
-      rowKey={detail.id}
+      title={detail?.title ?? 'Change'}
+      rowKey={openId}
       headingRef={headingRef}
-      footer={
-        <>
-          <span className="mr-1 text-body text-muted-foreground">Show only this</span>
-          {canNarrowActor && (
-            <Button variant="outline" size="sm" onClick={() => onShowOnly('person')}>
-              {person ? 'Person' : 'Source'}
-            </Button>
-          )}
-          {truck && (
-            <Button variant="outline" size="sm" onClick={() => onShowOnly('truck')}>
-              Truck
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => onShowOnly('change')}>
-            Change
-          </Button>
-        </>
-      }
+      footer={detail && <ShowOnlyButtons detail={detail} onShowOnly={onShowOnly} />}
     >
+      {detail && <DetailBody detail={detail} onOpenNearby={onOpenNearby} />}
+      {row.status === 'loading' && (
+        <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-3">
+          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      )}
+      {row.status === 'missing' && <p className="text-body text-muted-foreground">This change isn’t available.</p>}
+      {row.status === 'error' && (
+        <div role="alert" className="flex flex-col items-start gap-2 text-body">
+          <p className="text-foreground">This change didn’t load.</p>
+          <Button variant="outline" size="sm" onClick={row.retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+    </PanelShell>
+  );
+}
+
+function ShowOnlyButtons({ detail, onShowOnly }: { detail: AuditRowDetail; onShowOnly: (what: ShowOnly) => void }) {
+  const person = detail.actor.source === 'PERSON';
+  // An old row without a user id has no person to narrow to
+  const canNarrowActor = !person || !!detail.actor.id;
+  return (
+    <>
+      <span className="mr-1 text-body text-muted-foreground">Show only this</span>
+      {canNarrowActor && (
+        <Button variant="outline" size="sm" onClick={() => onShowOnly('person')}>
+          {person ? 'Person' : 'Source'}
+        </Button>
+      )}
+      {detail.truck && (
+        <Button variant="outline" size="sm" onClick={() => onShowOnly('truck')}>
+          Truck
+        </Button>
+      )}
+      <Button variant="outline" size="sm" onClick={() => onShowOnly('change')}>
+        Change
+      </Button>
+    </>
+  );
+}
+
+function DetailBody({ detail, onOpenNearby }: DetailBodyProps) {
+  const { actor, truck, movedFrom } = detail;
+  const person = actor.source === 'PERSON';
+  const garages = detail.type === 'PERSON_GARAGES_CHANGED' ? detail.fields[0] : undefined;
+
+  return (
       <div className="flex flex-col gap-4 text-body">
         <div className="flex items-center gap-3">
           <ActorTile actor={actor} className="size-10 text-body" />
@@ -173,7 +212,7 @@ export function AuditPanel({ detail, headingRef, onOpenNearby, onShowOnly, ...na
                   <button
                     type="button"
                     aria-current={row.id === detail.id ? 'true' : undefined}
-                    onClick={() => onOpenNearby(row.id)}
+                    onClick={() => onOpenNearby(row.id, row.at)}
                     className="flex w-full items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-small outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-info-bg"
                   >
                     <span className="w-30.5 shrink-0 text-muted-foreground tabular-nums">{manilaDateTime(row.at)}</span>
@@ -185,6 +224,5 @@ export function AuditPanel({ detail, headingRef, onOpenNearby, onShowOnly, ...na
           </section>
         )}
       </div>
-    </PanelShell>
   );
 }

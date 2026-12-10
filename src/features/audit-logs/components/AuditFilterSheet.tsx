@@ -31,7 +31,7 @@ interface AuditFilterSheetProps {
   count: number | null;
   onChange: (patch: Partial<AuditFilterState>) => void;
   onSearch: (q: string) => void;
-  onRetryChoices: () => void;
+  onRetryChoices?: () => void;
 }
 
 function Row({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {

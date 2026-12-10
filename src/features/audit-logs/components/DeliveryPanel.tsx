@@ -2,11 +2,13 @@ import { useState, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PlateText } from '../../../components/shared/PlateText';
 import { cn } from '../../../lib/utils';
-import type { DeliveryItemDetail } from '../../../lib/api/deliveriesApi';
+import type { DeliveryDetail } from '../../../lib/api/deliveriesApi';
+import type { DeliveryState } from '../hooks/useDelivery';
 import { manilaDateTime, manilaTime } from '../lib/auditQuery';
 import { deliveryTitle, lastAnswer, lastErrorText } from '../lib/deliveries';
 import { DeliveryResultPill } from './DeliveryResultPill';
@@ -23,7 +25,7 @@ function Notice({ bad, title, children }: { bad?: boolean; title: string; childr
   );
 }
 
-function State({ delivery }: { delivery: DeliveryItemDetail }) {
+function State({ delivery }: { delivery: DeliveryDetail }) {
   const { status, target, ticket, attempts, waitingBehind, lastStatusCode } = delivery;
   const answer = lastAnswer(delivery);
   if (status === 'FAILED') {
@@ -54,14 +56,14 @@ function State({ delivery }: { delivery: DeliveryItemDetail }) {
 }
 
 /** Retry now and Dismiss; Dismiss opens a reason box first. */
-function Actions({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: (reason: string) => void }) {
+function Actions({ busy, onRetry, onDismiss }: { busy: boolean; onRetry: () => void; onDismiss: (reason: string) => void }) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [short, setShort] = useState(false);
   if (!asking) {
     return (
       <>
-        <Button size="sm" onClick={onRetry}>
+        <Button size="sm" disabled={busy} onClick={onRetry}>
           <RotateCw aria-hidden="true" />
           Retry now
         </Button>
@@ -89,7 +91,7 @@ function Actions({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: (reas
         <Button type="button" size="sm" variant="outline" onClick={() => setAsking(false)}>
           Keep it
         </Button>
-        <Button type="submit" size="sm" variant="destructive">
+        <Button type="submit" size="sm" variant="destructive" disabled={busy}>
           Dismiss message
         </Button>
       </div>
@@ -98,28 +100,55 @@ function Actions({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: (reas
 }
 
 interface DeliveryPanelProps extends PanelNav {
-  delivery: DeliveryItemDetail;
+  openId: string;
+  state: DeliveryState;
   headingRef: Ref<HTMLHeadingElement>;
+  busy: boolean;
   /** Both absent without the right to answer other systems. */
   onRetry?: () => void;
   onDismiss?: (reason: string) => void;
 }
 
-export function DeliveryPanel({ delivery, headingRef, onRetry, onDismiss, ...nav }: DeliveryPanelProps) {
-  const { truck, ticket, referral, lastAttemptAt, attempts, manualRetryCount, dismissReason } = delivery;
-  const error = lastErrorText(delivery);
+/** One shell whatever the state, so focus and the sheet stay put while the message loads. */
+export function DeliveryPanel({ openId, state, headingRef, busy, onRetry, onDismiss, ...nav }: DeliveryPanelProps) {
+  const delivery = state.status === 'ready' ? state.delivery : null;
   return (
     <PanelShell
       {...nav}
-      title={deliveryTitle(delivery)}
-      rowKey={delivery.id}
+      title={delivery ? deliveryTitle(delivery) : 'Message'}
+      rowKey={openId}
       headingRef={headingRef}
       footer={
-        delivery.status === 'FAILED' && onRetry && onDismiss ? (
-          <Actions key={delivery.id} onRetry={onRetry} onDismiss={onDismiss} />
+        delivery?.status === 'FAILED' && onRetry && onDismiss ? (
+          <Actions key={delivery.id} busy={busy} onRetry={onRetry} onDismiss={onDismiss} />
         ) : undefined
       }
     >
+      {delivery && <DeliveryBody delivery={delivery} />}
+      {state.status === 'loading' && (
+        <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-3">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      )}
+      {state.status === 'missing' && <p className="text-body text-muted-foreground">This message isn’t available.</p>}
+      {state.status === 'error' && (
+        <div role="alert" className="flex flex-col items-start gap-2 text-body">
+          <p className="text-foreground">This message didn’t load.</p>
+          <Button variant="outline" size="sm" onClick={state.retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+    </PanelShell>
+  );
+}
+
+function DeliveryBody({ delivery }: { delivery: DeliveryDetail }) {
+  const { truck, ticket, referral, lastAttemptAt, attempts, manualRetryCount, dismissReason } = delivery;
+  const error = lastErrorText(delivery);
+  return (
       <div className="flex flex-col gap-4 text-body">
         <State delivery={delivery} />
         <dl className="audit-facts grid items-baseline gap-x-3 gap-y-1.5">
@@ -165,6 +194,5 @@ export function DeliveryPanel({ delivery, headingRef, onRetry, onDismiss, ...nav
           </pre>
         </details>
       </div>
-    </PanelShell>
   );
 }

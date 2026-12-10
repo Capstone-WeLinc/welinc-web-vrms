@@ -201,7 +201,7 @@ export interface FilterChip {
 const NOT_A_PERSON: Record<string, string> = { SYSTEM: 'System', VMMS: 'VMMS', BMS: 'BMS' };
 
 export const personName = (id: string, choices: AuditChoices | null) =>
-  NOT_A_PERSON[id] ?? choices?.people.find((p) => p.id === id)?.name ?? 'Deleted user';
+  NOT_A_PERSON[id] ?? (choices ? (choices.people.find((p) => p.id === id)?.name ?? 'Deleted user') : '…');
 
 /** "A", "A and B", "A, B and 2 more". */
 function shortList(names: string[]): string {
