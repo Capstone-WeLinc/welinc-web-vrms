@@ -1297,3 +1297,10 @@
 @utility audit-facts {
   grid-template-columns: 4.5rem minmax(0, 1fr);
 }
+/* Spec 0045: the Deliveries table. Created, Truck, Message, Result, Last answer, Retry. */
+@utility delivery-cols {
+  grid-template-columns: 128px minmax(0, 206px) minmax(0, 200px) 92px minmax(0, 1fr) 64px;
+}
+@utility delivery-cols-open {
+  grid-template-columns: 128px 76px minmax(0, 1fr) 92px;
+}

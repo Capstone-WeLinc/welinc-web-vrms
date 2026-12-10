@@ -8,9 +8,11 @@ import { useGaragePickStore } from '../../garages/garagePickerStore';
 import { useGaragePicker } from '../../garages/useGaragePicker';
 import { AuditPanel, type ShowOnly } from '../components/AuditPanel';
 import { AuditTable } from '../components/AuditTable';
+import { DeliveriesTab } from '../components/DeliveriesTab';
 import { PanelShell } from '../components/PanelShell';
 import { AuditToolbar, FilterChips } from '../components/AuditToolbar';
 import { useFixtureAudit } from '../hooks/useFixtureAudit';
+import { useFixtureDeliveries } from '../hooks/useFixtureDeliveries';
 import { usePanelKeys } from '../hooks/usePanelKeys';
 import {
   DEFAULT_FILTERS,
@@ -35,8 +37,10 @@ export function AuditLogsPage() {
   const picker = useGaragePicker();
   const garageName = picker.garageId ? picker.label : undefined;
   const canExport = useCan('reports.export');
+  const canRespond = useCan('integration.respond');
   const [today] = useState(() => manilaDay(new Date()));
   const audit = useFixtureAudit(filters, today, garageName);
+  const deliveries = useFixtureDeliveries(address.delivery, today, garageName);
 
   const update = useCallback(
     (patch: Partial<AuditAddress>) =>
@@ -139,7 +143,15 @@ export function AuditLogsPage() {
         <h1 className="pb-2 text-title text-foreground">Audit log</h1>
         <TabsList>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
+          <TabsTrigger value="deliveries">
+            Deliveries
+            {deliveries.failedCount > 0 && (
+              <span className="inline-flex min-w-5 items-center justify-center rounded-md bg-destructive px-1 text-caption text-destructive-foreground tabular-nums">
+                {deliveries.failedCount.toLocaleString()}
+                <span className="sr-only"> failed</span>
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="timeline" className="flex min-h-0 flex-col gap-2.5">
@@ -176,7 +188,16 @@ export function AuditLogsPage() {
           )}
         </div>
       </TabsContent>
-      <TabsContent value="deliveries" />
+      <TabsContent value="deliveries" className="flex min-h-0 flex-col gap-2.5">
+        <DeliveriesTab
+          data={deliveries}
+          filters={address.delivery}
+          openId={address.view === 'deliveries' ? address.row : null}
+          canRespond={canRespond}
+          onFilter={(delivery) => update({ delivery })}
+          onOpen={openRow}
+        />
+      </TabsContent>
     </Tabs>
   );
 }

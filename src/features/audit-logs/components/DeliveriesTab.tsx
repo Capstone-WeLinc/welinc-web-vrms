@@ -1,0 +1,125 @@
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { showToast } from '../../../context/toast';
+import type { DeliveryFilters } from '../../../lib/api/deliveriesApi';
+import type { DeliveriesData } from '../hooks/useFixtureDeliveries';
+import { usePanelKeys } from '../hooks/usePanelKeys';
+import {
+  DELIVERY_KIND_LABEL,
+  DELIVERY_KINDS,
+  DELIVERY_STATUS_LABEL,
+  DELIVERY_STATUSES,
+  DELIVERY_TARGET_LABEL,
+  DELIVERY_TARGETS,
+} from '../lib/deliveries';
+import { DeliveriesTable } from './DeliveriesTable';
+import { DeliveryPanel } from './DeliveryPanel';
+import { PanelShell } from './PanelShell';
+
+const ANY = 'any';
+
+function Filter<T extends string>({
+  label,
+  any,
+  value,
+  options,
+  names,
+  onChange,
+}: {
+  label: string;
+  any: string;
+  value: T | undefined;
+  options: T[];
+  names: Record<T, string>;
+  onChange: (value: T | undefined) => void;
+}) {
+  return (
+    <Select value={value ?? ANY} onValueChange={(next) => onChange(next === ANY ? undefined : (next as T))}>
+      <SelectTrigger aria-label={label} className="w-auto">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ANY}>{any}</SelectItem>
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            {names[option]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function DeliveryToolbar({ filters, onChange }: { filters: DeliveryFilters; onChange: (next: DeliveryFilters) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Filter label="Result" any="Any result" value={filters.status} options={DELIVERY_STATUSES} names={DELIVERY_STATUS_LABEL}
+        onChange={(status) => onChange({ ...filters, status })} />
+      <Filter label="System" any="All systems" value={filters.target} options={DELIVERY_TARGETS} names={DELIVERY_TARGET_LABEL}
+        onChange={(target) => onChange({ ...filters, target })} />
+      <Filter label="Message" any="All messages" value={filters.kind} options={DELIVERY_KINDS} names={DELIVERY_KIND_LABEL}
+        onChange={(kind) => onChange({ ...filters, kind })} />
+      {(filters.status || filters.target || filters.kind) && (
+        <Button variant="link" size="sm" onClick={() => onChange({})}>
+          Clear all
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface DeliveriesTabProps {
+  data: DeliveriesData;
+  filters: DeliveryFilters;
+  openId: string | null;
+  canRespond: boolean;
+  onFilter: (next: DeliveryFilters) => void;
+  onOpen: (id: string | null) => void;
+}
+
+export function DeliveriesTab({ data, filters, openId, canRespond, onFilter, onOpen }: DeliveriesTabProps) {
+  const detail = openId ? data.detailOf(openId) : null;
+  const index = data.rows.findIndex((row) => row.id === openId);
+  const previous = index > 0 ? data.rows[index - 1].id : undefined;
+  const next = index >= 0 ? data.rows[index + 1]?.id : undefined;
+  const nav = {
+    onPrevious: previous ? () => onOpen(previous) : undefined,
+    onNext: next ? () => onOpen(next) : undefined,
+    onClose: () => onOpen(null),
+  };
+  const headingRef = usePanelKeys({ openId, ...nav });
+
+  const retry = (id: string) => {
+    data.retry(id);
+    showToast('Sending again', 'success');
+  };
+  const dismiss = (id: string, reason: string) => {
+    data.dismiss(id, reason);
+    showToast('Message dismissed', 'success');
+  };
+
+  return (
+    <>
+      <DeliveryToolbar filters={filters} onChange={onFilter} />
+      <div className="flex min-h-0 flex-1 gap-3.5">
+        <section aria-label="Messages" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+          <DeliveriesTable rows={data.rows} openId={openId} onOpen={onOpen} onRetry={canRespond ? retry : undefined} />
+        </section>
+        {detail && (
+          <DeliveryPanel
+            {...nav}
+            delivery={detail}
+            headingRef={headingRef}
+            onRetry={canRespond ? () => retry(detail.id) : undefined}
+            onDismiss={canRespond ? (reason) => dismiss(detail.id, reason) : undefined}
+          />
+        )}
+        {openId && !detail && (
+          <PanelShell title="Message" rowKey={openId} headingRef={headingRef} onClose={nav.onClose}>
+            <p className="text-body text-muted-foreground">This message isn’t available.</p>
+          </PanelShell>
+        )}
+      </div>
+    </>
+  );
+}

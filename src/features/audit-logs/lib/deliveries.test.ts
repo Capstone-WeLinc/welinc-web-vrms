@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditView, DELIVERY_KIND_LABEL, deliveryDestination, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText } from './deliveries';
+import { auditView, DELIVERY_KIND_LABEL, deliveryDestination, deliveryFiltersFrom, deliveryParams, deliverySubject, lastErrorText, deliveryTitle, lastAnswer } from './deliveries';
 
 // Spec 0029, AC-22: the Deliveries tab's URL filters and words.
 
@@ -30,8 +30,8 @@ describe('deliveries (AC-22)', () => {
     expect(lastErrorText({ lastStatusCode: null, lastError: null })).toBeNull();
   });
 
-  it('labels REPEAT_REPAIR as Comeback on screen', () => {
-    expect(DELIVERY_KIND_LABEL.REPEAT_REPAIR).toBe('Comeback');
+  it('labels REPEAT_REPAIR as Recurring issue on screen', () => {
+    expect(DELIVERY_KIND_LABEL.REPEAT_REPAIR).toBe('Recurring issue');
   });
 });
 
@@ -50,5 +50,30 @@ describe('notification email on the Deliveries tab (spec 0031, AC-25)', () => {
   it('shows the SMTP code with the error', () => {
     expect(lastErrorText({ lastStatusCode: 550, lastError: 'EENVELOPE' })).toBe('550 EENVELOPE');
     expect(lastErrorText({ lastStatusCode: null, lastError: 'ETIMEDOUT' })).toBe('ETIMEDOUT');
+  });
+});
+
+describe('last answer wording (spec 0045)', () => {
+  const answer = (lastStatusCode: number | null, patch = {}) =>
+    lastAnswer({ target: 'VMMS', status: 'FAILED', attempts: 1, lastStatusCode, ...patch });
+
+  it('says what happened in words', () => {
+    expect(answer(404)).toBe('VMMS can’t receive this yet');
+    expect(answer(403)).toBe('VMMS didn’t let VRMS in');
+    expect(answer(409)).toBe('VMMS refused this change');
+    expect(answer(503, { target: 'BMS' })).toBe('BMS is not answering');
+    expect(answer(null)).toBe('VMMS is not answering');
+    expect(answer(550, { target: 'EMAIL' })).toBe('The email didn’t go out');
+    expect(answer(500, { target: 'PUSH' })).toBe('The notification didn’t go out');
+  });
+
+  it('is empty when sent or not tried', () => {
+    expect(answer(200, { status: 'SENT' })).toBe('');
+    expect(answer(null, { status: 'PENDING', attempts: 0 })).toBe('');
+  });
+
+  it('names the message and where it went', () => {
+    expect(deliveryTitle({ kind: 'REPAIR_EVENT', target: 'VMMS' })).toBe('Repair event to VMMS');
+    expect(deliveryTitle({ kind: 'NOTIFICATION_EMAIL', target: 'EMAIL' })).toBe('Notification email');
   });
 });
