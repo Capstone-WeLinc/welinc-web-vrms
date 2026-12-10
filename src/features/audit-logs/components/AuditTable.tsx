@@ -80,7 +80,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
                 >
                   <span className="flex w-full items-start gap-2.5">
                     <span className="min-w-0 flex-1">
-                      <SummaryText summary={row.summary} className="max-w-full flex-wrap" />
+                      <SummaryText summary={row.summary} className="max-w-full" />
                     </span>
                     <span className="shrink-0 text-muted-foreground tabular-nums">{manilaTime(row.at)}</span>
                   </span>
@@ -98,7 +98,8 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
                 className={cn(
                   grid,
                   'w-full border-b text-left text-small outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-info-bg',
-                  panelOpen ? 'min-h-11.5 py-2' : 'h-11.5',
+                  'min-h-11.5',
+                  panelOpen ? 'py-2' : 'py-1.5',
                 )}
               >
                 <span className="text-muted-foreground tabular-nums">{manilaTime(row.at)}</span>
@@ -107,7 +108,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
                   <span className="truncate" title={row.actor.name}>{row.actor.name}</span>
                 </span>
                 <span className="min-w-0 overflow-hidden" title={summaryString(row.summary)}>
-                  <SummaryText summary={row.summary} className={cn('max-w-full', panelOpen && 'flex-wrap')} />
+                  <SummaryText summary={row.summary} className="max-w-full" />
                 </span>
                 <span className="inline-flex min-w-0 items-baseline gap-2">
                   {row.truck && <PlateText plate={row.truck.plate} />}

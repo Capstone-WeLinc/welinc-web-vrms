@@ -26,7 +26,7 @@ export function ValueText({ value, quiet }: { value: AuditValue; quiet?: boolean
 export function SummaryText({ summary, className }: { summary: AuditSummary; className?: string }) {
   const { lead, tone, before, after, more } = summary;
   return (
-    <span className={cn('inline-flex min-w-0 items-baseline gap-x-1.5', className)}>
+    <span className={cn('inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1', className)}>
       {tone === 'flag' ? (
         <BadgePill className="shrink-0 bg-error-bg text-destructive">{lead}</BadgePill>
       ) : (
@@ -36,7 +36,10 @@ export function SummaryText({ summary, className }: { summary: AuditSummary; cla
         <Fragment>
           {before && (
             <Fragment>
-              <ValueText value={before} quiet />
+              {/* A value never breaks inside: the line wraps between values */}
+              <span className="min-w-0 truncate">
+                <ValueText value={before} quiet />
+              </span>
               <span className="text-muted-foreground">to</span>
             </Fragment>
           )}
