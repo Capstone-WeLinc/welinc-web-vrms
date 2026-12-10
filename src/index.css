@@ -1304,3 +1304,7 @@
 @utility delivery-cols-open {
   grid-template-columns: 128px 76px minmax(0, 1fr) 92px;
 }
+/* Spec 0047, AC-25: the dashboard fits one laptop screen, the height left under the top bar and page padding. */
+@utility h-board {
+  height: calc(100dvh - 7rem);
+}
