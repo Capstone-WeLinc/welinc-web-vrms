@@ -72,3 +72,12 @@ export async function dismissDelivery(id: string, reason: string) {
   const response = await api.post<DeliveryDetail>(`/vrms/deliveries/${encodeURIComponent(id)}/dismiss`, { reason });
   return response.data;
 }
+
+/** Spec 0045: what the deliveries list and detail add. */
+export interface DeliveryExtra {
+  truck: { id: string | null; plate: string; model: string } | null;
+  /** Held back by a failed message sent earlier. */
+  waitingBehind: boolean;
+}
+export type DeliveryItem = DeliveryRow & DeliveryExtra;
+export type DeliveryItemDetail = DeliveryDetail & DeliveryExtra;
