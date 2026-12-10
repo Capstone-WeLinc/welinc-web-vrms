@@ -6,6 +6,8 @@
 
 export const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const PREFIX = 'welinc:draft:';
+/** VRMS spec 0048, AC-18: the New ticket form's draft, one per user, cleared with the rest on sign out. */
+export const NEW_TICKET_DRAFT_PREFIX = 'vrms:new-ticket-draft:';
 
 /** One stored change: the item it touches, the server value it started from, and the draft value. */
 export type DraftChange<T = unknown> = { key: string; from: T; to: T };
@@ -64,6 +66,7 @@ export function clearUserDrafts(userId: string) {
       if (key?.startsWith(mine)) keys.push(key);
     }
     for (const key of keys) localStorage.removeItem(key);
+    localStorage.removeItem(`${NEW_TICKET_DRAFT_PREFIX}${userId}`);
   } catch {
     // Storage blocked: nothing was kept.
   }

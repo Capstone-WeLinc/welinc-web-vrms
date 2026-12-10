@@ -22,6 +22,15 @@ export function ticketEditable(ticket: Pick<RepairTicket, 'status' | 'isUnlocked
   return !isClosed(ticket) || ticket.isUnlocked === true;
 }
 
+/** Spec 0048, AC-4: `?addIssue=1` opens Add issue only for someone who has the Add issue button. */
+export function opensAddIssue(
+  param: string | null,
+  ticket: Pick<RepairTicket, 'status' | 'isUnlocked' | 'can'>,
+  readOnly: boolean,
+) {
+  return param === '1' && !readOnly && ticket.can.edit && ticketEditable(ticket);
+}
+
 /** AC-3: an edit on an unlocked closed ticket says why. */
 export function editNeedsReason(ticket: Pick<RepairTicket, 'status'>) {
   return isClosed(ticket);

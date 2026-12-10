@@ -96,6 +96,42 @@ export function dayKey(value: string | Date) {
   return formatIsoDate(value);
 }
 
+/** Whole Manila calendar days from `now` to `value` (0 = today, 1 = tomorrow, -1 = yesterday). */
+function manilaDayDiff(value: Date, now: Date): number {
+  const toUtcDay = (key: string) => {
+    const [y, m, d] = key.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((toUtcDay(dayKey(value)) - toUtcDay(dayKey(now))) / DAY_MS);
+}
+
+/**
+ * Suite spec 0023 rule 5: day part for forms, side panels and due lines.
+ * Within six Manila calendar days of `now`: "Today", "Tomorrow", "Yesterday", or "Sun, Dec 13".
+ * Further away: "Dec 24" in the current Manila year, else "Dec 24, 2027".
+ */
+export function formatNearDay(value: string | Date, now: Date = new Date()) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  const diff = manilaDayDiff(date, now);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  if (Math.abs(diff) <= 6) return HEADING.format(date);
+  return formatShortDate(date, now);
+}
+
+/**
+ * Suite spec 0023 rule 5: within six Manila calendar days of `now`, "Today 17:40",
+ * "Tomorrow 09:40", "Yesterday 16:10", "Sun, Dec 13 09:40"; else "Dec 24 09:40"
+ * (with the year when not in `now`'s Manila year).
+ */
+export function formatNearDateTime(value: string | Date, now: Date = new Date()) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return `${formatNearDay(date, now)} ${formatClockTime(date)}`;
+}
+
 /** "Today", "Yesterday", else `Mon, Oct 18`, plus `, 2025` outside the current year. Manila calendar days. */
 export function formatDayHeading(value: string | Date, now: Date = new Date()) {
   const key = dayKey(value);
