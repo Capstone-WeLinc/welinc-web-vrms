@@ -7,6 +7,7 @@ import { statusLabel } from '../../../components/shared/statusLabels';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import {
   OPEN_STATUS_FILTERS,
+  STAGE_LABELS,
   SEARCH_MAX_LENGTH,
   type OpenStatusFilter,
   type RepairListFilterValues,
@@ -94,6 +95,15 @@ export function RepairListFilters({ value, searchText, mechanics, onSearchTextCh
           Overdue only
         </Label>
       </div>
+      {/* Spec 0047: reached from a dashboard bar; shown only while on, so it can be turned off */}
+      {value.stage && (
+        <div className="flex h-10 items-center gap-2 sm:self-end">
+          <Switch id="repairs-stage" checked onCheckedChange={() => onChange({ stage: null })} />
+          <Label htmlFor="repairs-stage" className="text-body font-medium text-foreground">
+            {STAGE_LABELS[value.stage]}
+          </Label>
+        </div>
+      )}
       {/* Spec 0029, AC-35: reached from the dashboard card; shown only while on, so it can be turned off */}
       {value.truckRemoved && (
         <div className="flex h-10 items-center gap-2 sm:self-end">

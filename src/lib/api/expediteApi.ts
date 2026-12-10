@@ -1,5 +1,5 @@
 import api from './axios';
-import type { ExpediteRequest, PriorityLevel, RepairTicket } from '../../types';
+import type { PriorityLevel, RepairTicket } from '../../types';
 
 // Spec 0029 (child 0003): BMS's side of a repair. The trips are read live from BMS by the backend;
 // expedite requests are answered behind `integration.respond`.
@@ -24,17 +24,6 @@ export async function getVehicleSchedule(vehicleId: string, options: { quiet?: b
     params: { vehicleId },
     quiet: options.quiet ?? true,
   });
-  return response.data;
-}
-
-export interface ExpediteRequestList {
-  items: ExpediteRequest[];
-  waitingCount: number;
-}
-
-/** AC-18: every waiting request, oldest first, for the Admin dashboard. */
-export async function getExpediteRequests(options: { quiet?: boolean; garageId?: string } = {}) {
-  const response = await api.get<ExpediteRequestList>('/vrms/expedite-requests', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }
 

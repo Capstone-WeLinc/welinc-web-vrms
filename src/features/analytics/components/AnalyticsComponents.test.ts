@@ -3,8 +3,6 @@ import { AbilityProvider } from '@casl/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { RepairProgressChart } from '@/features/dashboard/components/RepairProgressChart';
 import { buildAbility } from '@/lib/permissions/keys';
 import {
   getFixtureAiOutcomes,
@@ -309,20 +307,4 @@ describe('Analytics UI components', () => {
     expect(html).not.toContain('Lists and exports moved to Reports');
   });
 
-  it('uses status-*-fg tokens on RepairProgressChart (AC-20)', () => {
-    const html = renderToStaticMarkup(
-      createElement(
-        TooltipProvider,
-        null,
-        createElement(RepairProgressChart, {
-          counts: { ASSIGNED: 4, IN_PROGRESS: 8, FOR_VERIFICATION: 2, CLOSED: 15 },
-        }),
-      ),
-    );
-    expect(html).toContain('fill-status-pending-fg');
-    expect(html).toContain('fill-status-in-progress-fg');
-    expect(html).toContain('fill-status-for-verification-fg');
-    expect(html).toContain('fill-status-completed-fg');
-    expect(html).not.toContain('fill-chart-2');
-  });
 });

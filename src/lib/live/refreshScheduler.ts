@@ -25,6 +25,8 @@ export function createRefreshScheduler(options: {
   mode: RefreshMode;
   /** For `list` mode: the gap between refetches (default `LIST_INTERVAL_MS`). */
   intervalMs?: number;
+  /** For `detail` mode: how long signals merge before the refetch (default `DETAIL_WINDOW_MS`). */
+  windowMs?: number;
   isHidden: () => boolean;
 }): RefreshScheduler {
   const interval = options.intervalMs ?? LIST_INTERVAL_MS;
@@ -59,7 +61,7 @@ export function createRefreshScheduler(options: {
   function request() {
     if (timer !== undefined) return;
     if (options.mode === 'detail') {
-      timer = setTimeout(fire, DETAIL_WINDOW_MS);
+      timer = setTimeout(fire, options.windowMs ?? DETAIL_WINDOW_MS);
       return;
     }
     const wait = lastRun + interval - Date.now();
