@@ -1274,16 +1274,16 @@
 
 /* Spec 0045: the audit log's table columns. Time, Person, What changed, Truck, Reason. */
 @utility audit-cols {
-  grid-template-columns: 40px 160px minmax(0, 1.25fr) 156px minmax(0, 0.75fr);
+  grid-template-columns: 40px 160px minmax(0, 1.7fr) 156px minmax(0, 0.75fr);
   @media (width >= 87.5rem) {
-    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+    grid-template-columns: 44px 164px minmax(0, 1.5fr) 196px minmax(0, 1fr);
   }
 }
 /* One garage picked: the narrow Truck column holds the plate alone */
 @utility audit-cols-one {
-  grid-template-columns: 40px 160px minmax(0, 1.1fr) 76px minmax(0, 1fr);
+  grid-template-columns: 40px 160px minmax(0, 1.5fr) 76px minmax(0, 1fr);
   @media (width >= 87.5rem) {
-    grid-template-columns: 44px 164px minmax(0, 1fr) 196px minmax(0, 1fr);
+    grid-template-columns: 44px 164px minmax(0, 1.5fr) 196px minmax(0, 1fr);
   }
 }
 /* Panel open: Reason hides */

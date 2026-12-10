@@ -33,7 +33,7 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (value
   }, [draft, value, onSearch]);
 
   return (
-    <label className="flex h-10 w-full items-center gap-2 rounded-lg border border-input bg-card px-3 text-muted-foreground focus-within:border-primary focus-within:ring-1 focus-within:ring-primary md:w-55 wide:w-66">
+    <label className="flex h-10 w-full items-center gap-2 rounded-lg border border-input bg-card px-3 text-muted-foreground focus-within:border-primary focus-within:ring-1 focus-within:ring-primary md:w-auto md:max-w-55 md:min-w-40 md:flex-1 wide:max-w-66">
       <Search aria-hidden="true" className="size-4 shrink-0" />
       <input
         aria-label="Search"
@@ -63,27 +63,28 @@ interface AuditToolbarProps {
 
 export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, onExport, exporting }: AuditToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <SearchBox value={filters.q} onSearch={onSearch} />
       <DateMenu value={filters} today={today} onChange={onChange} />
       <PersonMenu choices={choices} picked={filters.people} onChange={(people) => onChange({ people })} onRetry={onRetryChoices} />
       <ChangeMenu choices={choices} picked={filters.change} onChange={(change) => onChange({ change })} onRetry={onRetryChoices} />
       <MoreFilters choices={choices} filters={filters} onChange={onChange} onRetry={onRetryChoices} />
-      <span className="flex-1" />
-      {count !== null && (
-        <span role="status" className="text-body whitespace-nowrap text-muted-foreground tabular-nums">
-          {countText(count)}
-        </span>
-      )}
-      <Button variant="outline" size="icon" aria-label="Copy a link to this view" title="Copy a link to this view" onClick={onCopyLink}>
-        <Link2 aria-hidden="true" />
-      </Button>
-      {onExport && (
-        <Button variant="outline" onClick={onExport} disabled={!count || exporting} aria-busy={exporting || undefined}>
-          {exporting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Download aria-hidden="true" />}
-          Export
+      <div className="ml-auto flex items-center gap-1.5">
+        {count !== null && (
+          <span role="status" className="text-body whitespace-nowrap text-muted-foreground tabular-nums">
+            {countText(count)}
+          </span>
+        )}
+        <Button variant="outline" size="icon" aria-label="Copy a link to this view" title="Copy a link to this view" onClick={onCopyLink}>
+          <Link2 aria-hidden="true" />
         </Button>
-      )}
+        {onExport && (
+          <Button variant="outline" onClick={onExport} disabled={!count || exporting} aria-busy={exporting || undefined}>
+            {exporting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Download aria-hidden="true" />}
+            Export
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
