@@ -101,51 +101,6 @@ export async function getMechanicWorkload(): Promise<MechanicWorkload[]> {
 }
 
 
-/** One person on the Chief dashboard's Team section (spec 0022, AC-2). */
-export interface MechanicRosterRow extends MechanicWorkload {
-  /** The mechanics.id that ticket assignments use: the Team join key, never the name. */
-  mechanicId: string;
-  name: string;
-  email: string | null;
-  /** Their VRMS role code (built in or custom); null until the roster first fills it. */
-  role: string | null;
-  /** Holds ticket.verify: the lead mark (suite spec 0018 child 0002, AC-34). */
-  isLead: boolean;
-  /** Holds ticket.assignable: offered in assign pickers (child 0002, AC-33). */
-  assignable: boolean;
-  isActive: boolean;
-}
-
-/** Every active roster person, plus inactive ones still holding open tickets (mechanics.view or team.manage). */
-export async function getMechanicRoster(options: { quiet?: boolean; garageId?: string } = {}): Promise<MechanicRosterRow[]> {
-  const response = await api.get<MechanicRosterRow[]>('/vrms/mechanics/roster', { params: { garageId: options.garageId }, quiet: options.quiet });
-  return response.data;
-}
-
-/** Why the directory feed released a ticket: the person was deleted, deactivated, or lost their VRMS role. */
-export type LeaveReason = 'DELETED' | 'DEACTIVATED' | 'ROLE_REMOVED';
-
-/** One ticket the directory feed released in the last 7 days, newest first (suite spec 0013, AC-32). */
-export interface ReleasedTicket {
-  /** The audit row id; a ticket released from two people appears twice. */
-  id: string;
-  ticketId: string;
-  repairNumber: string;
-  /** The ticket's status now. */
-  repairStatus: RepairStatus;
-  plateNumber: string;
-  /** The name the release recorded; "Deleted user" after an erasure. */
-  person: string | null;
-  reason: LeaveReason | null;
-  releasedAt: string;
-}
-
-/** Tickets released because their mechanic left VRMS (mechanics.view or team.manage). */
-export async function getReleasedTickets(): Promise<ReleasedTicket[]> {
-  const response = await api.get<ReleasedTicket[]>('/vrms/mechanics/released', { quiet: true });
-  return response.data;
-}
-
 export interface MechanicOpenTicket {
   id: string;
   repairNumber: string;

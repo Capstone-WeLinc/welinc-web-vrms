@@ -7,6 +7,8 @@ export type LiveRefreshOptions = {
   enabled: boolean;
   /** `detail` waits 250 ms and merges; `list` refetches at once, then at most every 1.5 s. */
   mode: RefreshMode;
+  /** `detail` only: merge signals for this long instead of 250 ms. */
+  windowMs?: number;
   /** The ticket page: only signals naming this ticket (or "all") count. */
   ticketId?: string;
   /** Any ticket signal counts. */
@@ -23,7 +25,7 @@ export type LiveRefreshOptions = {
  * `refresh` rejects on failure; keeping the data on screen is the caller's job.
  */
 export function useLiveRefresh(refresh: () => Promise<unknown>, options: LiveRefreshOptions) {
-  const { enabled, mode, ticketId, anyTicket, queue } = options;
+  const { enabled, mode, windowMs, ticketId, anyTicket, queue } = options;
   const live = useSyncExternalStore(onStreamLive, isStreamLive, () => false);
   const run = useEffectEvent(refresh);
   const wasDown = useRef(false);
@@ -37,7 +39,7 @@ export function useLiveRefresh(refresh: () => Promise<unknown>, options: LiveRef
       wasDown.current = true;
       return;
     }
-    const scheduler = createRefreshScheduler({ run, mode, isHidden: () => document.hidden });
+    const scheduler = createRefreshScheduler({ run, mode, windowMs, isHidden: () => document.hidden });
     const offEvents = onNotificationEvent((event) => {
       if (event.type === 'ticket') {
         if (event.all || anyTicket || (ticketId !== undefined && event.ids?.includes(ticketId))) scheduler.signal();
@@ -62,5 +64,5 @@ export function useLiveRefresh(refresh: () => Promise<unknown>, options: LiveRef
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(safety);
     };
-  }, [enabled, live, mode, ticketId, anyTicket, queue]);
+  }, [enabled, live, mode, windowMs, ticketId, anyTicket, queue]);
 }

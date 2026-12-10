@@ -1,5 +1,5 @@
 import api from './axios';
-import type { RepairStatus, RepairTicket } from '../../types';
+import type { RepairTicket } from '../../types';
 import type { LookupOption } from './vrmsConfigApi';
 
 // Spec 0034: transfer requests. A mechanic on the ticket asks (ticket.work); a Chief or Admin
@@ -39,29 +39,5 @@ export async function rejectTransfer(id: string, reason: string) {
 /** AC-7: the requester takes it back. */
 export async function withdrawTransfer(id: string) {
   const response = await api.post<RepairTicket>(`/vrms/transfer-requests/${encodeURIComponent(id)}/withdraw`);
-  return response.data;
-}
-
-/** AC-13: one waiting request on the dashboards. */
-export interface TransferQueueItem {
-  id: string;
-  repairTicketId: string;
-  repairNumber: string;
-  vehiclePlate: string;
-  ticketStatus: RepairStatus;
-  requesterName: string;
-  reason: string;
-  note: string | null;
-  createdAt: string;
-}
-
-export interface TransferQueue {
-  items: TransferQueueItem[];
-  waitingCount: number;
-}
-
-/** AC-13: the waiting requests on tickets the caller can read, oldest first. */
-export async function getTransferRequests(options: { quiet?: boolean; garageId?: string } = {}) {
-  const response = await api.get<TransferQueue>('/vrms/transfer-requests', { params: { garageId: options.garageId }, quiet: options.quiet });
   return response.data;
 }

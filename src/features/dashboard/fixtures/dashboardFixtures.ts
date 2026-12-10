@@ -1,10 +1,11 @@
-// Facade (spec 0047, step 1): boards built on the response shape before the endpoint. Times are relative
-// to `now` so ages and the clock read as designed. Step 4 replaces this with the real call.
+// Development only (`?dash=`): every state of the boards without a backend. Times are relative to `now`
+// so ages and the clock read as designed.
 import type {
   DashboardChart,
   DashboardMyWork,
   DashboardNeedKind,
   DashboardNeedRow,
+  DashboardOpenTruck,
   DashboardPerson,
   DashboardResponse,
 } from '../../../types/dashboard';
@@ -44,9 +45,9 @@ const ADMIN_NEEDS: [string, string, DashboardNeedKind, string, number][] = [
   ['NDG 5821', 'Sta. Rosa', 'signoff', 'Pedro finished, waiting for sign off', 45],
   ['CUF 2051', 'Pulilan', 'vmms', 'VMMS found a fuel problem', 30],
   ['NPT 4471', 'Pulilan', 'bms', 'BMS needs it by Wed', 27],
-  ['NTW 6685', 'Sta. Rosa', 'quote', 'Shop quote ₱12,750.00 to approve', 26],
+  ['NTW 6685', 'Sta. Rosa', 'shopQuote', 'Shop quote ₱12,750.00 to approve', 26],
   ['NGA 2074', 'Pulilan', 'costs', 'Costs to add before sign off', 18],
-  ['NSC 2219', 'Pulilan', 'quote', 'Shop quote ₱18,400.00 to approve', 5],
+  ['NSC 2219', 'Pulilan', 'shopQuote', 'Shop quote ₱18,400.00 to approve', 5],
   ['NHW 4417', 'Sta. Rosa', 'noMechanic', 'No mechanic, came in 2 h ago', 2],
   ['NKD 7702', 'Marikina', 'noMechanic', 'No mechanic, came in 1 h ago', 1],
 ];
@@ -91,32 +92,63 @@ const TEAM: DashboardPerson[] = [
   person('Noel Bautista', 'free'),
 ];
 
-const truck = (plate: string, model: string) => ({ ticketId: `fixture-${plate}`, plate, model });
+const truck = (plate: string, model: string, issue: string) => ({
+  ticketId: `fixture-${plate}`,
+  repairNumber: `REP-${plate.replace(' ', '')}`,
+  plate,
+  model,
+  issue,
+});
+
+function openTruck(
+  now: number,
+  base: ReturnType<typeof truck>,
+  group: DashboardOpenTruck['group'],
+  hours: number,
+  steps: number,
+  reason: string | null = null,
+): DashboardOpenTruck {
+  return {
+    ...base,
+    group,
+    status: group === 'notStarted' ? 'ASSIGNED' : group === 'onHold' ? 'ON_HOLD' : 'IN_PROGRESS',
+    sentBackReason: reason,
+    stepsDone: 0,
+    stepsTotal: steps,
+    dueAt: new Date(now + hours * HOUR).toISOString(),
+    late: hours < 0,
+  };
+}
 
 function myWork(now: number): DashboardMyWork {
   const at = (hours: number) => new Date(now + hours * HOUR).toISOString();
   const monday = Date.parse(`${dayKey(new Date(now))}T09:00:00+08:00`) - ((new Date(now).getDay() + 6) % 7) * 24 * HOUR;
   const weekDays = [462, 102, 0, 0, 0, 0];
+  const signedOff = (plate: string, model: string, issue: string, verifiedAt: string) => ({ ...truck(plate, model, issue), verifiedAt });
   return {
     onNow: {
-      ...truck('NBT 6340', 'Isuzu Elf NKR'),
-      issue: 'Oil leak under the engine',
+      ...truck('NBT 6340', 'Isuzu Elf NKR', 'Oil leak under the engine'),
+      status: 'IN_PROGRESS',
       dueAt: at(1),
+      late: false,
       stepsDone: 3,
       stepsTotal: 7,
+      running: true,
+      entryId: 'fixture-entry',
       startedAt: at(-1.7),
-      sentBack: false,
+      sentBackReason: null,
+      lastUpdatedAt: at(-1.7),
     },
     otherTrucks: {
       open: [
-        { ...truck('NKP 6610', 'Isuzu Elf NKR'), group: 'sentBack', reason: 'Still soft after bleeding. Check the master cylinder.', steps: 3, dueAt: at(24) },
-        { ...truck('NRB 2741', 'Mitsubishi L300'), group: 'notStarted', reason: null, steps: 4, dueAt: at(54) },
+        openTruck(now, truck('NKP 6610', 'Isuzu Elf NKR', 'Brake pedal feels soft'), 'sentBack', 24, 3, 'Still soft after bleeding. Check the master cylinder.'),
+        openTruck(now, truck('NRB 2741', 'Mitsubishi L300', 'Wipers leave streaks'), 'notStarted', 54, 4),
       ],
-      withChief: [{ ...truck('NCV 3390', 'Isuzu Elf NKR'), since: at(-20) }],
+      withChief: [{ ...truck('NCV 3390', 'Isuzu Elf NKR', 'Hard starting'), since: at(-20) }],
       signedOff: [
-        { ...truck('NJE 4410', 'Hino 300'), issue: 'Battery not holding charge', closedAt: at(-1) },
-        { ...truck('NMA 3317', 'Mitsubishi L300'), issue: 'Fan belt squeal', closedAt: new Date(monday).toISOString() },
-        { ...truck('NTC 9082', 'Isuzu Elf NKR'), issue: 'Tail light out', closedAt: new Date(monday).toISOString() },
+        signedOff('NJE 4410', 'Hino 300', 'Battery not holding charge', at(-1)),
+        signedOff('NMA 3317', 'Mitsubishi L300', 'Fan belt squeal', new Date(monday).toISOString()),
+        signedOff('NTC 9082', 'Isuzu Elf NKR', 'Tail light out', new Date(monday).toISOString()),
       ],
       signedOffMore: 0,
       monthCount: 11,
@@ -126,12 +158,23 @@ function myWork(now: number): DashboardMyWork {
       days: weekDays.map((minutes, i) => ({ day: dayKey(new Date(monday + i * 24 * HOUR)), minutes })),
     },
     guides: [
-      { id: 'g1', title: 'Find an engine oil leak', plate: 'NBT 6340', used: 41 },
-      { id: 'g2', title: 'Bleed the brakes on an Elf NKR', plate: 'NKP 6610', used: 27 },
-      { id: 'g3', title: 'Check a brake master cylinder', plate: 'NKP 6610', used: 19 },
-      { id: 'g4', title: 'Replace wiper blades and arms', plate: 'NRB 2741', used: 15 },
+      { id: 'g1', name: 'Find an engine oil leak', plate: 'NBT 6340', used: 41 },
+      { id: 'g2', name: 'Bleed the brakes on an Elf NKR', plate: 'NKP 6610', used: 27 },
+      { id: 'g3', name: 'Check a brake master cylinder', plate: 'NKP 6610', used: 19 },
+      { id: 'g4', name: 'Replace wiper blades and arms', plate: 'NRB 2741', used: 15 },
     ],
     appUrl: 'https://github.com/Capstone-WeLinc/welinc-mobile-vrms_vmms/releases/latest',
+  };
+}
+
+const NONE = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, ON_HOLD: 0, FOR_VERIFICATION: 0, OUTSOURCED: 0 };
+
+function breakdown(noMechanic: number, notStarted: number, inRepair: number, onHold: number, outside: number, signoff: number, late = 0) {
+  return {
+    late: { ...NONE, IN_PROGRESS: late },
+    waiting: { OPEN: noMechanic, ASSIGNED: notStarted },
+    working: { IN_PROGRESS: inRepair, ON_HOLD: onHold, OUTSOURCED: outside },
+    signoff: { FOR_VERIFICATION: signoff },
   };
 }
 
@@ -147,19 +190,19 @@ function admin(now: number): DashboardResponse {
           {
             id: 'sta-rosa', name: 'Sta. Rosa', free: 2, size: 8,
             parts: { late: 3, waiting: 2, working: 7, signoff: 2 },
-            breakdown: { noMechanic: 1, notStarted: 1, inRepair: 4, onHold: 1, outside: 2 },
+            breakdown: breakdown(1, 1, 4, 1, 2, 2, 3),
             oldestSignoffAt: new Date(now - 45 * HOUR).toISOString(),
           },
           {
             id: 'marikina', name: 'Marikina', free: 4, size: 4,
             parts: { late: 0, waiting: 1, working: 0, signoff: 0 },
-            breakdown: { noMechanic: 1, notStarted: 0, inRepair: 0, onHold: 0, outside: 0 },
+            breakdown: breakdown(1, 0, 0, 0, 0, 0),
             oldestSignoffAt: null,
           },
           {
             id: 'pulilan', name: 'Pulilan', free: 1, size: 4,
             parts: { late: 0, waiting: 1, working: 2, signoff: 1 },
-            breakdown: { noMechanic: 0, notStarted: 1, inRepair: 2, onHold: 0, outside: 0 },
+            breakdown: breakdown(0, 1, 2, 0, 0, 1),
             oldestSignoffAt: new Date(now - 18 * HOUR).toISOString(),
           },
         ],
@@ -206,7 +249,7 @@ export function dashboardFixture(name: FixtureName, now: number): DashboardRespo
     case 'mechanic':
       return mechanic(now);
     case 'noclock':
-      return mechanic(now, (work) => ({ ...work, onNow: work.onNow && { ...work.onNow, startedAt: null } }));
+      return mechanic(now, (work) => ({ ...work, onNow: work.onNow && { ...work.onNow, running: false, entryId: null, startedAt: null } }));
     case 'nothing':
       return mechanic(now, (work) => ({
         ...work,

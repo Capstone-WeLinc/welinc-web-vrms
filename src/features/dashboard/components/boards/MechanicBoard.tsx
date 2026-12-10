@@ -23,8 +23,8 @@ function useSecondTick(running: boolean, from: number) {
   return Math.max(now, from);
 }
 
-function OnNowCard({ truck, loadedAt, onToggleClock }: { truck: DashboardOnNow; loadedAt: number; onToggleClock: () => void }) {
-  const running = truck.startedAt !== null;
+function OnNowCard({ truck, loadedAt, busy, onToggleClock }: { truck: DashboardOnNow; loadedAt: number; busy: boolean; onToggleClock: () => void }) {
+  const running = truck.running;
   const now = useSecondTick(running, loadedAt);
   const due = dueDay(truck.dueAt, loadedAt);
   return (
@@ -32,7 +32,7 @@ function OnNowCard({ truck, loadedAt, onToggleClock }: { truck: DashboardOnNow; 
       <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-72">
         <p className={cn('flex items-center gap-1.5 text-small font-semibold', running ? 'text-success' : 'text-muted-strong')}>
           {running && <Clock aria-hidden="true" className="size-4" />}
-          {running ? 'On now' : truck.sentBack ? 'Sent back, start here' : 'Next up'}
+          {running ? 'On now' : truck.sentBackReason ? 'Sent back, start here' : 'Next up'}
         </p>
         <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3">
           <PlateText plate={truck.plate} className="text-title" />
@@ -63,7 +63,7 @@ function OnNowCard({ truck, loadedAt, onToggleClock }: { truck: DashboardOnNow; 
           </div>
         )}
         <div className="flex gap-2 *:flex-1 sm:*:flex-none">
-          <Button variant="outline" onClick={onToggleClock}>
+          <Button variant="outline" disabled={busy} onClick={onToggleClock}>
             {running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
             {running ? 'Pause clock' : 'Start clock'}
           </Button>
@@ -101,12 +101,14 @@ function openNote(truck: DashboardOpenTruck) {
     return (
       <>
         <BadgePill className="shrink-0 bg-error-bg text-error">Sent back</BadgePill>
-        <span className="line-clamp-2">{truck.reason}</span>
+        <span className="line-clamp-2">{truck.sentBackReason}</span>
       </>
     );
   }
   if (truck.group === 'inProgress') return <span>In progress</span>;
-  return <span>{truck.steps > 0 ? `Not started, ${truck.steps} ${truck.steps === 1 ? 'step' : 'steps'}` : 'Not started'}</span>;
+  if (truck.group === 'onHold') return <span>On hold</span>;
+  const steps = truck.stepsTotal;
+  return <span>{steps > 0 ? `Not started, ${steps} ${steps === 1 ? 'step' : 'steps'}` : 'Not started'}</span>;
 }
 
 function OtherTrucksCard({ work, now }: { work: DashboardMyWork; now: number }) {
@@ -144,7 +146,7 @@ function OtherTrucksCard({ work, now }: { work: DashboardMyWork; now: number }) 
             <h3 className={GROUP_HEAD}>Signed off this week</h3>
             <ul>
               {signedOff.map((truck) => (
-                <TruckRow key={truck.ticketId} truck={truck} note={<span className="truncate">{truck.issue}</span>} side={weekdayLabel(truck.closedAt, now)} />
+                <TruckRow key={truck.ticketId} truck={truck} note={<span className="truncate">{truck.issue}</span>} side={weekdayLabel(truck.verifiedAt, now)} />
               ))}
             </ul>
             {signedOffMore > 0 && (
@@ -207,7 +209,7 @@ function GuidesCard({ guides }: { guides: DashboardMyWork['guides'] }) {
           {guides.map((guide) => (
             <li key={guide.id} className="border-t border-divider">
               <Link to={`/knowledge-base/${encodeURIComponent(guide.id)}`} className="block px-4 py-2 hover:bg-accent focus-visible:-outline-offset-2 md:px-5">
-                <span className="block text-small font-semibold text-foreground">{guide.title}</span>
+                <span className="block text-small font-semibold text-foreground">{guide.name}</span>
                 <span className="block text-caption text-muted-foreground">
                   For {guide.plate}, used {guide.used} {guide.used === 1 ? 'time' : 'times'}
                 </span>
@@ -236,14 +238,14 @@ function PhoneAppCard({ url }: { url: string }) {
 }
 
 /** The Mechanic board (spec 0047, AC-19 to AC-23): the truck on now, the others, the week and guides. */
-export function MechanicBoard({ work, loadedAt, onToggleClock }: { work: DashboardMyWork; loadedAt: number; onToggleClock: () => void }) {
+export function MechanicBoard({ work, loadedAt, busy, onToggleClock }: { work: DashboardMyWork; loadedAt: number; busy: boolean; onToggleClock: () => void }) {
   const { onNow, otherTrucks } = work;
   const nothing = !onNow && otherTrucks.open.length === 0;
   return (
     <div className="flex flex-col gap-3 md:min-h-0 md:flex-1 md:flex-row">
       <div className="flex min-h-0 min-w-0 flex-col gap-3 md:flex-1">
         {onNow ? (
-          <OnNowCard truck={onNow} loadedAt={loadedAt} onToggleClock={onToggleClock} />
+          <OnNowCard truck={onNow} loadedAt={loadedAt} busy={busy} onToggleClock={onToggleClock} />
         ) : (
           nothing && (
             <BoardCard label="On now" className="shrink-0 px-4 py-6 md:px-6">

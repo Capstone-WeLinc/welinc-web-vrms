@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useGaragePicker } from '../../../garages/useGaragePicker';
-import type { DashboardGarageRow } from '../../../../types/dashboard';
+import type { DashboardGarageRow, DashboardPulseStatus } from '../../../../types/dashboard';
 import { ageLabel } from '../../lib/boardFormat';
 import { GARAGE_PART_PATHS } from '../../lib/boardLinks';
 import { BoardCard } from './BoardCard';
@@ -16,17 +16,21 @@ const PARTS: { key: Part; label: string; fill: string }[] = [
   { key: 'signoff', label: 'To sign off', fill: 'bg-chart-2' },
 ];
 
-const BREAKDOWN: Partial<Record<Part, [keyof DashboardGarageRow['breakdown'], string][]>> = {
-  waiting: [['noMechanic', 'No mechanic'], ['notStarted', 'Not started']],
-  working: [['inRepair', 'In repair'], ['onHold', 'On hold'], ['outside', 'Outside shops']],
+const STATUS_LABELS: Record<DashboardPulseStatus, string> = {
+  OPEN: 'No mechanic',
+  ASSIGNED: 'Not started',
+  IN_PROGRESS: 'In repair',
+  ON_HOLD: 'On hold',
+  FOR_VERIFICATION: 'To sign off',
+  OUTSOURCED: 'Outside shops',
 };
 
 function partDetail(garage: DashboardGarageRow, part: Part, now: number) {
-  const lines = (BREAKDOWN[part] ?? [])
-    .filter(([key]) => garage.breakdown[key] > 0)
-    .map(([key, label]) => `${label} ${garage.breakdown[key]}`);
-  if (part === 'signoff' && garage.oldestSignoffAt) lines.push(`oldest ${ageLabel(garage.oldestSignoffAt, now).text}`);
-  return lines;
+  // The sign off part is one status, so only its oldest wait adds anything
+  if (part === 'signoff') return garage.oldestSignoffAt ? [`oldest ${ageLabel(garage.oldestSignoffAt, now).text}`] : [];
+  return (Object.entries(garage.breakdown[part]) as [DashboardPulseStatus, number][])
+    .filter(([, count]) => count > 0)
+    .map(([status, count]) => `${STATUS_LABELS[status]} ${count}`);
 }
 
 const total = (garage: DashboardGarageRow) => PARTS.reduce((sum, part) => sum + garage.parts[part.key], 0);
