@@ -5,6 +5,7 @@ import { DENIED_MESSAGE, FORBIDDEN_EVENT } from '../permissions/keys';
 import { installDataModes } from '../../features/dev-ui/worst-case/install';
 import { reportRequestFailed, reportRequestOk } from '../connection/connection';
 import { noteOwnWrite, ticketIdOfWrite } from '../live/ownWrites';
+import { BACKGROUND_HEADER } from './background';
 
 const UNAVAILABLE = 'Sign in service unavailable. Try again in a moment.';
 // Read here, not from session.ts, which imports this module
@@ -15,6 +16,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** No toast for a 503 or a wrong role 403; the caller handles it. A 401 still signs out. */
     quiet?: boolean;
+    /** Spec 0050, AC-27: a fetch the app made on its own; sends X-VRMS-Background: 1. */
+    background?: boolean;
   }
 }
 
@@ -26,6 +29,11 @@ const api = axios.create({
 });
 
 let lastUnavailableToast = 0;
+
+api.interceptors.request.use((config) => {
+  if (config.background) config.headers.set(BACKGROUND_HEADER, '1');
+  return config;
+});
 
 // Spec 0009, AC-26. The token, the 401 refresh and retry and the sign out live in
 // src/lib/session/session.ts, which adds its own interceptors to this instance (spec 0003).

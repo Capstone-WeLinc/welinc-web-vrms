@@ -58,8 +58,8 @@ export type DeliveryFilters = { status?: DeliveryStatus; target?: DeliveryTarget
 type DeliveryQuery = DeliveryFilters & { garageId?: string; cursor?: string; limit?: number };
 
 /** `quiet` skips the global error toasts, for a background refetch. */
-export async function getDeliveries(params: DeliveryQuery = {}, options: { quiet?: boolean } = {}) {
-  const response = await api.get<DeliveryList>('/vrms/deliveries', { params, quiet: options.quiet });
+export async function getDeliveries(params: DeliveryQuery = {}, options: { quiet?: boolean; background?: boolean } = {}) {
+  const response = await api.get<DeliveryList>('/vrms/deliveries', { params, quiet: options.quiet, background: options.background });
   return response.data;
 }
 

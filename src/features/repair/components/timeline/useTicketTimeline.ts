@@ -92,8 +92,8 @@ export function useTicketTimeline(
   };
 
   useLiveRefresh(
-    () =>
-      getTicketTimeline(ticketId, { limit, categories }).then((page) => {
+    (call) =>
+      getTicketTimeline(ticketId, { limit, categories }, call).then((page) => {
         const stamp = Date.now();
         // Spec 0037, AC-12: no flash for this person's own change
         const own = isOwnRecent(ticketId);

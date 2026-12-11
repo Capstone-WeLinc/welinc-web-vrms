@@ -5,10 +5,7 @@ import type { MechanicOpenTicket, MechanicOption } from '../../../lib/api/vrmsCo
 // assignable people) who are not the person and not already on the ticket. Rank: (1) free and
 // not yet suggested in this list, (2) home garage is the ticket's garage, (3) fewest of their open
 // count plus what this list already gave them, (4) name.
-//
-// The spec also asks for `isAvailable` true, but the backend sets isAvailable only when a mechanic
-// has no open ticket at all, which would rule out the "occupied, 3 open" reasons the spec words.
-// Every /available row counts here; the report to the lead carries the question.
+// `isAvailable` (no open ticket at all) is not a filter: occupied mechanics stay candidates.
 
 type Ticket = Pick<MechanicOpenTicket, 'id' | 'mechanics' | 'garageId'>;
 

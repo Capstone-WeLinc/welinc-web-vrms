@@ -2,10 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { TeamMember } from '../../../types';
-import { PersonGaragesField } from './PersonGaragesField';
 import { personGarages } from '../lib/personGarages';
 import { UserGaragesCell } from './UserGaragesCell';
-import { UserNoGarageLine } from './UserNoGarageLine';
 
 const base: TeamMember = {
   id: 'u1',
@@ -44,34 +42,5 @@ describe('UserGaragesCell', () => {
         ],
       }),
     ).toContain('Marikina, Pulilan');
-  });
-});
-
-describe('UserNoGarageLine', () => {
-  const line = (count: number) =>
-    renderToStaticMarkup(createElement(UserNoGarageLine, { count, selected: false, onSelect: () => undefined }));
-  it('is hidden at zero', () => expect(line(0)).toBe(''));
-  it('counts one', () => expect(line(1)).toContain('1 person has no garage'));
-  it('counts several', () => expect(line(4)).toContain('4 people have no garage'));
-});
-
-describe('PersonGaragesField', () => {
-  const garages = [{ id: 'a', name: 'Marikina' }];
-  it('edit mode lists a checkbox and Save, with the Home garage hint', () => {
-    const html = renderToStaticMarkup(
-      createElement(PersonGaragesField, { authUserId: 'u1', mode: 'edit', garages, onChanged: () => undefined }),
-    );
-    expect(html).toContain('Garages they handle');
-    expect(html).toContain('role="checkbox"');
-    expect(html).toContain('Save garages');
-    expect(html).toContain('Home garage is where a mechanic works');
-  });
-  it('view mode has no checkbox or Save', () => {
-    const html = renderToStaticMarkup(
-      createElement(PersonGaragesField, { authUserId: 'u1', mode: 'view', garages, onChanged: () => undefined }),
-    );
-    expect(html).toContain('Marikina');
-    expect(html).not.toContain('checkbox');
-    expect(html).not.toContain('Save garages');
   });
 });

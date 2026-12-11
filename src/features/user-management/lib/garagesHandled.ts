@@ -20,24 +20,6 @@ export function noGarageCount(users: readonly TeamMember[]) {
   return users.filter((user) => getAccountStatus(user) === 'ACTIVE' && hasNoGarage(user)).length;
 }
 
-export function noGarageLine(count: number) {
-  return `${count} ${count === 1 ? 'person has' : 'people have'} no garage`;
-}
-
-export type GaragesFieldMode = 'edit' | 'view' | 'hidden';
-
-/** Editable with the key, but never on your own row (the server answers 403); read only without it. */
-export function garagesFieldMode(user: GarageFields, isSelf: boolean, canManage: boolean): GaragesFieldMode {
-  if (!isLimited(user)) return 'hidden';
-  if (!canManage) return 'view';
-  return isSelf ? 'hidden' : 'edit';
-}
-
-export function toggleId(ids: readonly string[], id: string, on: boolean) {
-  const rest = ids.filter((existing) => existing !== id);
-  return on ? [...rest, id] : rest;
-}
-
 export function sameIds(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((id) => b.includes(id));
 }

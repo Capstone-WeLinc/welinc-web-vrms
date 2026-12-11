@@ -71,8 +71,8 @@ export function useRepairTicket(id: string, { paused = false, onGone }: Options 
 
   // AC-21 and AC-23: a failed background refetch keeps the ticket on screen; losing access says so
   useLiveRefresh(
-    () =>
-      getRepair(id, { quiet: true })
+    (call) =>
+      getRepair(id, { quiet: true, ...call })
         .then(offer)
         .catch((err: unknown) => {
           const code = getApiErrorStatus(err);

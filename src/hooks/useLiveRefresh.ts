@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react';
+import { BACKGROUND, type BackgroundCall } from '../lib/api/background';
 import { createRefreshScheduler, SAFETY_REFRESH_MS, type RefreshMode } from '../lib/live/refreshScheduler';
 import { isStreamLive, onNotificationEvent, onStreamLive } from '../lib/notifications/notificationStore';
 import { useVisiblePoll } from './useVisiblePoll';
@@ -24,7 +25,7 @@ export type LiveRefreshOptions = {
  * also refreshes quietly every 60 seconds while visible, for changes that write no audit row.
  * `refresh` rejects on failure; keeping the data on screen is the caller's job.
  */
-export function useLiveRefresh(refresh: () => Promise<unknown>, options: LiveRefreshOptions) {
+export function useLiveRefresh(refresh: (call: BackgroundCall) => Promise<unknown>, options: LiveRefreshOptions) {
   const { enabled, mode, windowMs, ticketId, anyTicket, queue } = options;
   const live = useSyncExternalStore(onStreamLive, isStreamLive, () => false);
   const run = useEffectEvent(refresh);
@@ -39,7 +40,7 @@ export function useLiveRefresh(refresh: () => Promise<unknown>, options: LiveRef
       wasDown.current = true;
       return;
     }
-    const scheduler = createRefreshScheduler({ run, mode, windowMs, isHidden: () => document.hidden });
+    const scheduler = createRefreshScheduler({ run: () => run(BACKGROUND), mode, windowMs, isHidden: () => document.hidden });
     const offEvents = onNotificationEvent((event) => {
       if (event.type === 'ticket') {
         if (event.all || anyTicket || (ticketId !== undefined && event.ids?.includes(ticketId))) scheduler.signal();

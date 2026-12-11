@@ -1,3 +1,4 @@
+import type { BackgroundCall } from './background';
 import api from './axios';
 import type { AuditEvent } from '../../types';
 
@@ -36,11 +37,12 @@ export async function getTimelineCatalog(): Promise<{ category: TimelineCategory
   return response.data;
 }
 
-export async function getTicketTimeline(ticketId: string, params: TimelineParams = {}): Promise<TimelinePage> {
+export async function getTicketTimeline(ticketId: string, params: TimelineParams = {}, options: BackgroundCall = {}): Promise<TimelinePage> {
   const { categories, ...rest } = params;
   const response = await api.get<TimelinePage>(`/vrms/repairs/${ticketId}/timeline`, {
     params: { ...rest, ...(categories && { categories: categories.join(',') }) },
     quiet: true,
+    background: options.background,
   });
   return response.data;
 }
@@ -82,10 +84,12 @@ export type HistoryView = 'repairs' | 'all';
 export async function getVehicleHistory(
   vehicleId: string,
   params: { view?: HistoryView; cursor?: string; limit?: number } = {},
+  options: BackgroundCall = {},
 ): Promise<{ data: HistoryItem[]; nextCursor: string | null }> {
   const response = await api.get<{ data: HistoryItem[]; nextCursor: string | null }>(`/vrms/vehicles/${vehicleId}/history`, {
     params,
     quiet: true,
+    background: options.background,
   });
   return response.data;
 }

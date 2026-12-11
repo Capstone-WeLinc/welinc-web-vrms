@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
+import { BACKGROUND, type BackgroundCall } from '../lib/api/background';
 import { pollDelay } from '../lib/visiblePoll';
 
 /**
@@ -7,7 +8,7 @@ import { pollDelay } from '../lib/visiblePoll';
  * refresh is still running. After three failures in a row it waits 15 seconds, back to 3 on the
  * next success. `refresh` rejects on failure; keeping the data on screen is the caller's job.
  */
-export function useVisiblePoll(refresh: () => Promise<unknown>, enabled: boolean) {
+export function useVisiblePoll(refresh: (call: BackgroundCall) => Promise<unknown>, enabled: boolean) {
   const tick = useEffectEvent(refresh);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function useVisiblePoll(refresh: () => Promise<unknown>, enabled: boolean
     function run() {
       if (inFlight || stopped || document.hidden) return;
       inFlight = true;
-      tick()
+      tick(BACKGROUND)
         .then(
           () => {
             failures = 0;

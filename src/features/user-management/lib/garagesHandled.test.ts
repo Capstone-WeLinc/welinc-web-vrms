@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamMember } from '../../../types';
-import { garagesFieldMode, hasNoGarage, noGarageCount, noGarageLine, sameIds, toggleId } from './garagesHandled';
+import { hasNoGarage, noGarageCount, sameIds } from './garagesHandled';
 
 function person(overrides: Partial<TeamMember> = {}): TeamMember {
   return {
@@ -36,29 +36,11 @@ describe('no garage', () => {
     expect(noGarageCount([])).toBe(0);
   });
 
-  it('words the line for one and several', () => {
-    expect(noGarageLine(1)).toBe('1 person has no garage');
-    expect(noGarageLine(3)).toBe('3 people have no garage');
-  });
-});
-
-describe('garagesFieldMode', () => {
-  const limited = person({ limited: true });
-  it('edits another person with the key', () => expect(garagesFieldMode(limited, false, true)).toBe('edit'));
-  it('hides on your own row', () => expect(garagesFieldMode(limited, true, true)).toBe('hidden'));
-  it('is read only without the key', () => expect(garagesFieldMode(limited, false, false)).toBe('view'));
-  it('hides for a person who is not limited', () => expect(garagesFieldMode(person(), false, true)).toBe('hidden'));
 });
 
 describe('id helpers', () => {
-  it('toggles an id on and off', () => {
-    expect(toggleId(['a'], 'b', true)).toEqual(['a', 'b']);
-    expect(toggleId(['a', 'b'], 'a', false)).toEqual(['b']);
-    expect(toggleId(['a'], 'a', true)).toEqual(['a']);
-  });
   it('compares ignoring order', () => {
     expect(sameIds(['a', 'b'], ['b', 'a'])).toBe(true);
     expect(sameIds(['a'], ['a', 'b'])).toBe(false);
   });
 });
-
