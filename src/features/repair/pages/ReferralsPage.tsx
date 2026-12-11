@@ -3,14 +3,13 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import type { ReferralStatus } from '../../../lib/api/referralsApi';
 import { useGaragePicker } from '../../garages/useGaragePicker';
 import { NoGarageNotice } from '../../garages/NoGarageNotice';
-import { RepairViewChips } from '../components/RepairViewChips';
 import { ReferralsView } from '../components/referrals/ReferralsView';
 import { useReferrals } from '../hooks/useReferrals';
 import { referralsSearch, readReferralsSearch } from '../lib/referrals';
 
 /**
- * Spec 0029, AC-7: Referrals from VMMS, its own sub page under Repair tickets
- * (`/repairs/referrals`, ticket list QA Dec 2026). The route asks for `integration.respond`.
+ * Spec 0029, AC-7: Referrals, its own sidebar page under Repair tickets (`/repairs/referrals`,
+ * list board r1 sidebar A). The route asks for `integration.respond`.
  */
 export function ReferralsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -30,7 +29,6 @@ export function ReferralsPage() {
         }
       />
       <NoGarageNotice />
-      <RepairViewChips />
       <ReferralsView
         status={status}
         onStatusChange={(next) => show({ status: next, referralId: null })}

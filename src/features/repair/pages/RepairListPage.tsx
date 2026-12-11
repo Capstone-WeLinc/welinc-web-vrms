@@ -17,8 +17,10 @@ import { useToast } from '../../../context/toast';
 import type { RepairTicket } from '../../../types';
 import { useRepairList } from '../hooks/useRepairList';
 import { useRepairListFilters } from '../hooks/useRepairListFilters';
-import { RepairViewChips } from '../components/RepairViewChips';
-import { repairListRedirect, REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, repairViewContext, viewAllowed, type RepairView } from '../lib/repairViews';
+import { RepairViewSwitcher } from '../components/RepairViewSwitcher';
+import { useNavCounts } from '../../../lib/navCounts';
+import { useAuthStore } from '../../../store/authStore';
+import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewContext, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
@@ -42,6 +44,7 @@ function RepairList() {
   const seesCosts = useCan('ticket.costs.view');
   const canCreate = useCan('ticket.create');
   const approvesHolds = useCan('ticket.hold.approve');
+  const verifies = useCan('ticket.verify');
   const { showToast } = useToast();
   const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
   const navigate = useNavigate();
@@ -55,6 +58,10 @@ function RepairList() {
   // Spec 0046, AC-12: the picked garage narrows every view except the person's own work
   const ownView = !!preset && OWN_WORK_VIEWS.includes(preset);
   const garageId = ownView ? undefined : picker.garageId;
+  // List board r1: the view switcher's counts are the sidebar's (`/vrms/nav/counts`, one shared read)
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const counts = useNavCounts(userId, picker.garageId);
+  const viewTabs = repairViewTabs({ seesAll, inRoster, verifies });
   const list = useRepairList({ ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true });
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 
@@ -134,7 +141,7 @@ function RepairList() {
   return (
     <div>
       <PageHeader
-        title={preset ? REPAIR_VIEW_TITLES[preset] : seesAll ? 'Repair tickets' : 'My repairs'}
+        title={seesAll ? 'Repair tickets' : 'My repairs'}
         context={
           preset
             ? repairViewContext(preset, !ownView && picker.single ? picker.label : null)
@@ -148,7 +155,7 @@ function RepairList() {
       />
 
       <NoGarageNotice />
-      <RepairViewChips />
+      <RepairViewSwitcher tabs={viewTabs} value={preset} counts={counts} onChange={(view) => setFilters({ view })} />
       <RepairListFilters
         value={filters}
         searchText={searchText}

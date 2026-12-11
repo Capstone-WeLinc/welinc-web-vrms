@@ -127,6 +127,9 @@ function NavLink({
   current: boolean;
   onNavigate?: () => void;
 }) {
+  // List board r1, sidebar A: a plain link carries its own count (Repair tickets, Referrals).
+  const count = item.countKey && item.count ? { key: item.countKey, value: item.count } : null;
+  const hot = item.hot === true;
   return (
     <CollapsedTooltip label={item.label} collapsed={collapsed}>
       <Link
@@ -137,6 +140,15 @@ function NavLink({
       >
         <item.icon aria-hidden="true" className="size-4.5 shrink-0" />
         <span className={cn('truncate', collapsed && 'sr-only')}>{item.label}</span>
+        {count &&
+          (collapsed ? (
+            <>
+              <Dot hot={hot} />
+              <span className="sr-only">, {countName(count.key, count.value)}</span>
+            </>
+          ) : (
+            <Bubble count={count.value} hot={hot} name={countName(count.key, count.value)} />
+          ))}
       </Link>
     </CollapsedTooltip>
   );

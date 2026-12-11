@@ -172,7 +172,7 @@ function App() {
           <Route
             path="repairs/referrals"
             element={
-              <RequirePermission keys={['integration.respond']} label="Referrals from VMMS">
+              <RequirePermission keys={['integration.respond']} label="Referrals">
                 <ReferralsPage />
               </RequirePermission>
             }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, REPAIR_VIEWS, repairListRedirect, repairViewContext, viewAllowed } from './repairViews';
+import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEW_LABELS, REPAIR_VIEWS, repairListRedirect, repairViewContext, repairViewTabs, viewAllowed } from './repairViews';
 import { DEFAULT_REPAIR_LIST_FILTERS, readListState, repairListParams, withFilterPatch, writeListState } from './repairListFilters';
 
 // covers: spec 0027 AC-2, AC-4
@@ -73,7 +73,7 @@ describe('repairListRedirect', () => {
   it('opens the plain list on the first sub page: All open, or To do', () => {
     expect(repairListRedirect('', chief)).toBe('/repairs?view=open');
     expect(repairListRedirect('', mechanic)).toBe('/repairs?view=active');
-    expect(REPAIR_VIEW_TITLES.active).toBe('To do');
+    expect(REPAIR_VIEW_LABELS.active).toBe('To do');
   });
 
   it('keeps the other filters a link brought', () => {
@@ -97,5 +97,30 @@ describe('repairListRedirect', () => {
   it('sends the former Referrals tab to Referrals from VMMS, only for those who answer referrals', () => {
     expect(repairListRedirect('?view=referrals&referral=r1', chief)).toBe('/repairs/referrals?referral=r1');
     expect(repairListRedirect('?view=referrals&referral=r1', { ...chief, canRespond: false })).toBe('/repairs?view=open');
+  });
+});
+
+// covers: list board r1, sidebar A and board 2's view switcher
+describe('repairViewTabs', () => {
+  const tabs = (access: { seesAll: boolean; inRoster: boolean; verifies: boolean }) => repairViewTabs(access).map((t) => t.label);
+
+  it('offers the old sidebar sub pages with their short names, in work order', () => {
+    expect(tabs({ seesAll: true, inRoster: false, verifies: true })).toEqual(['All open', 'Sign off', 'On hold', 'Outsourced']);
+    expect(tabs({ seesAll: true, inRoster: true, verifies: true })).toEqual(['All open', 'Sign off', 'On hold', 'Outsourced', 'Assigned to me']);
+    expect(tabs({ seesAll: false, inRoster: true, verifies: false })).toEqual(['To do', 'Sent back']);
+  });
+
+  it('sets the same view the old links set, and counts from the same nav counts', () => {
+    const chief = repairViewTabs({ seesAll: true, inRoster: true, verifies: true });
+    expect(chief.map((t) => t.view)).toEqual(['open', 'signoff', 'onhold', 'atShop', 'mine']);
+    expect(chief.map((t) => t.countKey)).toEqual(['open', 'signoff', 'onhold', 'atShop', 'mine']);
+    expect(chief.every((t) => viewAllowed(t.view, { seesAll: true, inRoster: true }))).toBe(true);
+  });
+
+  it('makes Sign off red only for someone who signs off, and Sent back always', () => {
+    const hot = (access: { seesAll: boolean; inRoster: boolean; verifies: boolean }) => repairViewTabs(access).filter((t) => t.hot).map((t) => t.view);
+    expect(hot({ seesAll: true, inRoster: false, verifies: true })).toEqual(['signoff']);
+    expect(hot({ seesAll: true, inRoster: false, verifies: false })).toEqual([]);
+    expect(hot({ seesAll: false, inRoster: false, verifies: false })).toEqual(['sentBack']);
   });
 });
