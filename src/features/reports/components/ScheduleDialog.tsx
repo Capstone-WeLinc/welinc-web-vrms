@@ -8,10 +8,10 @@ import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { subscribeToReport, type Frequency, type ReportInfo } from '@/lib/api/reportsApi';
 import { useAuthStore } from '@/store/authStore';
-import { FREQUENCY_COVERS, FREQUENCY_LABELS, nextSendWords, sendTime } from '../lib/reports';
+import { coversWords, FREQUENCY_LABELS, nextSendWords, sendTime, skipHelp } from '../lib/reports';
 
 interface Props {
-  report: Pick<ReportInfo, 'key' | 'title' | 'frequencies' | 'nextRuns'>;
+  report: Pick<ReportInfo, 'key' | 'title' | 'frequencies' | 'nextRuns' | 'dateBasis'>;
   /** A saved report is scheduled by its id; it follows the saved filters at each send */
   savedId?: string;
   /** A ready made report keeps the filters shown now (never the period) */
@@ -70,16 +70,22 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
           ))}
         </ChoiceChipGroup>
         <div className="text-small text-muted-foreground">
-          <p>{FREQUENCY_COVERS[frequency]}</p>
+          <p>{coversWords(report, frequency)}</p>
           {next && (
             <p className="wrap-anywhere">
               Next: {nextSendWords(next)}, to {email ?? 'your email'} and your notifications.
             </p>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="skip-empty">Skip when there's nothing to report</Label>
-          <Switch id="skip-empty" checked={skipWhenEmpty} onCheckedChange={setSkip} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <Label htmlFor="skip-empty">Skip when there's nothing to report</Label>
+            {/* QA: say what the switch does */}
+            <p id="skip-empty-help" className="text-small text-muted-foreground">
+              {skipHelp(frequency)}
+            </p>
+          </div>
+          <Switch id="skip-empty" aria-describedby="skip-empty-help" checked={skipWhenEmpty} onCheckedChange={setSkip} />
         </div>
         {error && (
           <p role="alert" className="text-small text-destructive">

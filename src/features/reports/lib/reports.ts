@@ -86,6 +86,39 @@ export function inView(reports: ReportInfo[], view: View, favorites: string[]): 
   return reports.filter((r) => r.group === view);
 }
 
+/**
+ * The list's sections in order. QA: in All reports the starred ones come first under Favorites,
+ * and leave their own group so none shows twice. Other views keep only the groups.
+ */
+export function listSections(
+  reports: ReportInfo[],
+  favorites: string[],
+  pinFavorites: boolean,
+): { heading: string; items: ReportInfo[] }[] {
+  const starred = pinFavorites ? reports.filter((r) => favorites.includes(r.key)) : [];
+  const rest = reports.filter((r) => !starred.includes(r));
+  return [
+    { heading: 'Favorites', items: starred },
+    ...GROUPS.map((group) => ({ heading: group as string, items: rest.filter((r) => r.group === group) })),
+  ].filter((section) => section.items.length > 0);
+}
+
+/**
+ * The schedule dialog's line for a cadence. A snapshot report (no date basis: Overdue tickets,
+ * Active repairs) is the list as of the send, whatever the cadence, so it never covers a past period.
+ */
+export function coversWords(report: Pick<ReportInfo, 'dateBasis'>, frequency: Frequency): string {
+  if (report.dateBasis !== 'none') return FREQUENCY_COVERS[frequency];
+  const when = { DAILY: 'every day', WEEKLY: 'every Monday', MONTHLY: 'on the 1st', YEARLY: 'on January 1' }[frequency];
+  return `Sent ${when}, as of that morning.`;
+}
+
+/** QA: what Skip when there's nothing to report means, for this cadence. */
+export function skipHelp(frequency: Frequency): string {
+  const period = { DAILY: 'that day', WEEKLY: 'that week', MONTHLY: 'that month', YEARLY: 'that year' }[frequency];
+  return `If the report has no rows ${period}, we don’t send it. Off: you get it anyway, saying there was nothing.`;
+}
+
 const number = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 1 });
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
 const day = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });

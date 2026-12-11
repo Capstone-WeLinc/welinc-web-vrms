@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportInfo } from '@/lib/api/reportsApi';
 import { targetPath } from '@/lib/notifications/notificationDisplay';
-import { exportBlocked, landingQuery, failureReason, formatCell, inView, searchReports, subscriptionLine, nextSendWords } from './reports';
+import { coversWords, exportBlocked, landingQuery, listSections, skipHelp, failureReason, formatCell, inView, searchReports, subscriptionLine, nextSendWords } from './reports';
 
 const report = (key: string, title: string, group: ReportInfo['group']): ReportInfo => ({
   key,
@@ -121,5 +121,35 @@ describe('landingQuery', () => {
     expect(landingQuery({ filters: ['garageId', 'status'] }, 'g1')).toBe('garageId=g1');
     expect(landingQuery({ filters: ['status'] }, 'g1')).toBeUndefined();
     expect(landingQuery({ filters: ['garageId'] }, undefined)).toBeUndefined();
+  });
+});
+
+describe('listSections (QA)', () => {
+  const r = (key: string, group: ReportInfo['group']) => ({ key, group }) as ReportInfo;
+  const list = [r('a', 'Daily operations'), r('b', 'Repairs'), r('c', 'Repairs'), r('d', 'People')];
+
+  it('puts favorites first in All reports, out of their own group', () => {
+    const sections = listSections(list, ['c', 'd'], true);
+    expect(sections.map((s) => [s.heading, s.items.map((i) => i.key)])).toEqual([
+      ['Favorites', ['c', 'd']],
+      ['Daily operations', ['a']],
+      ['Repairs', ['b']],
+    ]);
+  });
+
+  it('keeps only the groups elsewhere, and none empty', () => {
+    expect(listSections(list, ['c'], false).map((s) => s.heading)).toEqual(['Daily operations', 'Repairs', 'People']);
+    expect(listSections([], ['c'], true)).toEqual([]);
+  });
+});
+
+describe('schedule words (QA)', () => {
+  it('says a snapshot report is as of the send, whatever the cadence', () => {
+    expect(coversWords({ dateBasis: 'none' }, 'WEEKLY')).toBe('Sent every Monday, as of that morning.');
+    expect(coversWords({ dateBasis: 'closed' }, 'WEEKLY')).toBe('Sent every Monday. Covers the previous week.');
+  });
+
+  it('explains skipping per cadence', () => {
+    expect(skipHelp('WEEKLY')).toMatch(/no rows that week, we don’t send it/);
   });
 });

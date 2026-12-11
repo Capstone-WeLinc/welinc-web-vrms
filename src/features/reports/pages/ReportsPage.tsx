@@ -18,7 +18,7 @@ import { useSavedReports } from '../hooks/useSavedReports';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import { useReportExport } from '../hooks/useReportExport';
 import { useReportsLanding } from '../hooks/useReportsLanding';
-import { FREQUENCY_LABELS, inView, landingQuery, searchReports, type View } from '../lib/reports';
+import { FREQUENCY_LABELS, inView, landingQuery, listSections, searchReports, type View } from '../lib/reports';
 
 // Spec 0041, AC-2 and AC-44 to AC-47: a rail, one list and a preview panel. On a wide screen the
 // list and the panel share one height and scroll inside, so the page itself does not.
@@ -43,7 +43,10 @@ export function ReportsPage() {
   // The old anchor (earlier notifications and links) lands on the new one
   if (hash === '#subscriptions') return <Navigate to="/reports#scheduled" replace />;
 
-  const shown = reports ? searchReports(inView(reports, view, favorites), search) : [];
+  const found = reports ? searchReports(inView(reports, view, favorites), search) : [];
+  // QA: in All reports the favorites lead; the list and the first pick follow that order
+  const sections = listSections(found, favorites, view === 'all');
+  const shown = sections.flatMap((section) => section.items);
   // The panel follows the list: the picked report while it is listed, else the first one
   const selected = shown.find((r) => r.key === picked) ?? shown[0] ?? reports?.find((r) => r.key === picked) ?? reports?.[0];
   const subscribed = Object.fromEntries(
@@ -100,7 +103,7 @@ export function ReportsPage() {
               ) : (
                 <ReportList
                   subscribed={subscribed}
-                  reports={shown}
+                  sections={sections}
                   selected={selected?.key ?? null}
                   onSelect={setPicked}
                   favorites={favorites}

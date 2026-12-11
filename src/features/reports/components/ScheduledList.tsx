@@ -16,7 +16,7 @@ import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { unsubscribe, updateSubscription, type Frequency, type Subscription } from '@/lib/api/reportsApi';
 import type { useSubscriptions } from '../hooks/useSubscriptions';
-import { FREQUENCY_LABELS, subscriptionLine } from '../lib/reports';
+import { FREQUENCY_LABELS, skipHelp, subscriptionLine } from '../lib/reports';
 import { ScheduledChip } from './ScheduledChip';
 
 /** Spec 0041, AC-40: what is sent to the caller, with its changes in a ⋮ menu. */
@@ -73,8 +73,9 @@ export function ScheduledList({ subscriptions }: { subscriptions: ReturnType<typ
             <DropdownMenuCheckboxItem
               checked={item.skipWhenEmpty}
               onCheckedChange={(checked) => void act(() => updateSubscription(item.id, { skipWhenEmpty: checked === true }))}
+              title={skipHelp(item.frequency)}
             >
-              Skip when empty
+              Skip when there's nothing to report
             </DropdownMenuCheckboxItem>
             <DropdownMenuItem variant="destructive" onSelect={() => void remove(item)}>
               Stop schedule
