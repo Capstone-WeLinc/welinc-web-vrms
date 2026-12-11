@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeFilterCount,
+  linkFilterChips,
   DEFAULT_REPAIR_LIST_FILTERS,
   OPEN_STATUS_FILTERS,
   hasActiveFilters,
@@ -89,5 +90,32 @@ describe('the count on the phone Filters button', () => {
     expect(
       activeFilterCount({ ...DEFAULT_REPAIR_LIST_FILTERS, status: 'ON_HOLD', mechanicId: 'x', overdue: true, stage: 'waiting', truckRemoved: true }),
     ).toBe(5);
+  });
+});
+
+// covers: ticket list QA (Dec 2026), views proposal (c) 4: dashboard links land on a real view with removable chips
+describe('linkFilterChips', () => {
+  it('names a bar part by what the list holds, late trucks left out where they are', () => {
+    expect(linkFilterChips({ ...DEFAULT_REPAIR_LIST_FILTERS, view: 'open', stage: 'waiting' })).toEqual([
+      { id: 'stage', label: 'Waiting, late left out', patch: { stage: null } },
+    ]);
+    expect(linkFilterChips({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'inRepair' })[0].label).toBe('In repair');
+    expect(linkFilterChips({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'outside' })[0].label).toBe('At outside shops');
+  });
+
+  it('adds the removed trucks chip, and nothing without a link filter', () => {
+    expect(linkFilterChips({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'working', truckRemoved: true }).map((chip) => chip.label)).toEqual([
+      'Being worked on, late left out',
+      'Truck removed in VMMS',
+    ]);
+    expect(linkFilterChips(DEFAULT_REPAIR_LIST_FILTERS)).toEqual([]);
+  });
+
+  it('removes a chip by its patch, keeping the view the link opened', () => {
+    const filters = { ...DEFAULT_REPAIR_LIST_FILTERS, view: 'open' as const, stage: 'signoff' as const, truckRemoved: true };
+    const [stage, removed] = linkFilterChips(filters);
+
+    expect(withFilterPatch(filters, stage.patch)).toMatchObject({ view: 'open', stage: null, truckRemoved: true });
+    expect(withFilterPatch(filters, removed.patch)).toMatchObject({ view: 'open', stage: 'signoff', truckRemoved: false });
   });
 });
