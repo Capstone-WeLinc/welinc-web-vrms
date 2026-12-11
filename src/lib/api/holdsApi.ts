@@ -3,9 +3,12 @@ import { refreshNavCounts } from '../navCounts';
 import type { ClockSwitched, RepairTicket } from '../../types';
 import type { LookupOption } from './vrmsConfigApi';
 
-/** AC-1: a hold reason; the rules read `code` (`parts`, `approval`, `tool`, `other`), never the name. */
+/**
+ * AC-1: a hold reason; the rules read `code` (`parts`, `approval`, `tool`, `other`), never the name.
+ * The lookup route sends `code` on every value, null on one an Admin added.
+ */
 export interface HoldReason extends LookupOption {
-  code?: string | null;
+  code: string | null;
 }
 
 // Spec 0049: holds. A mechanic on the ticket (ticket.work) or an approver (ticket.hold.approve)
@@ -93,7 +96,10 @@ export interface HoldPartToAdd {
   supplier: string | null;
 }
 
-/** AC-18: the lines offered while the caller may edit costs; empty otherwise. */
+/**
+ * AC-18: the lines of resumed, outsourced or overridden holds not yet added or dismissed (never a
+ * rejected hold's), for anyone who may read the ticket. Adding them needs `ticket.costs.edit`.
+ */
 export async function getHoldPartsToAdd(ticketId: string): Promise<HoldPartToAdd[]> {
   const response = await api.get<HoldPartToAdd[]>(`${base(ticketId)}/hold-parts`);
   return response.data;
