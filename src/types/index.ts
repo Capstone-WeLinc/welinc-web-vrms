@@ -297,6 +297,8 @@ export type HoldDecision = 'PENDING' | 'CONFIRMED' | 'REJECTED';
 /** Spec 0049, AC-20: the open hold on a list row. */
 export interface HoldShort {
   reasonName: string;
+  /** Not on list rows yet; "Parts late" needs it, else the row says "Hold past its date". */
+  reasonCode?: string | null;
   startedAt: string;
   expectedAt: string;
   decision: HoldDecision;

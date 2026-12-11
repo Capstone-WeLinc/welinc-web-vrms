@@ -17,6 +17,8 @@ import { SETTINGS_KEYS } from '../../features/settings/lib/sections';
 export interface NavCounts {
   open?: number;
   signoff?: number;
+  /** Spec 0049, AC-20 */
+  onhold?: number;
   mine?: number;
   active?: number;
   sentBack?: number;
@@ -66,7 +68,7 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
   const seesTickets = seesAll || can('ticket.view');
   const editsKnowledge = can('knowledge.edit');
 
-  // AC-2: presets of the repair list; "On hold" joins with feature 31.
+  // AC-2: presets of the repair list; spec 0049, AC-20: On hold after Waiting for sign off
   const ticketPages: NavItem[] = seesAll
     ? present([
         { to: '/repairs?view=open', label: 'All open', icon: Wrench, countKey: 'open' },
@@ -77,6 +79,7 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
           countKey: 'signoff',
           hot: can('ticket.verify'),
         },
+        { to: '/repairs?view=onhold', label: 'On hold', icon: Wrench, countKey: 'onhold' },
         ctx.inRoster && { to: '/repairs?view=mine', label: 'Assigned to me', icon: Wrench, countKey: 'mine' },
       ])
     : [
@@ -210,6 +213,7 @@ export function countText(count: number) {
 const COUNT_PHRASES: Record<keyof NavCounts, string> = {
   open: 'open',
   signoff: 'waiting for sign off',
+  onhold: 'on hold',
   mine: 'assigned to you',
   active: 'in progress',
   sentBack: 'sent back to you',

@@ -68,9 +68,10 @@ describe('getNavSections', () => {
     expect(kids(MECHANIC, '/repairs')).toEqual(['In progress', 'Sent back to me', 'Done']);
   });
 
-  it('gives ticket.view_all All open and Waiting for sign off, plus Assigned to me only in the roster', () => {
-    expect(kids(ADMIN, '/repairs')).toEqual(['All open', 'Waiting for sign off']);
-    expect(kids(CHIEF, '/repairs', true)).toEqual(['All open', 'Waiting for sign off', 'Assigned to me']);
+  it('gives ticket.view_all All open, Waiting for sign off and On hold, plus Assigned to me only in the roster', () => {
+    // Spec 0049, AC-20: On hold after Waiting for sign off
+    expect(kids(ADMIN, '/repairs')).toEqual(['All open', 'Waiting for sign off', 'On hold']);
+    expect(kids(CHIEF, '/repairs', true)).toEqual(['All open', 'Waiting for sign off', 'On hold', 'Assigned to me']);
   });
 
   it('links each sub page to its view preset', () => {
@@ -169,10 +170,10 @@ describe('getNavMatch', () => {
 // covers: spec 0027 AC-5, AC-14
 describe('counts', () => {
   it('fills each sub page from the counts and sums the hot ones for a closed parent', () => {
-    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, mine: 2, knowledgeReview: 1 });
+    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, onhold: 4, mine: 2, knowledgeReview: 1 });
     const repairs = filled[1].items[0] as NavItem;
 
-    expect(repairs.children?.map((c) => c.count)).toEqual([12, 3, 2]);
+    expect(repairs.children?.map((c) => c.count)).toEqual([12, 3, 4, 2]);
     expect(hotTotal(repairs)).toBe(3);
   });
 

@@ -25,7 +25,8 @@ export const STATUS_PART_PATHS: Record<keyof DashboardGarageParts, string> = {
   noMechanic: '/repairs?view=open&stage=noMechanic',
   notStarted: '/repairs?view=open&stage=notStarted',
   inRepair: '/repairs?view=open&stage=inRepair',
-  onHold: '/repairs?view=open&stage=onHold',
+  // Spec 0049, AC-21: the On hold part opens the On hold sub page
+  onHold: '/repairs?view=onhold',
   signoff: '/repairs?view=open&status=FOR_VERIFICATION',
   outside: '/repairs?view=open&stage=outside',
 };
