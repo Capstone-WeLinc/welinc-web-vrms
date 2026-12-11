@@ -389,6 +389,10 @@ export interface RepairTicket {
   followUpTicket?: TicketLink | null;
   /** Spec 0029, AC-36: the outside shop the truck went to, from VMMS's list, else null. */
   outsideShopName?: string | null;
+  /** List rows only: the open outside shop job's authorized amount (pesos); null without ticket.costs.view, no open job, or no amount. */
+  outsideQuote?: number | null;
+  /** List rows only: who last moved the ticket into For verification; null unless FOR_VERIFICATION. */
+  sentForSignOffByName?: string | null;
   issueDescription: string;
   status: RepairStatus;
   createdAt: string;
