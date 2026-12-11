@@ -47,3 +47,21 @@ export function historyParams(
     limit: HISTORY_PAGE_SIZE,
   };
 }
+
+/**
+ * The mechanic's Finished sub page is Repair history with `?mechanic=me` (ticket list QA, Dec
+ * 2026). The address keeps it, so the sidebar link and a reload land on the same list.
+ */
+export const MINE_PARAM = 'mechanic';
+export const MINE_VALUE = 'me';
+export const MINE_CHIP_LABEL = 'Only my repairs';
+
+export function readMine(params: URLSearchParams) {
+  return params.get(MINE_PARAM) === MINE_VALUE;
+}
+
+/** The request with the mine filter on top; null (an unfinished range) stays null. */
+export function withMine(params: RepairHistoryParams | null, mine: boolean): RepairHistoryParams | null {
+  if (!params || !mine) return params;
+  return { ...params, mechanic: MINE_VALUE };
+}

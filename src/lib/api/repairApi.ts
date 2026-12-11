@@ -69,6 +69,8 @@ export interface RepairHistoryParams {
   garageId?: string;
   /** Feature 23: only tickets this user verified. */
   verifiedBy?: string;
+  /** Only tickets the caller worked on as a mechanic: the mechanic's Finished sub page (ticket list QA, Dec 2026). */
+  mechanic?: 'me';
   /** ISO instant, inclusive, on the close date. */
   from?: string;
   /** ISO instant, exclusive. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_HISTORY_FILTERS, HISTORY_PAGE_SIZE, hasActiveFilters, historyParams } from './historyFilters';
+import { DEFAULT_HISTORY_FILTERS, HISTORY_PAGE_SIZE, hasActiveFilters, historyParams, MINE_CHIP_LABEL, readMine, withMine } from './historyFilters';
 
 // Spec 0010, AC-16: the Outcome filter sends CLOSED or CANCELLED, never a retired status.
 
@@ -72,5 +72,23 @@ describe('historyParams', () => {
   it('sends nothing while the range is incomplete or invalid', () => {
     expect(historyParams(DEFAULT_HISTORY_FILTERS, '', { status: 'incomplete' }, 1)).toBeNull();
     expect(historyParams(DEFAULT_HISTORY_FILTERS, '', { status: 'invalid', error: 'x' }, 1)).toBeNull();
+  });
+});
+
+// covers: ticket list QA (Dec 2026), views proposal (c) 3: the mechanic's Finished is Repair history narrowed to me
+describe('the mine filter', () => {
+  it('reads ?mechanic=me from the address, and nothing else', () => {
+    expect(readMine(new URLSearchParams('mechanic=me'))).toBe(true);
+    expect(readMine(new URLSearchParams('mechanic=someone'))).toBe(false);
+    expect(readMine(new URLSearchParams(''))).toBe(false);
+    expect(MINE_CHIP_LABEL).toBe('Only my repairs');
+  });
+
+  it('adds mechanic=me to the request only when on, and keeps an unfinished range unsent', () => {
+    const params = historyParams(DEFAULT_HISTORY_FILTERS, '', ready, 1);
+
+    expect(withMine(params, true)).toMatchObject({ mechanic: 'me', page: 1 });
+    expect(withMine(params, false)).not.toHaveProperty('mechanic');
+    expect(withMine(null, true)).toBeNull();
   });
 });
