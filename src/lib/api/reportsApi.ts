@@ -3,7 +3,8 @@ import api from './axios';
 // Spec 0041: the report engine at /vrms/reports. The server applies every right, so a report or
 // column that is missing here is one the caller may not see.
 
-export type ColumnType = 'text' | 'date' | 'datetime' | 'peso' | 'int' | 'decimal' | 'percent' | 'plate' | 'status' | 'priority';
+// Spec 0049, AC-24: `duration` is whole minutes, read as days and hours
+export type ColumnType = 'text' | 'date' | 'datetime' | 'peso' | 'int' | 'decimal' | 'percent' | 'plate' | 'status' | 'priority' | 'duration';
 export type ReportGroup = 'Daily operations' | 'Repairs' | 'Costs' | 'People';
 export type CellValue = string | number | null;
 export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
@@ -13,7 +14,7 @@ export interface ReportInfo {
   title: string;
   description: string;
   group: ReportGroup;
-  dateBasis: 'created' | 'closed' | 'due' | 'sent' | 'none';
+  dateBasis: 'created' | 'closed' | 'due' | 'sent' | 'started' | 'none';
   frequencies: Frequency[];
   /** The filters the report supports, in the spec's order (absent from an older backend) */
   filters?: string[];
@@ -81,6 +82,14 @@ export interface ReportPreview {
   summary: SummaryTile[];
   /** Only Repair costs has one */
   totalsRow?: Record<string, CellValue> | null;
+  /** Spec 0049, AC-24: a small table under the summary strip, on a report that has one (Holds) */
+  breakdown?: ReportBreakdown;
+}
+
+export interface ReportBreakdown {
+  title: string;
+  columns: { id: string; label: string; type: ColumnType }[];
+  rows: Record<string, CellValue>[];
 }
 
 export interface RecentExport {

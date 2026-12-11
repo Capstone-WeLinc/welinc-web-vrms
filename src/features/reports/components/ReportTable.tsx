@@ -3,15 +3,13 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { CellValue, ColumnType, ReportPreview } from '@/lib/api/reportsApi';
+import type { CellValue, ReportPreview } from '@/lib/api/reportsApi';
 import { PlateText } from '@/components/shared/PlateText';
 import { PriorityBadge } from '@/components/shared/PriorityBadge';
 import { StatusBadge } from '@/components/shared/StatusBadge';
-import { formatCell } from '../lib/reports';
+import { formatCell, isNumericColumn } from '../lib/reports';
 
 type Column = ReportPreview['columns'][number];
-
-const NUMERIC: ColumnType[] = ['peso', 'int', 'decimal', 'percent'];
 
 /** Soft square pill for a due result: On time green, Late amber (never red), the rest plain words. */
 function DueResult({ value }: { value: string }) {
@@ -59,7 +57,7 @@ export function ReportTable({ columns, rows, totalsRow, sort, sortable, onSort, 
         <tr>
           {columns.map((c) => {
             const active = sort.key === c.id;
-            const numeric = NUMERIC.includes(c.type);
+            const numeric = isNumericColumn(c.type);
             return (
               <th
                 key={c.id}
@@ -94,7 +92,7 @@ export function ReportTable({ columns, rows, totalsRow, sort, sortable, onSort, 
           : rows.map((row, i) => (
               <tr key={i} className="hover:bg-muted/50">
                 {columns.map((c) => (
-                  <td key={c.id} className={cn('border-b border-border px-4 py-2.5 whitespace-nowrap', NUMERIC.includes(c.type) && 'text-right tabular-nums')}>
+                  <td key={c.id} className={cn('border-b border-border px-4 py-2.5 whitespace-nowrap', isNumericColumn(c.type) && 'text-right tabular-nums')}>
                     <Cell column={c} value={row[c.id] ?? null} ticket={row.ticketUuid} />
                   </td>
                 ))}
@@ -105,7 +103,7 @@ export function ReportTable({ columns, rows, totalsRow, sort, sortable, onSort, 
         <tfoot>
           <tr className="font-bold">
             {columns.map((c, i) => (
-              <td key={c.id} className={cn('sticky bottom-0 border-t-2 border-border bg-card px-4 py-2.5 whitespace-nowrap', NUMERIC.includes(c.type) && 'text-right tabular-nums')}>
+              <td key={c.id} className={cn('sticky bottom-0 border-t-2 border-border bg-card px-4 py-2.5 whitespace-nowrap', isNumericColumn(c.type) && 'text-right tabular-nums')}>
                 {i === 0 && totalsRow[c.id] == null ? 'Total' : <Cell column={c} value={totalsRow[c.id] ?? null} />}
               </td>
             ))}

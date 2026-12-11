@@ -14,6 +14,8 @@ const HEADLINES: Record<string, { head: string; caption: string[] }> = {
   'repairs-per-vehicle': { head: 'trucks', caption: ['repeatRepairs'] },
   'mechanic-workload': { head: 'closed', caption: ['openNow'] },
   'outsourced-repairs': { head: 'jobs', caption: ['late'] },
+  // Spec 0049, AC-24
+  holds: { head: 'holds', caption: ['totalTime', 'lateShare', 'topReason'] },
 };
 
 export interface Headline {
@@ -55,6 +57,7 @@ const HEADLINE_LABELS: Record<string, string> = {
   jobs: 'job orders',
   totalSpend: 'total spend',
   closed: 'closed in the period',
+  holds: 'holds',
 };
 
 /** Caption words: "36 of 40" for the closed count next to an on time headline, else "6 late". */
@@ -71,6 +74,8 @@ export function captionText(key: string, tile: SummaryTile, tiles: SummaryTile[]
       if (Number.isFinite(onTime)) return `${onTime} of ${value}`;
     }
   }
+  // Spec 0049, AC-24: a text tile reads "Top reason: Waiting for parts"
+  if (tile.type === 'text') return `${tile.label}: ${value}`;
   return `${value} ${tile.label.toLowerCase()}`;
 }
 
@@ -140,9 +145,10 @@ export const FILTER_LABELS: Record<string, string> = {
   dueResult: 'Due result',
   repeatRepair: 'Comeback',
   fixedFirstTime: 'Fixed first time',
+  decision: 'Decision',
 };
 
-const FILTER_ORDER = ['period', 'dateBy', 'group', 'garageId', 'priority', 'mechanicId', 'dueResult', 'status', 'vehicleId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'repeatRepair', 'fixedFirstTime'];
+const FILTER_ORDER = ['period', 'dateBy', 'group', 'garageId', 'priority', 'mechanicId', 'dueResult', 'status', 'vehicleId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'decision', 'verifiedBy', 'repeatRepair', 'fixedFirstTime'];
 
 /** The report's filters split: the first five in the spec's order show, the rest sit under More filters. */
 export function splitFilters(supported: string[]): { panel: string[]; more: string[] } {
@@ -167,6 +173,13 @@ export const DUE_RESULTS: Record<string, string[]> = {
   'completed-repairs': ['ON_TIME', 'LATE'],
   'outsourced-repairs': ['ON_TIME', 'LATE', 'AT_SHOP'],
 };
+
+/** Spec 0049, AC-24: the Holds report's decision filter. */
+export const DECISION_OPTIONS = [
+  { value: 'PENDING', label: 'To confirm' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
 
 export const SOURCING_OPTIONS = [
   { value: 'in_house', label: 'In house' },
