@@ -92,6 +92,10 @@ export interface MechanicWorkload extends OpenWork {
   occupied: boolean;
   /** Holds ticket.assignable now (suite spec 0018 child 0002, AC-33); false keeps them off pickers. */
   assignable: boolean;
+  /** Spec 0050, AC-25: open tickets the viewer can read that are late (isLate); absent on an older backend. */
+  overdue?: number;
+  /** Spec 0050, AC-25: holds ticket.verify (a Chief), from the roster sync; absent on an older backend. */
+  isLead?: boolean;
 }
 
 /** Every mechanic's open work, for the Users page (team.manage, feature 57). */
@@ -111,6 +115,26 @@ export interface MechanicOpenTicket {
   /** Spec 0040: the ticket's garage; absent from an older backend. */
   garageName?: string;
   mechanics: { id: string; name: string }[];
+  /** Spec 0050, AC-26: the first issue's description; null when the ticket has no issue yet. */
+  work?: string | null;
+  /** Spec 0050, AC-26: how many issues the ticket has. */
+  issueCount?: number;
+  /** Spec 0050, AC-26: make and model ("Isuzu Elf NKR"); null when unknown. */
+  vehicleModel?: string | null;
+  /** Spec 0050, AC-26: null when the ticket has no due date. */
+  dueAt?: string | null;
+  /** Spec 0050, AC-26: late by isLate. */
+  overdue?: boolean;
+  /** Spec 0050, AC-26: the ticket's garage id, so the Reassign picker lists that garage first. */
+  garageId?: string;
+}
+
+/** Spec 0050, AC-26: the person's current job, from the tickets the viewer can read. */
+export interface MechanicCurrentJob {
+  ticketId: string;
+  repairNumber: string;
+  plateNumber: string;
+  since: string;
 }
 
 export interface MechanicOpenTickets {
@@ -119,6 +143,10 @@ export interface MechanicOpenTickets {
   /** The person's Mechanic row id; null when they have none. */
   mechanicId: string | null;
   tickets: MechanicOpenTicket[];
+  /** Spec 0050, AC-26: null when no readable In progress ticket; absent on an older backend. */
+  current?: MechanicCurrentJob | null;
+  /** Spec 0050, AC-26: their last own move to For verification; null when none. */
+  lastJobDoneAt?: string | null;
 }
 
 /** The person's open tickets with every mechanic on each (team.manage, feature 57). */

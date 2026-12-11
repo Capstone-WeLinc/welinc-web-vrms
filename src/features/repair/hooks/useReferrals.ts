@@ -39,8 +39,8 @@ export function useReferrals(status: ReferralStatus, enabled: boolean) {
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
   useLiveRefresh(
-    () =>
-      getReferrals({ status, limit: 100, garageId }, { quiet: true }).then((list) =>
+    (call) =>
+      getReferrals({ status, limit: 100, garageId }, { quiet: true, ...call }).then((list) =>
         setLoaded((prev) => {
           if (prev?.key !== key) return prev;
           if (prev.status === 'ready' && JSON.stringify(prev.list) === JSON.stringify(list)) return prev;

@@ -43,8 +43,8 @@ export function useRepairList(params: RepairListParams) {
 
   // A refetch for params the user has since changed is dropped, never shown over the new page
   useLiveRefresh(
-    () =>
-      getRepairs(JSON.parse(paramsJson) as RepairListParams, { quiet: true }).then(({ data, total }) =>
+    (call) =>
+      getRepairs(JSON.parse(paramsJson) as RepairListParams, { quiet: true, ...call }).then(({ data, total }) =>
         setLoaded((prev) => {
           if (prev?.key !== key) return prev;
           // Unchanged rows keep the same state, so the table does not redraw every few seconds

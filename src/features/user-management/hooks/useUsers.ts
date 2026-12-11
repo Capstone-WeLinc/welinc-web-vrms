@@ -42,10 +42,10 @@ export function useUsers(onRefresh?: (users: TeamMember[]) => void) {
         return result.users;
       }
       if (!hasRows.current) {
-        setState({ status: 'error', message: getApiErrorMessage(result.err, 'Couldn’t load users.') });
+        setState({ status: 'error', message: getApiErrorMessage(result.err, 'Couldn’t load the team.') });
       } else if (mode === 'background' && !refreshFailed.current) {
         refreshFailed.current = true;
-        showToast('Couldn’t refresh users.', 'error');
+        showToast('Couldn’t refresh the team.', 'error');
       }
       return null;
     },

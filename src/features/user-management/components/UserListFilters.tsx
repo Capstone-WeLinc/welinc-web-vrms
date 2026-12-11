@@ -1,120 +1,150 @@
-import { Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { statusLabel } from '../../../components/shared/statusLabels';
-import { ACCOUNT_STATUSES } from '../lib/accountStatus';
-import { WORK_FILTERS, WORK_LABELS } from '../lib/workload';
-import type { VrmsRoles } from '../hooks/useVrmsRoles';
-import { hasActiveFilters, SEARCH_MAX_LENGTH, USERS_SEARCH_ID, type UserFilterValues } from '../lib/userFilters';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import { cn } from '@/lib/utils';
+import { WORK_OPTIONS, type FilterOption } from '../lib/filterOptions';
+import { hasActiveFilters, peopleCount, SEARCH_MAX_LENGTH, USERS_SEARCH_ID, type UserFilterPatch, type UserListState } from '../lib/userFilters';
+import type { WorkState } from '../lib/workload';
+import { FilterMenu } from './FilterMenu';
 
 interface UserListFiltersProps {
-  value: UserFilterValues;
+  state: UserListState;
   searchText: string;
   onSearchTextChange: (text: string) => void;
-  onChange: (patch: Partial<UserFilterValues>) => void;
+  onChange: (patch: UserFilterPatch) => void;
   onClear: () => void;
-  /** The VRMS roles from welinc-auth's catalog, in display order (spec 0004, AC-20). */
-  roles: VrmsRoles;
+  roleOptions: FilterOption[];
+  garageOptions: FilterOption[];
+  /** False while the workload hasn't landed: the Work filter can't be used (AC-11). */
+  workReady: boolean;
+  /** The rows the filters leave, for the live count; null while loading. */
+  count: number | null;
 }
 
-const LABEL = 'text-label text-muted-foreground';
+const workPicked = (state: UserListState) => (state.work === 'all' ? [] : [state.work]);
+const toWork = (next: string[]) => (next[0] as WorkState | undefined) ?? 'all';
 
-export function UserListFilters({ value, searchText, onSearchTextChange, onChange, onClear, roles }: UserListFiltersProps) {
-  const filtered = hasActiveFilters(value) || searchText.trim() !== '';
-  // A role from the URL that the catalog doesn't list still shows, by its code, so it can be cleared
-  const unknownRole = value.role !== 'all' && roles.status === 'ready' && !roles.roles.some((role) => role.code === value.role);
+/** The phone fallback (AC-29): one "Filters" button with a count, opening the lists in a sheet. */
+function FiltersSheet({ state, onChange, onClear, roleOptions, garageOptions, workReady }: Omit<UserListFiltersProps, 'searchText' | 'onSearchTextChange' | 'count'>) {
+  const [open, setOpen] = useState(false);
+  const active = state.tab === 'active';
+  const inUse = [state.roles.length > 0, state.garages.length > 0, active && state.work !== 'all'].filter(Boolean).length;
+  const group = (title: string, options: FilterOption[], picked: string[], set: (next: string[]) => void, single = false) => (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="mb-1 text-label text-muted-foreground">{title}</legend>
+      {options.map((option) => {
+        const on = picked.includes(option.value);
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => set(single ? (on ? [] : [option.value]) : on ? picked.filter((v) => v !== option.value) : [...picked, option.value])}
+            className={cn(
+              'flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left text-body outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              on ? 'bg-info-bg font-semibold text-primary' : 'text-foreground',
+              option.warn && !on && 'text-warning',
+            )}
+          >
+            <span className="min-w-0 truncate">{option.label}</span>
+            {option.count !== undefined && <span className="text-caption text-muted-foreground tabular-nums">{option.count}</span>}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
 
   return (
-    <div role="search" aria-label="Filter users" className="mb-4 grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-end">
-      <div className="col-span-2 flex flex-col gap-1.5 lg:min-w-64 lg:flex-1">
-        <Label htmlFor={USERS_SEARCH_ID} className={LABEL}>
-          Search
-        </Label>
-        <div className="relative">
-          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={USERS_SEARCH_ID}
-            type="search"
-            className="pl-9"
-            placeholder="Search by name or email"
-            maxLength={SEARCH_MAX_LENGTH}
-            value={searchText}
-            onChange={(e) => onSearchTextChange(e.target.value)}
-          />
-        </div>
-      </div>
+    <>
+      <Button variant="outline" size="touch" onClick={() => setOpen(true)} className="shrink-0">
+        <SlidersHorizontal aria-hidden="true" />
+        Filters
+        {inUse > 0 && <span className="rounded-md bg-info-bg px-1.5 text-caption text-primary tabular-nums">{inUse}</span>}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="max-h-5/6 gap-0 p-0">
+          <div className="border-b px-4 py-3 pr-14">
+            <SheetTitle className="text-heading">Filters</SheetTitle>
+            <SheetDescription className="sr-only">Filter the team by role, garage and work.</SheetDescription>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+            {group('Role', roleOptions, state.roles, (roles) => onChange({ roles }))}
+            {group('Garage', garageOptions, state.garages, (garages) => onChange({ garages }))}
+            {active && workReady && group('Work', WORK_OPTIONS, workPicked(state), (next) => onChange({ work: toWork(next) }), true)}
+          </div>
+          <div className="flex gap-2 border-t p-4">
+            <Button variant="outline" size="touch" className="flex-1" onClick={onClear}>
+              Clear all
+            </Button>
+            <Button size="touch" className="flex-1" onClick={() => setOpen(false)}>
+              Show results
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="users-role" className={LABEL}>
-          Role
-        </Label>
-        <Select value={value.role} onValueChange={(role) => onChange({ role })} disabled={roles.status !== 'ready'}>
-          <SelectTrigger id="users-role" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All roles</SelectItem>
-              {roles.roles.map((role) => (
-                <SelectItem key={role.code} value={role.code}>
-                  {role.name}
-                </SelectItem>
-              ))}
-              {unknownRole && <SelectItem value={value.role}>{value.role}</SelectItem>}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
+/** Spec 0050, AC-2: Search, Role, Garage and (Active only) Work, with chips, Clear all and a live count. */
+export function UserListFilters(props: UserListFiltersProps) {
+  const { state, searchText, onSearchTextChange, onChange, onClear, roleOptions, garageOptions, workReady, count } = props;
+  const isMobile = useIsMobile();
+  const filtered = hasActiveFilters(state);
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="users-status" className={LABEL}>
-          Status
-        </Label>
-        <Select value={value.status} onValueChange={(status) => onChange({ status: status as UserFilterValues['status'] })}>
-          <SelectTrigger id="users-status" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All statuses</SelectItem>
-              {ACCOUNT_STATUSES.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {statusLabel(status)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
+  const search = (
+    <label className="relative block min-w-0 flex-1 md:max-w-70 md:flex-none md:basis-70">
+      <span className="sr-only">Search by name or email</span>
+      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        id={USERS_SEARCH_ID}
+        type="search"
+        className="h-9 pl-9 max-md:h-11"
+        placeholder="Search by name or email"
+        maxLength={SEARCH_MAX_LENGTH}
+        value={searchText}
+        onChange={(e) => onSearchTextChange(e.target.value)}
+      />
+    </label>
+  );
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="users-work" className={LABEL}>
-          Work
-        </Label>
-        <Select value={value.work} onValueChange={(work) => onChange({ work: work as UserFilterValues['work'] })}>
-          <SelectTrigger id="users-work" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">Everyone</SelectItem>
-              {WORK_FILTERS.map((work) => (
-                <SelectItem key={work} value={work}>
-                  {WORK_LABELS[work]} mechanics
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+  if (isMobile) {
+    return (
+      <div role="search" aria-label="Filter users" className="mb-3 flex items-center gap-2">
+        {search}
+        <FiltersSheet {...props} />
       </div>
+    );
+  }
 
+  return (
+    <div role="search" aria-label="Filter users" className="mb-3 flex flex-wrap items-center gap-2">
+      {search}
+      <FilterMenu label="Role" options={roleOptions} picked={state.roles} onChange={(roles) => onChange({ roles })} />
+      <FilterMenu label="Garage" options={garageOptions} picked={state.garages} onChange={(garages) => onChange({ garages })} />
+      {state.tab === 'active' && (
+        <FilterMenu
+          label="Work"
+          options={WORK_OPTIONS}
+          picked={workReady ? workPicked(state) : []}
+          onChange={(next) => onChange({ work: toWork(next) })}
+          single
+          disabled={!workReady}
+          disabledReason="Work loads with the team's tickets"
+        />
+      )}
       {filtered && (
-        <Button variant="ghost" className="h-11 self-end md:h-10" onClick={onClear}>
-          <X aria-hidden="true" />
-          Clear filters
+        <Button variant="link" size="sm" onClick={onClear}>
+          Clear all
         </Button>
+      )}
+      {count !== null && (
+        <span role="status" className="ml-auto text-small whitespace-nowrap text-muted-foreground tabular-nums">
+          {peopleCount(count)}
+        </span>
       )}
     </div>
   );

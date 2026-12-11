@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { BackgroundCall } from '../../../lib/api/background';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getDeliveries, type DeliveryFilters, type DeliveryList } from '../../../lib/api/deliveriesApi';
 
@@ -18,7 +19,7 @@ export function useDeliveries(filters: DeliveryFilters, garageId: string | undef
   const [failedCount, setFailedCount] = useState(0);
   const key = `${attempt}:${garageId ?? ''}:${filters.status ?? ''}:${filters.target ?? ''}:${filters.kind ?? ''}`;
 
-  const fetchList = (quiet: boolean) => getDeliveries({ ...filters, garageId, limit: LIMIT }, { quiet });
+  const fetchList = (quiet: boolean, call?: BackgroundCall) => getDeliveries({ ...filters, garageId, limit: LIMIT }, { quiet, ...call });
   useEffect(() => {
     let cancelled = false;
     fetchList(false)
@@ -41,8 +42,8 @@ export function useDeliveries(filters: DeliveryFilters, garageId: string | undef
   const status: 'loading' | 'error' | 'ready' = current?.status ?? 'loading';
 
   // An answer that lands after the filters moved on is dropped by the key check
-  const refresh = () =>
-    fetchList(true).then((list) => {
+  const refresh = (call?: BackgroundCall) =>
+    fetchList(true, call).then((list) => {
       setFailedCount(list.failedCount);
       setLoaded((prev) => {
         if (prev?.key !== key) return prev;

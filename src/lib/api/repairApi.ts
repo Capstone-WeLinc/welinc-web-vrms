@@ -46,11 +46,12 @@ export async function markTicketSeen(id: string, upTo: string): Promise<void> {
 
 export async function getRepairs(
   params: RepairListParams = {},
-  options: { quiet?: boolean } = {},
+  options: { quiet?: boolean; background?: boolean } = {},
 ): Promise<{ data: RepairTicket[], total: number }> {
   const response = await api.get<{ data: RepairTicket[], total: number } | RepairTicket[]>('/vrms/repairs', {
     params: { ...params, search: params.search || undefined, overdue: params.overdue || undefined, truckRemoved: params.truckRemoved || undefined, withChanged: params.withChanged || undefined },
     quiet: options.quiet,
+    background: options.background,
   });
   if (Array.isArray(response.data)) {
     return { data: response.data, total: response.data.length };
@@ -97,8 +98,8 @@ export async function getRepairHistory(
 }
 
 /** `quiet` skips the global error toasts, for the background refetch that handles its own (spec 0019, AC-23). */
-export async function getRepair(repairId: string, options: { quiet?: boolean } = {}): Promise<RepairTicket> {
-  const response = await api.get<RepairTicket>(`/vrms/repairs/${repairId}`, { quiet: options.quiet });
+export async function getRepair(repairId: string, options: { quiet?: boolean; background?: boolean } = {}): Promise<RepairTicket> {
+  const response = await api.get<RepairTicket>(`/vrms/repairs/${repairId}`, { quiet: options.quiet, background: options.background });
   return response.data;
 }
 

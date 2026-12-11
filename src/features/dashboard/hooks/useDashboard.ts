@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../context/toast';
+import type { BackgroundCall } from '../../../lib/api/background';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
 import { getDashboard } from '../../../lib/api/dashboardApi';
 import { getApiErrorMessage, getOtherGarage } from '../../../lib/api/errors';
@@ -43,10 +44,10 @@ export function useDashboard(): Dashboard {
   const latest = useRef(0);
 
   const load = useCallback(
-    async (quiet: boolean) => {
+    async (quiet: boolean, background?: BackgroundCall) => {
       const call = ++latest.current;
       try {
-        const data = await getDashboard(garageId, { quiet });
+        const data = await getDashboard(garageId, { quiet, ...background });
         if (call === latest.current) setLoaded({ key, data, error: null });
       } catch (err) {
         // A slower answer for an older pick says nothing about the page now
@@ -70,7 +71,7 @@ export function useDashboard(): Dashboard {
   // Another garage's numbers never show under this pick
   const current = loaded?.key === key ? loaded : null;
   const refresh = () => load(true);
-  useLiveRefresh(refresh, {
+  useLiveRefresh((call) => load(true, call), {
     enabled: !fixture && !!current?.data,
     mode: 'detail',
     windowMs: LIVE_WINDOW_MS,

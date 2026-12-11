@@ -1,8 +1,6 @@
-import type { MechanicOption, MechanicWorkload } from '../../../lib/api/vrmsConfigApi';
+import type { MechanicWorkload } from '../../../lib/api/vrmsConfigApi';
 import type { TeamMember } from '../../../types';
-import { sortMechanics } from '../../repair/lib/mechanicOrder';
 import { getAccountStatus, onMechanicRoster } from './accountStatus';
-import { elsewhereText, openWorkSummary } from './openWorkCopy';
 
 // Feature 57: how busy each mechanic is on the Users page. Pure, so it tests without a screen.
 // Occupied (at least one In Progress ticket) comes from the server, the same rule as the picker.
@@ -37,21 +35,6 @@ export function workStateOf(user: TeamMember, workload: ReadonlyMap<string, Mech
   return row.occupied ? 'occupied' : 'free';
 }
 
-/** "1 in progress, 2 assigned", or "No open tickets". */
-export function workloadSummary(work: Pick<MechanicWorkload, 'total' | 'byStatus' | 'elsewhere'> | undefined) {
-  const elsewhere = work?.elsewhere ?? 0;
-  if (!work || work.total === 0) return elsewhere > 0 ? elsewhereText(elsewhere) : 'No open tickets';
-  return [openWorkSummary(work.byStatus), elsewhere > 0 ? elsewhereText(elsewhere) : ''].filter(Boolean).join(', ');
-}
-
-/** How many open tickets the dialog lists before "Show all". */
-export const TICKETS_SHOWN = 5;
-
-/** The first TICKETS_SHOWN tickets, or all of them once expanded. */
-export function visibleTickets<T>(tickets: readonly T[], expanded: boolean): T[] {
-  return expanded ? [...tickets] : tickets.slice(0, TICKETS_SHOWN);
-}
-
 /** Co-workers on one ticket: up to 3 names in full, else the first 2 and a count of the rest. */
 export function coworkerSplit(names: readonly string[]) {
   if (names.length <= 3) return { shown: [...names], hidden: 0 };
@@ -80,9 +63,4 @@ export function withoutMechanic(mechanicIds: readonly string[], mechanicId: stri
 export function swapMechanic(mechanicIds: readonly string[], from: string, to: string) {
   if (mechanicIds.includes(to)) return withoutMechanic(mechanicIds, from);
   return mechanicIds.map((id) => (id === from ? to : id));
-}
-
-/** Who the ticket can move to: active mechanics not already on it, fewest open tickets first (the Assign dialog's order). */
-export function reassignCandidates(mechanics: readonly MechanicOption[], onTicket: readonly string[]) {
-  return sortMechanics(mechanics.filter((m) => !onTicket.includes(m.id)));
 }

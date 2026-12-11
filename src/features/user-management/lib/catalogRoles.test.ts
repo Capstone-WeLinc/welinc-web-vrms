@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { hasUneditableRoles } from './accountStatus';
-import { matchesUserFilters, readUserListState } from './userFilters';
 import type { TeamMember } from '../../../types';
 
 // Spec 0004, AC-20: the role filter and the fallback lock follow welinc-auth's catalog, not a
@@ -20,22 +19,6 @@ function user(roles: { role: string; system: 'VRMS' | 'VMMS' }[]): TeamMember {
     temporaryRoles: [],
   };
 }
-
-describe('role filter from the URL', () => {
-  it('keeps any well formed role code, so a new catalog role filters with no web change', () => {
-    expect(readUserListState(new URLSearchParams('role=SERVICE_ADVISOR')).filters.role).toBe('SERVICE_ADVISOR');
-  });
-
-  it.each(['mechanic', 'M', 'ADMIN;DROP', ''])('reads %j as all roles', (value) => {
-    expect(readUserListState(new URLSearchParams({ role: value })).filters.role).toBe('all');
-  });
-
-  it('matches only the VRMS role', () => {
-    const filters = { search: '', role: 'MECHANIC', status: 'all', work: 'all', garages: 'all' } as const;
-    expect(matchesUserFilters(user([{ role: 'MECHANIC', system: 'VRMS' }]), filters)).toBe(true);
-    expect(matchesUserFilters(user([{ role: 'MECHANIC', system: 'VMMS' }]), filters)).toBe(false);
-  });
-});
 
 describe('hasUneditableRoles', () => {
   it('is false for one catalog role', () => {

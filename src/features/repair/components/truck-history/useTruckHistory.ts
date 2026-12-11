@@ -49,8 +49,8 @@ export function useTruckHistory(vehicleId: string, view: HistoryView, enabled: b
   // AC-13: any ticket signal reloads the first page (a ticket opened or closed on this truck shows
   // up, a status updates in place); the pages already loaded stay below it
   useLiveRefresh(
-    () =>
-      getVehicleHistory(vehicleId, { view }).then((page) =>
+    (call) =>
+      getVehicleHistory(vehicleId, { view }, call).then((page) =>
         update((current) => {
           const { events } = mergeFirstPage(current.items.map(withKey), page.data.map(withKey), true);
           return { ...current, items: events.map((e) => e.item) };

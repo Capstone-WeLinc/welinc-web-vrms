@@ -1,12 +1,15 @@
 import type { RefObject } from 'react';
 import { USERS_SEARCH_ID } from './userFilters';
 
-// Spec 0006, AC-9: the menu item that started an action unmounts, so focus goes to the row's
-// actions trigger when the row is still on the page, otherwise to the search box.
+// Spec 0050, AC-9 (was spec 0006, AC-9): focus goes back to the row the dialog or action started
+// from (a keyboard row, else its actions trigger) while it is still on the page, otherwise to
+// the search box.
 
 function rowFocusTarget(userId: string) {
+  const id = CSS.escape(userId);
   return (
-    document.querySelector<HTMLElement>(`[data-row-actions="${CSS.escape(userId)}"]`) ??
+    document.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`) ??
+    document.querySelector<HTMLElement>(`[data-row-actions="${id}"]`) ??
     document.getElementById(USERS_SEARCH_ID)
   );
 }
