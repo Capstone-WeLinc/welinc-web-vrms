@@ -34,9 +34,15 @@ export function nextSendWords(iso: string, now = new Date()): string {
 }
 
 /** The line under a subscription: when it sends next, or why it doesn't. */
-export function subscriptionLine(item: Pick<Subscription, 'nextRunAt' | 'filters' | 'pausedReason' | 'skipWhenEmpty'>): string {
+export function subscriptionLine(
+  item: Pick<Subscription, 'nextRunAt' | 'filters' | 'pausedReason' | 'skipWhenEmpty'> & Partial<Pick<Subscription, 'frequency' | 'days' | 'monthDay' | 'sendTime'>>,
+): string {
   const when = item.pausedReason ? 'Paused: you no longer have access' : `Next ${sendTime(item.nextRunAt)}`;
-  return [when, item.filters, item.skipWhenEmpty ? 'skips empty' : ''].filter(Boolean).join(', ');
+  // QA Dec 2026: the schedule's own days and time lead, when the backend sends them
+  const schedule =
+    item.frequency && item.sendTime ? scheduleWords(item.frequency, { days: item.days ?? [], monthDay: item.monthDay ?? null, sendTime: item.sendTime }) : '';
+  const lead = schedule ? [schedule, when.charAt(0).toLowerCase() + when.slice(1)] : [when];
+  return [...lead, item.filters, item.skipWhenEmpty ? 'skips empty' : ''].filter(Boolean).join(', ');
 }
 
 export const PDF_ROW_CAP = 2000;
@@ -107,10 +113,128 @@ export function listSections(
  * The schedule dialog's line for a cadence. A snapshot report (no date basis: Overdue tickets,
  * Active repairs) is the list as of the send, whatever the cadence, so it never covers a past period.
  */
-export function coversWords(report: Pick<ReportInfo, 'dateBasis'>, frequency: Frequency): string {
-  if (report.dateBasis !== 'none') return FREQUENCY_COVERS[frequency];
-  const when = { DAILY: 'every day', WEEKLY: 'every Monday', MONTHLY: 'on the 1st', YEARLY: 'on January 1' }[frequency];
+export function coversWords(report: Pick<ReportInfo, 'dateBasis'>, frequency: Frequency, choice?: ScheduleDays): string {
+  const custom = choice && hasCustomDays(frequency, choice);
+  if (report.dateBasis !== 'none') {
+    // Mon and Thu, or the 15th: each send covers the days since the one before (as the backend says)
+    return custom ? `Sent ${scheduleDayWords(frequency, choice)}. Covers the days since the previous send.` : FREQUENCY_COVERS[frequency];
+  }
+  const when = choice ? scheduleDayWords(frequency, choice) : { DAILY: 'every day', WEEKLY: 'every Monday', MONTHLY: 'on the 1st', YEARLY: 'on January 1' }[frequency];
   return `Sent ${when}, as of that morning.`;
+}
+
+// QA Dec 2026: a schedule's own days and send time (backend POST/PATCH days, monthDay, sendTime).
+
+/** Days of the week, 0 Sunday to 6 Saturday; an empty list is the cadence's default. */
+export interface ScheduleDays {
+  days: number[];
+  /** MONTHLY: 1 to 28, or LAST_DAY; null is the 1st */
+  monthDay: number | null;
+}
+
+export interface ScheduleChoice extends ScheduleDays {
+  /** HH:MM, Manila time */
+  sendTime: string;
+}
+
+export const LAST_DAY = -1;
+export const WEEKDAYS = [1, 2, 3, 4, 5];
+export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Monday first, the way people read a week */
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+export const DEFAULT_SEND_TIME = '07:00';
+
+const sameDays = (a: number[], b: number[]) => a.length === b.length && a.every((d, i) => d === b[i]);
+const sorted = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
+
+/** Days the backend stores: every day, or Mondays for a weekly one, is the default (empty). */
+export function normalDays(frequency: Frequency, days: number[]): number[] {
+  if (frequency !== 'DAILY' && frequency !== 'WEEKLY') return [];
+  const list = sorted(days);
+  if (frequency === 'DAILY' && list.length === 7) return [];
+  if (frequency === 'WEEKLY' && sameDays(list, [1])) return [];
+  return list;
+}
+
+/** Same rule as the backend: only weekly and monthly sends cover the days since the previous one. */
+export function hasCustomDays(frequency: Frequency, choice: ScheduleDays): boolean {
+  if (frequency === 'WEEKLY') return normalDays(frequency, choice.days).length > 0;
+  if (frequency === 'MONTHLY') return choice.monthDay !== null && choice.monthDay !== 1;
+  return false;
+}
+
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' }) as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix}`;
+}
+
+function listWords(words: string[]): string {
+  return words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
+
+/** "every day", "on weekdays", "every Mon and Thu", "on the 15th", "on the last day of the month". */
+export function scheduleDayWords(frequency: Frequency, choice: ScheduleDays): string {
+  if (frequency === 'YEARLY') return 'on January 1';
+  if (frequency === 'MONTHLY') {
+    if (choice.monthDay === LAST_DAY) return 'on the last day of the month';
+    return `on the ${ordinal(choice.monthDay ?? 1)}`;
+  }
+  const days = normalDays(frequency, choice.days);
+  if (days.length === 0) return frequency === 'WEEKLY' ? 'every Monday' : 'every day';
+  if (sameDays(days, WEEKDAYS)) return 'on weekdays';
+  return `every ${listWords(WEEK_ORDER.filter((d) => days.includes(d)).map((d) => DAY_SHORT[d]))}`;
+}
+
+/** "Every Mon and Thu at 08:30" */
+export function scheduleWords(frequency: Frequency, choice: ScheduleChoice): string {
+  const words = scheduleDayWords(frequency, choice);
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} at ${choice.sendTime}`;
+}
+
+/** The send time a cadence has by default, read from the report's next default send. */
+export function defaultSendTime(nextRun: string | undefined): string {
+  return nextRun ? clock.format(new Date(nextRun)) : DEFAULT_SEND_TIME;
+}
+
+/** Why the choice can't be saved, or null. */
+export function scheduleProblem(frequency: Frequency, choice: ScheduleChoice): string | null {
+  if ((frequency === 'WEEKLY' || frequency === 'DAILY') && choice.days.length === 0) return 'Pick at least one day.';
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(choice.sendTime)) return 'Enter a time like 07:00.';
+  return null;
+}
+
+/**
+ * The body the backend takes. Days only go with daily and weekly, a day of the month only with
+ * monthly. The time is sent only when it isn't the default (null keeps the reports setting).
+ */
+export function scheduleBody(
+  frequency: Frequency,
+  choice: ScheduleChoice,
+  defaultTime: string,
+  hadCustomTime = false,
+): { days: number[]; monthDay: number | null; sendTime: string | null } {
+  return {
+    days: normalDays(frequency, choice.days),
+    monthDay: frequency === 'MONTHLY' && choice.monthDay !== 1 ? choice.monthDay : null,
+    sendTime: choice.sendTime === defaultTime && !hadCustomTime ? null : choice.sendTime,
+  };
+}
+
+/** The choice a dialog starts from: the stored days (the defaults spelled out) and time. */
+export function startingChoice(
+  frequency: Frequency,
+  stored: { days?: number[]; monthDay?: number | null; sendTime?: string } | undefined,
+  defaultTime: string,
+): ScheduleChoice {
+  const days = stored?.days?.length ? sorted(stored.days) : frequency === 'WEEKLY' ? [1] : [0, 1, 2, 3, 4, 5, 6];
+  return { days, monthDay: stored?.monthDay ?? null, sendTime: stored?.sendTime ?? defaultTime };
+}
+
+/** True when the choice is the cadence's default days and the default time. */
+export function isDefaultSchedule(frequency: Frequency, choice: ScheduleChoice, defaultTime: string): boolean {
+  const body = scheduleBody(frequency, choice, defaultTime);
+  return body.days.length === 0 && body.monthDay === null && body.sendTime === null;
 }
 
 /** QA: what Skip when there's nothing to report means, for this cadence. */

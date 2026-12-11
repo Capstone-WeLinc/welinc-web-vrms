@@ -8,7 +8,20 @@ import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { subscribeToReport, type Frequency, type ReportInfo } from '@/lib/api/reportsApi';
 import { useAuthStore } from '@/store/authStore';
-import { coversWords, FREQUENCY_LABELS, nextSendWords, sendTime, skipHelp } from '../lib/reports';
+import {
+  coversWords,
+  defaultSendTime,
+  FREQUENCY_LABELS,
+  isDefaultSchedule,
+  nextSendWords,
+  scheduleBody,
+  scheduleProblem,
+  sendTime,
+  skipHelp,
+  startingChoice,
+  type ScheduleChoice,
+} from '../lib/reports';
+import { ScheduleWhen } from './ScheduleWhen';
 
 interface Props {
   report: Pick<ReportInfo, 'key' | 'title' | 'frequencies' | 'nextRuns' | 'dateBasis'>;
@@ -30,11 +43,29 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
   const [saving, setSaving] = useState(false);
   const email = useAuthStore((s) => s.user?.email);
   const next = report.nextRuns?.[frequency];
+  // QA Dec 2026: the schedule's own days and send time
+  const defaultTime = defaultSendTime(next);
+  const [choice, setChoice] = useState<ScheduleChoice>(() =>
+    startingChoice(report.frequencies[0], undefined, defaultSendTime(report.nextRuns?.[report.frequencies[0]])),
+  );
+  const isDefault = isDefaultSchedule(frequency, choice, defaultTime);
+  const problem = scheduleProblem(frequency, choice);
+
+  const pickFrequency = (f: Frequency) => {
+    setFrequency(f);
+    // A new cadence starts from its own default days, keeping a time the person picked
+    const fresh = startingChoice(f, undefined, defaultSendTime(report.nextRuns?.[f]));
+    setChoice({ ...fresh, sendTime: choice.sendTime === defaultTime ? fresh.sendTime : choice.sendTime });
+  };
 
   const schedule = async () => {
+    if (problem) return;
     setSaving(true);
     try {
-      const made = await subscribeToReport(savedId ? { savedReportId: savedId, frequency, skipWhenEmpty } : { reportKey: report.key, filters, frequency, skipWhenEmpty });
+      const when = scheduleBody(frequency, choice, defaultTime);
+      const made = await subscribeToReport(
+        savedId ? { savedReportId: savedId, frequency, skipWhenEmpty, ...when } : { reportKey: report.key, filters, frequency, skipWhenEmpty, ...when },
+      );
       showToast(`Scheduled. Next one: ${sendTime(made.nextRunAt)}.`, 'success');
       onScheduled();
       onClose();
@@ -55,27 +86,30 @@ export function ScheduleDialog({ report, savedId, filters, name, onClose, onSche
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={saving} onClick={() => void schedule()}>
+          <Button disabled={saving || problem !== null} onClick={() => void schedule()}>
             {saving ? 'Scheduling…' : 'Schedule'}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <ChoiceChipGroup aria-label="How often" value={frequency} onValueChange={(v) => setFrequency(v as Frequency)}>
+        <ChoiceChipGroup aria-label="How often" value={frequency} onValueChange={(v) => pickFrequency(v as Frequency)}>
           {report.frequencies.map((f) => (
             <ChoiceChip key={f} value={f}>
               {FREQUENCY_LABELS[f]}
             </ChoiceChip>
           ))}
         </ChoiceChipGroup>
+        <ScheduleWhen frequency={frequency} value={choice} onChange={setChoice} />
         <div className="text-small text-muted-foreground">
-          <p>{coversWords(report, frequency)}</p>
-          {next && (
+          <p>{coversWords(report, frequency, choice)}</p>
+          {problem && <p className="text-destructive">{problem}</p>}
+          {next && isDefault && (
             <p className="wrap-anywhere">
               Next: {nextSendWords(next)}, to {email ?? 'your email'} and your notifications.
             </p>
           )}
+          {next && !isDefault && <p className="wrap-anywhere">To {email ?? 'your email'} and your notifications.</p>}
         </div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
