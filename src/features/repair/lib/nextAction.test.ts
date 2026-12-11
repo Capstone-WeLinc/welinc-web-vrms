@@ -96,10 +96,12 @@ describe('ticketActions, costs before closing (spec 0015, AC-5)', () => {
 });
 
 describe('canEditCosts', () => {
-  it('opens at For verification with the editCosts flag', () => {
+  it('opens while In progress and at For verification with the editCosts flag', () => {
     expect(canEditCosts(ticket({ status: 'FOR_VERIFICATION', can: ADMIN }))).toBe(true);
     expect(canEditCosts(ticket({ status: 'FOR_VERIFICATION', can: WORKER }))).toBe(false);
-    expect(canEditCosts(ticket({ status: 'IN_PROGRESS', can: ADMIN }))).toBe(false);
+    expect(canEditCosts(ticket({ status: 'IN_PROGRESS', can: ADMIN }))).toBe(true);
+    expect(canEditCosts(ticket({ status: 'IN_PROGRESS', can: WORKER }))).toBe(false);
+    expect(canEditCosts(ticket({ status: 'OPEN', can: ADMIN }))).toBe(false);
   });
 
   it('reopens on a closed ticket only while unlocked', () => {
