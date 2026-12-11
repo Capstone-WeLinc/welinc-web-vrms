@@ -31,7 +31,7 @@ import { useReferrals } from '../hooks/useReferrals';
 import { ReferralsView } from '../components/referrals/ReferralsView';
 import { referralStatusParam, repairsView, type RepairsView } from '../lib/referrals';
 import { RepairViewChips } from '../components/RepairViewChips';
-import { REPAIR_VIEW_CONTEXT, REPAIR_VIEW_TITLES, viewAllowed, type RepairView } from '../lib/repairViews';
+import { REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, repairViewContext, viewAllowed, type RepairView } from '../lib/repairViews';
 import type { ReferralStatus } from '../../../lib/api/referralsApi';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
 import { heldFor, holdIsLate, lateLabel } from '../lib/hold';
@@ -223,8 +223,9 @@ export function RepairListPage() {
   const open = (path: string) => navigate(path, { state: { from: location.pathname + location.search } });
 
   const rowActions = (row: RepairTicket): RowAction[] => [
-    { label: 'View details', onSelect: () => open(`/repairs/${row.id}?mode=readonly`) },
-    { label: 'Edit ticket', onSelect: () => open(`/repairs/${row.id}`) },
+    // QA, Dec 2026: both open the ticket, so the labels say which way (no "Edit" for people who can't)
+    { label: 'Open ticket', onSelect: () => open(`/repairs/${row.id}`) },
+    { label: 'Open read only', onSelect: () => open(`/repairs/${row.id}?mode=readonly`) },
   ];
 
   const newTicket = (
@@ -241,7 +242,7 @@ export function RepairListPage() {
   const empty = hasActiveFilters(filters)
     ? {
         title: 'No tickets match these filters',
-        description: 'Try another search, or clear the filters to see every open ticket.',
+        description: 'Try another search, or clear the filters.',
         icon: SearchX,
         action: (
           <Button variant="outline" onClick={clearFilters}>
@@ -249,13 +250,15 @@ export function RepairListPage() {
           </Button>
         ),
       }
-    : seesAll
-      ? { title: 'No open repair tickets', description: 'New tickets show up here.', icon: ClipboardList, action: newTicket }
-      : {
-          title: 'No repair tickets assigned to you',
-          description: 'Tickets an admin assigns to you show up here.',
-          icon: ClipboardList,
-        };
+    : preset
+      ? { ...REPAIR_VIEW_EMPTY[preset], icon: ClipboardList, action: preset === 'open' ? newTicket : undefined }
+      : seesAll
+        ? { title: 'No open repair tickets', description: 'New tickets show up here.', icon: ClipboardList, action: newTicket }
+        : {
+            title: 'No repair tickets assigned to you',
+            description: 'Tickets an admin assigns to you show up here.',
+            icon: ClipboardList,
+          };
 
   return (
     <div>
@@ -265,7 +268,7 @@ export function RepairListPage() {
           view === 'referrals'
             ? 'Trucks VMMS inspections sent for repair. Open a ticket from each one.'
             : preset
-              ? REPAIR_VIEW_CONTEXT[preset]
+              ? repairViewContext(preset, !ownView && picker.single ? picker.label : null)
               : seesAll
               ? !ownView && picker.single
                 ? `Open repair tickets at ${picker.label}.`

@@ -31,6 +31,24 @@ export const REPAIR_VIEW_CONTEXT: Record<RepairView, string> = {
   atShop: 'Tickets at an outside shop or waiting for approval of the shop’s cost.',
 };
 
+/** The list's header line for a preset: All open names the garage picked in the top bar (spec 0046, AC-12). */
+export function repairViewContext(view: RepairView, garage: string | null) {
+  if (view === 'open' && garage) return `Every open repair ticket at ${garage}.`;
+  return REPAIR_VIEW_CONTEXT[view];
+}
+
+/** What an empty preset says (QA, Dec 2026): each view names what would show up in it. */
+export const REPAIR_VIEW_EMPTY: Record<RepairView, { title: string; description: string }> = {
+  open: { title: 'No open repair tickets', description: 'New tickets show up here.' },
+  signoff: { title: 'Nothing waiting for sign off', description: 'Work a mechanic sends for verification shows up here.' },
+  onhold: { title: 'No tickets on hold', description: 'Tickets paused for parts, an approval or a tool show up here.' },
+  mine: { title: 'No open tickets assigned to you', description: 'Tickets you are assigned to show up here.' },
+  active: { title: 'Nothing in progress', description: 'Your assigned, in progress and on hold tickets show up here.' },
+  sentBack: { title: 'Nothing sent back to you', description: 'When a chief sends work back for more, it shows up here.' },
+  done: { title: 'No closed tickets yet', description: 'Your tickets show up here once they are closed.' },
+  atShop: { title: 'No tickets at outside shops', description: 'Tickets sent to an outside shop show up here.' },
+};
+
 export interface RepairViewAccess {
   seesAll: boolean;
   inRoster: boolean;
