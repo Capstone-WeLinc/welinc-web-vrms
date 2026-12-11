@@ -75,7 +75,7 @@ interface InitialBootstrap {
   values: NewTicketFormState;
   seen: Record<NewTicketStep, boolean>;
   openedFromTruckPlate: string | null;
-  referralWorkOrder: string | null;
+  referralSourceLine: string | null;
   referralBlockerNote: string | null;
   /** The referral the ticket answers, null when the link's referral can't be used. */
   referralId: string | null;
@@ -111,7 +111,7 @@ function resolveInitialState(
     values: createInitialFormState(defaultGarageId),
     seen: { 1: true, 2: false, 3: false },
     openedFromTruckPlate: null,
-    referralWorkOrder: null,
+    referralSourceLine: null,
     referralBlockerNote: null,
     referralId: null,
   };
@@ -144,7 +144,7 @@ function resolveInitialState(
         },
         seen: { 1: true, 2: !inRepair, 3: false },
         openedFromTruckPlate: null,
-        referralWorkOrder: referralLabel(ref),
+        referralSourceLine: ref.workOrderNumber ? `VMMS referral ${ref.workOrderNumber}` : referralLabel(ref),
         referralBlockerNote: inRepair
           ? (blocker ?? 'This truck already has an open ticket. Add the findings there instead.')
           : null,
@@ -167,7 +167,7 @@ function resolveInitialState(
         },
         seen: { 1: true, 2: !inRepair, 3: false },
         openedFromTruckPlate: matched.plateNumber,
-        referralWorkOrder: null,
+        referralSourceLine: null,
         referralBlockerNote: null,
         referralId: null,
       };
@@ -925,9 +925,9 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             Opened from {initial.openedFromTruckPlate}’s page
           </span>
         )}
-        {initial.referralWorkOrder && (
+        {initial.referralSourceLine && (
           <span className="text-small text-muted-foreground md:ml-auto">
-            From VMMS referral {initial.referralWorkOrder}
+            From {initial.referralSourceLine}
           </span>
         )}
       </div>

@@ -21,6 +21,7 @@ import type {
   NewTicketTruckTrip,
   NewTicketVehicleSummary,
 } from './types';
+import { makeAndModel } from '@/features/settings/lib/vehicleStatus';
 
 const ALL_GARAGES = '__all__';
 
@@ -154,13 +155,19 @@ export function Step1Truck({
 
   const driverOptions = useMemo<ComboboxOption[]>(() => {
     const lastDriverId = shownSummary?.lastDriver?.id;
-    return drivers.map((d) => ({
+    const label = (id: string, name: string) => (id === lastDriverId ? `${name} (drove it last)` : name);
+    const rows: ComboboxOption[] = drivers.map((d) => ({
       value: d.id,
-      label: d.id === lastDriverId ? `${d.name} (drove it last)` : d.name,
+      label: label(d.id, d.name),
       description: d.licenseNumber,
       keywords: [d.name, d.licenseNumber ?? ''],
     }));
-  }, [drivers, shownSummary?.lastDriver?.id]);
+    // The server lists only some drivers: keep the picked one visible by name (spec 0016, AC-13)
+    if (values.driverId && !rows.some((row) => row.value === values.driverId)) {
+      rows.unshift({ value: values.driverId, label: label(values.driverId, values.driverLabel) });
+    }
+    return rows;
+  }, [drivers, shownSummary?.lastDriver?.id, values.driverId, values.driverLabel]);
 
   // Panel next trip: prefer the picked truck's schedule endpoint when picked, else the list batch trip.
   const panelTrip = useMemo(() => {
@@ -242,7 +249,7 @@ export function Step1Truck({
 
         <div className="min-w-0">
           <div className="truncate text-small text-foreground">
-            {[truck.make, truck.model].filter(Boolean).join(' ')}
+            {makeAndModel(truck)}
           </div>
           {otherGarage && truck.homeGarage && (
             <div className="text-caption text-warning">Home garage {truck.homeGarage.name}</div>
@@ -407,7 +414,7 @@ export function Step1Truck({
                 <div className="flex flex-wrap items-baseline gap-2">
                   <PlateText plate={shownTruck.plateNumber} className="text-heading" />
                   <span className="text-small text-muted-foreground">
-                    {[shownTruck.make, shownTruck.model].filter(Boolean).join(' ')}
+                    {makeAndModel(shownTruck)}
                   </span>
                 </div>
                 {shownSummary?.retirementPending ? (
@@ -550,7 +557,8 @@ export function Step1Truck({
                               value={values.driverId}
                               onValueChange={(id) => {
                                 const picked = drivers.find((d) => d.id === id);
-                                onSelectDriver(id, picked?.name ?? '');
+                                // Not in the list: it is the picked driver's own row, so its name stays
+                                onSelectDriver(id, picked?.name ?? (id === values.driverId ? values.driverLabel : ''));
                               }}
                               onSearchChange={onDriverSearchChange}
                               serverFiltered

@@ -135,6 +135,68 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
     expect(openHtml).not.toMatch(ISO_DATE_RE);
   });
 
+  it('names a picked driver the first page of drivers leaves out, and says the make once', () => {
+    const truck = { ...ncv, make: 'Toyota', model: 'Toyota Hilux' };
+    const values = {
+      ...createInitialFormState('g-marikina'),
+      vehicleId: truck.id,
+      odometerReading: '148310',
+      driverId: 'drv-not-listed',
+      driverLabel: 'Romeo Lagman',
+    };
+    const validation = validateNewTicket(values, {
+      truck,
+      summary: ncvSummary,
+      options: bundle.options,
+      now: NOW,
+      driverOptional: false,
+    });
+    const render = (lastDriver: { id: string; name: string; licenseNumber: string } | null) =>
+      renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(Step1Truck, {
+            summaryRead: idle,
+            driversRead: idle,
+            now: NOW,
+            values,
+            garages: bundle.garages,
+            trucks: [truck],
+            tripsByVehicleId: bundle.tripsByVehicleId,
+            tripsLoading: false,
+            highlightedId: truck.id,
+            search: '',
+            onSearchChange: () => {},
+            previewSummary: { ...ncvSummary, lastDriver },
+            selectedSchedule: bundle.schedulesByVehicleId[truck.id],
+            drivers: bundle.drivers,
+            driverOptional: false,
+            validation,
+            showValidationErrors: false,
+            onHighlightChange: () => {},
+            onGarageChange: () => {},
+            onPickTruck: () => {},
+            onOdometerChange: () => {},
+            onSelectDriver: () => {},
+            onDriverSearchChange: () => {},
+            onToggleAddingDriver: () => {},
+            onNewDriverNameChange: () => {},
+            onNewDriverLicenseChange: () => {},
+          }),
+        ),
+      );
+
+    const asLast = render({ id: 'drv-not-listed', name: 'Romeo Lagman', licenseNumber: 'N01-00-000001' });
+    expect(asLast).toContain('Romeo Lagman (drove it last)');
+    expect(asLast).not.toContain('>drv-not-listed<');
+    const picked = render(null);
+    expect(picked).toContain('Romeo Lagman');
+    expect(picked).not.toContain('>drv-not-listed<');
+    expect(picked).toContain('Toyota Hilux');
+    expect(picked).not.toContain('Toyota Toyota');
+  });
+
   it('renders Step 2 with comeback card, Common chips, Suggested guides and Earlier repairs', () => {
     const issues = [
       {

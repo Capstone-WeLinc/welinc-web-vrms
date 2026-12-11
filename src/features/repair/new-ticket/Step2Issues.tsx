@@ -20,6 +20,7 @@ import type {
   NewTicketTruck,
   NewTicketVehicleSummary,
 } from './types';
+import { makeAndModel } from '@/features/settings/lib/vehicleStatus';
 
 export interface Step2IssuesProps {
   now: Date;
@@ -217,7 +218,7 @@ export function Step2Issues({
                     <BookOpen aria-hidden="true" className="size-3.5 shrink-0" />
                     <span>
                       Guide <strong className="font-semibold text-foreground">{linkedEntry.name}</strong> set the
-                      system and cause{linkedHours ? `, about ${formatHours(linkedHours)}` : ''}
+                      system{linkedHours ? `, about ${formatHours(linkedHours)}` : ''}
                     </span>
                     <button
                       type="button"
@@ -311,7 +312,7 @@ export function Step2Issues({
         {truck && commonIssues.length > 0 && (
           <section className="mt-1 flex flex-col gap-2">
             <p className="text-label">
-              Common on {[truck.make, truck.model].filter(Boolean).join(' ')}, with times logged in the last 12 months
+              Common on {makeAndModel(truck)}, with times logged in the last 12 months
             </p>
             <div className="flex flex-wrap gap-2">
               {commonIssues.slice(0, 5).map((chip) => {
