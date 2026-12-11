@@ -3,7 +3,7 @@ import api from './axios';
 // Spec 0031, API surface: the person's own bell. Every call is quiet: the bell shows its own
 // error state, so a failed read never raises a toast.
 
-export type NotificationTargetType = 'REPAIR_TICKET' | 'REFERRAL' | 'REPORT' | 'REPORT_SUBSCRIPTIONS';
+export type NotificationTargetType = 'REPAIR_TICKET' | 'REFERRAL' | 'REPORT' | 'REPORT_SUBSCRIPTIONS' | 'KNOWLEDGE_ENTRY';
 
 /** AC-27: VMMS's inbox item plus the additive VRMS fields. */
 export interface NotificationItem {

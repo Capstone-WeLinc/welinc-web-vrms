@@ -19,6 +19,9 @@ export function targetPath(target: NotificationItem['actionTarget'], data: Notif
       return reportPath(data);
     case 'REPORT_SUBSCRIPTIONS':
       return '/reports#scheduled';
+    // The guide an unsafe flag was about (`knowledge.flag_outcome`); the target id is its entry id
+    case 'KNOWLEDGE_ENTRY':
+      return `/knowledge-base/${encodeURIComponent(target.id)}`;
     default:
       return null;
   }
