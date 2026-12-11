@@ -43,6 +43,24 @@ function reportPath(data: NotificationItem['data']): string | null {
   return `/reports/${encodeURIComponent(key)}${query ? `?${query}` : ''}`;
 }
 
+/**
+ * The line above a group that isn't about a ticket (a ticket group shows its plate and number):
+ * where the item lives, so a guide or report item reads in context. Null when there is none.
+ */
+export function groupContext(target: NotificationItem['actionTarget']): string | null {
+  switch (target?.type) {
+    case 'KNOWLEDGE_ENTRY':
+      return 'Knowledge base';
+    case 'REFERRAL':
+      return 'Referrals';
+    case 'REPORT':
+    case 'REPORT_SUBSCRIPTIONS':
+      return 'Reports';
+    default:
+      return null;
+  }
+}
+
 /** AC-5: the badge text: nothing at 0, `99+` above 99. */
 export function badgeText(count: number): string | null {
   if (count <= 0) return null;

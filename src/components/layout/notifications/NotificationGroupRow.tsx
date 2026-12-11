@@ -3,7 +3,7 @@ import { PlateText } from '../../shared/PlateText';
 import { Button } from '../../ui/button';
 import { cn } from '../../../lib/utils';
 import { formatRelativeTime } from '../../../lib/utils/format';
-import { targetPath, updatesText } from '../../../lib/notifications/notificationDisplay';
+import { groupContext, targetPath, updatesText } from '../../../lib/notifications/notificationDisplay';
 import type { NotificationGroup, NotificationItem } from '../../../lib/api/notificationsApi';
 import type { NotificationPanelState } from './useNotificationPanel';
 
@@ -37,6 +37,7 @@ export function NotificationGroupRow({
   const items = [...group.items, ...(extra?.items ?? [])];
   const canShowMore = group.ticket !== null && (extra ? extra.cursor !== null : group.itemCount > group.items.length);
   const updates = updatesText(group.itemCount);
+  const context = group.ticket ? null : groupContext(latest.actionTarget);
   const open = (item: NotificationItem) => {
     panel.markGroupRead(group);
     onNavigate(targetPath(item.actionTarget, item.data));
@@ -61,6 +62,7 @@ export function NotificationGroupRow({
                 </span>
               </span>
             )}
+            {context && <span className="text-caption font-medium text-muted-foreground">{context}</span>}
             <span className={cn('text-body text-foreground', unread ? 'font-semibold' : 'font-medium')}>
               {latest.title}
             </span>
