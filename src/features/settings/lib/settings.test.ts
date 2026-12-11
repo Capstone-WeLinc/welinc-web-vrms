@@ -3,6 +3,9 @@ import type { Setting } from '../../../lib/api/settingsApi';
 import { dependentsTurningOff, missingRequirements, reasonError } from './modules';
 import {
   clockToMinutes,
+  formatAmount,
+  isFamilySwitch,
+  shiftEndWarning,
   groupValues,
   hasInvalidEdit,
   inScope,
@@ -215,5 +218,28 @@ describe('link settings', () => {
     const s = link();
     expect(pendingChanges([s], { [s.key]: { kind: 'value', text: 'https://b.test' } })).toEqual([{ key: s.key, value: 'https://b.test' }]);
     expect(pendingChanges([s], { [s.key]: { kind: 'value', text: '' } })).toEqual([{ key: s.key, value: '' }]);
+  });
+});
+
+describe('formatAmount units', () => {
+  it('reads percent, pesos and an hour of the day', () => {
+    expect(formatAmount(70, '%')).toBe('70%');
+    expect(formatAmount(10, 'percent')).toBe('10%');
+    expect(formatAmount(20000, 'pesos')).toBe('₱20,000');
+    expect(formatAmount(7, 'hour')).toBe('07:00');
+    expect(formatAmount(1, 'repairs')).toBe('1 repair');
+  });
+});
+
+describe('shift end warning and notification families', () => {
+  const time = (key: string, v: number) => value({ key, type: 'time', unit: null, min: 0, max: 1435, default: v, value: v, module: null });
+  it('warns when the shift ends before it starts', () => {
+    const list = [time('timelog.shift_start', 420), time('timelog.shift_end', 1020)];
+    expect(shiftEndWarning(list, {})).toBeNull();
+    expect(shiftEndWarning(list, { 'timelog.shift_end': { kind: 'value', text: '06:00' } })).not.toBeNull();
+  });
+  it('knows the notification switches', () => {
+    expect(isFamilySwitch({ key: 'notifications.email.ticket_assigned' })).toBe(true);
+    expect(isFamilySwitch({ key: 'notifications.email_delay_minutes' })).toBe(false);
   });
 });

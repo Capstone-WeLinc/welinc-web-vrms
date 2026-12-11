@@ -4,11 +4,21 @@ import type { Setting, SettingChange } from '../../../lib/api/settingsApi';
 
 const amountFormat = new Intl.NumberFormat('en-PH');
 
-/** `1,095 days`. A value of 1 takes the singular unit (`1 repair`); the catalog units are plurals. */
+/** `1,095 days`. A value of 1 takes the singular unit (`1 repair`); the catalog units are plurals. Percent reads `70%`, pesos `₱20,000`, an hour of the day `07:00`. */
 export function formatAmount(value: number, unit?: string | null): string {
   const number = amountFormat.format(value);
   if (!unit) return number;
+  if (unit === '%' || unit === 'percent') return `${number}%`;
+  if (unit === 'pesos') return `₱${number}`;
+  if (unit === 'hour') return `${String(value).padStart(2, '0')}:00`;
   return `${number} ${value === 1 && unit.endsWith('s') ? unit.slice(0, -1) : unit}`;
+}
+
+/** The word beside a number input. */
+export function unitLabel(unit: string | null | undefined): string {
+  if (unit === 'percent') return '%';
+  if (unit === 'hour') return "o'clock (0 to 23)";
+  return unit ?? '';
 }
 
 /** Minutes after midnight (`480`) as `HH:MM` (`08:00`). */
@@ -147,4 +157,21 @@ export type ValuesScope = 'thresholds' | 'notifications';
 
 export function inScope(setting: Pick<Setting, 'key'>, scope: ValuesScope): boolean {
   return setting.key.startsWith('notifications.') === (scope === 'notifications');
+}
+
+/** Notification default switches (email and push) share one description, shown once above the group. */
+export function isFamilySwitch(setting: Pick<Setting, 'key'>): boolean {
+  return /^notifications\.(email|push)\./.test(setting.key);
+}
+
+/** A warning for the shift end when, as shown, it is not after the shift start (the server checks each value alone). */
+export function shiftEndWarning(settings: Setting[], edits: ThresholdEdits): string | null {
+  const start = settings.find((s) => s.key === 'timelog.shift_start');
+  const end = settings.find((s) => s.key === 'timelog.shift_end');
+  if (!start || !end) return null;
+  const minutes = (s: Setting) => clockToMinutes(shownText(s, edits[s.key]));
+  const a = minutes(start);
+  const b = minutes(end);
+  if (a === null || b === null || b > a) return null;
+  return 'The shift ends before it starts. A clock would stop itself at the wrong time.';
 }

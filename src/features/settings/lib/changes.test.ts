@@ -60,7 +60,7 @@ describe('formatAmount', () => {
   it('uses the singular unit for exactly 1', () => {
     expect(formatAmount(1, 'repairs')).toBe('1 repair');
     expect(formatAmount(0, 'repairs')).toBe('0 repairs');
-    expect(formatAmount(1, 'percent')).toBe('1 percent');
+    expect(formatAmount(1, 'percent')).toBe('1%');
     expect(formatAmount(1000000)).toBe('1,000,000');
   });
 });

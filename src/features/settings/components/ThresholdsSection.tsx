@@ -17,6 +17,7 @@ import { updateSettings, type Setting } from '../../../lib/api/settingsApi';
 import { MODULE_LABELS } from '../../../lib/permissions/keys';
 import { usePermissions } from '../../../lib/permissions/usePermissions';
 import { useSettings } from '../hooks/useSettings';
+import { exampleFor } from '../lib/settingExamples';
 import { RecentChanges } from './RecentChanges';
 import { timeKeysOf, unitsByKey } from '../lib/changes';
 import { STALE_SETTINGS_TOAST } from '../lib/sections';
@@ -27,9 +28,12 @@ import {
   hasInvalidEdit,
   isCustom,
   minutesToClock,
+  isFamilySwitch,
   pendingChanges,
+  shiftEndWarning,
   shownText,
   thresholdError,
+  unitLabel,
   type ThresholdEdit,
   type ThresholdEdits,
   type ValuesScope,
@@ -46,7 +50,11 @@ function ThresholdField({
   setting,
   edit,
   onEdit,
+  warning,
+  hideDescription,
 }: {
+  warning?: string | null;
+  hideDescription?: boolean;
   setting: Setting;
   edit: ThresholdEdit | undefined;
   onEdit: (edit: ThresholdEdit | undefined) => void;
@@ -57,6 +65,7 @@ function ThresholdField({
   const text = shownText(setting, edit);
   const error = edit?.kind === 'value' ? thresholdError(setting, edit.text) : null;
   const custom = isCustom(setting, edit);
+  const example = exampleFor(setting.key);
 
   if (setting.type === 'boolean') {
     // Spec 0015, AC-4: a yes or no value is a switch; saving still goes through the one Save bar
@@ -70,7 +79,7 @@ function ThresholdField({
             {custom && <Badge variant="secondary">Custom</Badge>}
           </div>
           <p id={helpId} className="mt-1 text-body text-pretty text-muted-foreground">
-            {setting.description} Default {setting.default ? 'on' : 'off'}.
+            {hideDescription ? '' : `${setting.description} `}Default {setting.default ? 'on' : 'off'}.
           </p>
         </div>
         <Switch
@@ -114,6 +123,7 @@ function ThresholdField({
             </>
           )}
         </p>
+        {example && <p className="mt-1 text-body text-pretty text-muted-foreground">{example}</p>}
       </div>
       <div className={cn('flex flex-col gap-1 md:items-start', isUrl ? 'md:w-96' : 'md:w-60')}>
         <div className="flex items-center gap-2">
@@ -150,7 +160,7 @@ function ThresholdField({
                 aria-describedby={error ? `${helpId} ${errorId}` : helpId}
                 className="w-24 text-right tabular-nums"
               />
-              <span className="w-20 text-body text-muted-foreground">{setting.unit}</span>
+              <span className="min-w-20 text-body text-muted-foreground">{unitLabel(setting.unit)}</span>
             </>
           )}
         </div>
@@ -158,6 +168,12 @@ function ThresholdField({
           <p id={errorId} className="flex items-center gap-1.5 text-caption text-destructive">
             <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
             {error}
+          </p>
+        )}
+        {!error && warning && (
+          <p className="flex items-center gap-1.5 text-caption text-warning-text">
+            <Info aria-hidden="true" className="size-3.5 shrink-0" />
+            {warning}
           </p>
         )}
         {custom && (
@@ -243,11 +259,16 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
   }
 
   const groups = groupValues(settings);
+  const endWarning = shiftEndWarning(settings, edits);
+  if (groups.length === 0) {
+    return <p className="text-body text-muted-foreground">There are no {words.plural} to show.</p>;
+  }
 
   return (
     <div className="flex flex-col gap-4">
       {groups.map(({ group, settings: values }) => {
         const module = values.find((s) => s.module)?.module ?? null;
+        const family = values.length > 0 && values.every(isFamilySwitch) ? values[0] : null;
         return (
           <DetailSection key={group} title={group}>
             {module && !modules[module] && (
@@ -256,11 +277,18 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
                 {MODULE_LABELS[module]} is off. These apply when it is turned back on.
               </p>
             )}
+            {family && (
+              <p className="-mt-2 text-body text-pretty text-muted-foreground">
+                {family.description} On means it starts on, off means it starts off. Anyone can still change their own.
+              </p>
+            )}
             <div>
               {values.map((setting) => (
                 <ThresholdField
                   key={setting.key}
                   setting={setting}
+                  hideDescription={family !== null}
+                  warning={setting.key === 'timelog.shift_end' ? endWarning : null}
                   edit={edits[setting.key]}
                   onEdit={(edit) =>
                     setEdits((prev) => {
@@ -295,9 +323,12 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
           )}
         >
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Label htmlFor={noteId} className="text-body font-medium text-foreground">
-              {changes.length === 0 ? 'Fix the value marked in red' : changes.length === 1 ? '1 value changed' : `${changes.length} values changed`}
-              <span className="font-normal text-muted-foreground"> · applies as soon as you save · note (optional)</span>
+            <p className="text-body font-medium text-foreground" aria-live="polite">
+              {changes.length === 0 ? 'Fix the value marked in red.' : changes.length === 1 ? '1 value changed.' : `${changes.length} values changed.`}
+              <span className="font-normal text-muted-foreground"> It applies as soon as you save.</span>
+            </p>
+            <Label htmlFor={noteId} className="text-caption text-muted-foreground">
+              Note (optional)
             </Label>
             <Input id={noteId} value={note} maxLength={NOTE_MAX} placeholder="Why this change?" onChange={(event) => setNote(event.target.value)} />
           </div>
