@@ -111,7 +111,7 @@ describe('chips', () => {
     );
     expect(chips.map((chip) => `${chip.label} ${chip.value}`)).toEqual([
       'Person Juan dela Cruz, Pedro Santos and 2 more',
-      'Change Checklist and Worth checking',
+      'Type of change Checklist and Worth checking',
       'Role Mechanic',
       'Truck NCV 3390',
       'Ticket REP-2026',

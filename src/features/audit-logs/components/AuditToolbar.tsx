@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Download, Link2, Loader2, Search, X } from 'lucide-react';
+import { Link2, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { roleLabel } from '../../../lib/roles';
-import type { AuditChoices } from '../../../lib/api/auditApi';
+import type { AuditChoices, AuditQuery } from '../../../lib/api/auditApi';
 import {
   countText,
   DEFAULT_FILTERS,
@@ -10,6 +10,7 @@ import {
   removeChip,
   type AuditFilterState,
 } from '../lib/auditQuery';
+import { AuditExportMenu } from './AuditExportMenu';
 import { ChangeMenu } from './ChangeMenu';
 import { DateMenu } from './DateMenu';
 import { MoreFilters } from './MoreFilters';
@@ -56,12 +57,14 @@ interface AuditToolbarProps {
   onChange: (patch: Partial<AuditFilterState>) => void;
   onSearch: (q: string) => void;
   onCopyLink: () => void;
+  /** The list's query, which the Export menu narrows or widens. */
+  exportQuery: AuditQuery;
   /** Absent without the export right. */
-  onExport?: () => void;
+  onExport?: (params: AuditQuery) => void;
   exporting: boolean;
 }
 
-export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, onExport, exporting }: AuditToolbarProps) {
+export function AuditToolbar({ filters, choices, onRetryChoices, today, count, onChange, onSearch, onCopyLink, exportQuery, onExport, exporting }: AuditToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <SearchBox value={filters.q} onSearch={onSearch} />
@@ -75,15 +78,12 @@ export function AuditToolbar({ filters, choices, onRetryChoices, today, count, o
             {countText(count)}
           </span>
         )}
-        <Button variant="outline" size="icon" aria-label="Copy a link to this view" title="Copy a link to this view" onClick={onCopyLink}>
+        {/* QA: plainly a copy link button, with its words, a tooltip and a toast */}
+        <Button variant="outline" title="Copy a link to this view, with its filters, to send to someone" onClick={onCopyLink}>
           <Link2 aria-hidden="true" />
+          Copy link
         </Button>
-        {onExport && (
-          <Button variant="outline" onClick={onExport} disabled={!count || exporting} aria-busy={exporting || undefined}>
-            {exporting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Download aria-hidden="true" />}
-            Export
-          </Button>
-        )}
+        {onExport && <AuditExportMenu filtered={exportQuery} filteredCount={count} exporting={exporting} onExport={onExport} />}
       </div>
     </div>
   );

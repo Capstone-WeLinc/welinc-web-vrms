@@ -26,7 +26,7 @@ describe('useAuditExport', () => {
     expect(hook.current.busy).toBe(true);
     await run;
     expect(downloadFile).toHaveBeenCalledWith({ fileName: 'a.csv' });
-    expect(showToast).toHaveBeenCalledWith('Audit log exported', 'success');
+    expect(showToast).toHaveBeenCalledWith('Audit log CSV downloaded', 'success');
     expect(hook.current.busy).toBe(false);
   });
 

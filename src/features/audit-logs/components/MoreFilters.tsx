@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from 'lucide-react';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -9,6 +10,8 @@ import { moreCount, type AuditFilterState } from '../lib/auditQuery';
 import { ChoicesFailed, FilterButton } from './MenuParts';
 
 const ANY = 'any';
+/** QA: a list longer than this gets a search box. */
+const SEARCHABLE_FROM = 8;
 
 function Pick({
   label,
@@ -23,6 +26,21 @@ function Pick({
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
+  if (options.length > SEARCHABLE_FROM) {
+    return (
+      <Label className="min-w-0 flex-col items-stretch gap-1">
+        {label}
+        <Combobox
+          aria-label={label}
+          options={[{ value: ANY, label: any }, ...options]}
+          value={value || ANY}
+          onValueChange={(next) => onChange(next === ANY ? '' : next)}
+          searchPlaceholder={`Search ${label.toLowerCase()}`}
+          emptyText="No match"
+        />
+      </Label>
+    );
+  }
   return (
     <Label className="min-w-0 flex-col items-stretch gap-1">
       {label}

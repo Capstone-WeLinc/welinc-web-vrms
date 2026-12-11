@@ -73,6 +73,12 @@ export async function getAuditRow(id: string) {
   return response.data;
 }
 
+/** QA: how many changes a query matches, for the Export menu (the first page's total). */
+export async function countAuditRows(params: AuditQuery) {
+  const response = await api.get<AuditPage>('/vrms/audit-log', { params: { ...params, limit: 1 }, quiet: true });
+  return response.data.total ?? 0;
+}
+
 export async function getAuditChoices(garageId: string | undefined) {
   const response = await api.get<AuditChoices>('/vrms/audit-log/choices', { params: { garageId } });
   return response.data;
@@ -81,5 +87,5 @@ export async function getAuditChoices(garageId: string | undefined) {
 export async function fetchAuditFile(params: AuditQuery) {
   const response = await api.get<Blob>('/vrms/audit-log/export', { params, responseType: 'blob' });
   const named = /filename="([^"]+)"/.exec(String(response.headers['content-disposition'] ?? ''));
-  return { blob: response.data, fileName: named?.[1] ?? 'audit-log.csv' };
+  return { blob: response.data, fileName: named?.[1] ?? `audit-log.${params.format === 'pdf' ? 'pdf' : 'csv'}` };
 }

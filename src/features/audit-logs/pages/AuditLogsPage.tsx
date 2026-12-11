@@ -78,8 +78,8 @@ export function AuditLogsPage() {
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(
-      () => showToast('Link copied', 'success'),
-      () => showToast('The link didn’t copy', 'error'),
+      () => showToast('Link copied', 'success', { body: 'Anyone with access to the audit log sees this view, filters included.' }),
+      () => showToast('The link didn’t copy', 'error', { body: 'Copy it from the address bar instead.' }),
     );
   };
 
@@ -250,7 +250,8 @@ export function AuditLogsPage() {
             onChange={setFilters}
             onSearch={setSearchText}
             onCopyLink={copyLink}
-            onExport={canExport ? () => void exporter.run(apiParams(filters, today, garageId)) : undefined}
+            exportQuery={apiParams(filters, today, garageId)}
+            onExport={canExport ? (params) => void exporter.run(params) : undefined}
             exporting={exporter.busy}
           />
         )}

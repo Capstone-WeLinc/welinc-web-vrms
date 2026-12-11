@@ -218,7 +218,7 @@ export function filterChips(
   const chips: FilterChip[] = [];
   const add = (key: ChipKey, label: string, value: string) => chips.push({ key, label, value });
   if (filters.people.length) add('people', 'Person', shortList(filters.people.map((id) => personName(id, choices))));
-  if (filters.change.length) add('change', 'Change', shortList(filters.change.map((key) => changeName(key, choices))));
+  if (filters.change.length) add('change', 'Type of change', shortList(filters.change.map((key) => changeName(key, choices))));
   if (filters.role) add('role', 'Role', roleName(filters.role));
   if (filters.vehicleId) {
     add('vehicleId', 'Truck', choices?.trucks.find((t) => t.id === filters.vehicleId)?.plate ?? 'Unknown truck');

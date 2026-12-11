@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { History } from 'lucide-react';
 import { EmptyState } from '../../../components/shared/EmptyState';
@@ -39,6 +40,20 @@ function Filter<T extends string>({
   names: Record<T, string>;
   onChange: (value: T | undefined) => void;
 }) {
+  // QA: a long list gets a search box
+  if (options.length > 8) {
+    return (
+      <Combobox
+        aria-label={label}
+        className="w-auto min-w-48 max-md:h-11"
+        options={[{ value: ANY, label: any }, ...options.map((option) => ({ value: option, label: names[option] }))]}
+        value={value ?? ANY}
+        onValueChange={(next) => onChange(next === ANY ? undefined : (next as T))}
+        searchPlaceholder={`Search ${label.toLowerCase()}s`}
+        emptyText="No match"
+      />
+    );
+  }
   return (
     <Select value={value ?? ANY} onValueChange={(next) => onChange(next === ANY ? undefined : (next as T))}>
       <SelectTrigger aria-label={label} className="w-auto max-md:h-11">
@@ -136,6 +151,10 @@ export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilt
 
   return (
     <>
+      {/* QA: one line so people know what this tab is */}
+      <p className="text-small text-muted-foreground">
+        Messages VRMS sends to VMMS and BMS, plus notification emails and phone alerts, and whether each one arrived. Failed ones can be sent again.
+      </p>
       <DeliveryToolbar filters={filters} onChange={onFilter} />
       <div className="flex min-h-0 flex-1 gap-3.5">
         <section aria-label="Messages" className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border bg-card md:overflow-hidden">
