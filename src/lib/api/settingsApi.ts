@@ -8,13 +8,13 @@ export interface Setting {
   group: string;
   label: string;
   description: string;
-  type: 'int' | 'boolean' | 'time';
+  type: 'int' | 'boolean' | 'time' | 'url';
   unit: string | null;
   min: number | null;
   max: number | null;
   step?: number | null;
-  default: number | boolean;
-  value: number | boolean;
+  default: number | boolean | string;
+  value: number | boolean | string;
   /** No stored row: the catalog default applies. */
   isDefault: boolean;
   /** What turns off with a module, for the confirm dialog. */
@@ -31,7 +31,7 @@ export interface SettingsView {
   settings: Setting[];
 }
 
-export type SettingChange = { key: string; value: number | boolean } | { key: string; reset: true };
+export type SettingChange = { key: string; value: number | boolean | string } | { key: string; reset: true };
 
 export interface UpdateSettings {
   version: number;

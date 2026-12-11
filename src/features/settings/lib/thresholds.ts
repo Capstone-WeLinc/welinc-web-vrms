@@ -30,11 +30,25 @@ export function clockToMinutes(text: string): number | null {
 export type ThresholdEdit = { kind: 'value'; text: string } | { kind: 'reset' };
 export type ThresholdEdits = Record<string, ThresholdEdit>;
 
+/** An empty link is allowed (the server decides if this one may be empty); else http or https, at most 500 characters. */
+export function urlError(text: string): string | null {
+  if (text === '') return null;
+  if (text !== text.trim() || text.length > 500) return 'Enter a link of at most 500 characters, with no spaces around it.';
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return null;
+  } catch {
+    // falls through to the message
+  }
+  return 'Enter a link that starts with http:// or https://.';
+}
+
 /** The same rules the server checks (AC-6), worded for the field. Null when the text is valid. */
 export function thresholdError(setting: Setting, text: string): string | null {
   // A yes or no value (spec 0015) is a switch: its text is only ever 'true' or 'false'
   if (setting.type === 'boolean') return null;
   const trimmed = text.trim();
+  if (setting.type === 'url') return urlError(text);
   if (setting.type === 'time') {
     const minutes = clockToMinutes(trimmed);
     if (minutes === null) return 'Enter a time.';
@@ -99,7 +113,9 @@ export function pendingChanges(settings: Setting[], edits: ThresholdEdits): Sett
         ? edit.text.trim() === 'true'
         : setting.type === 'time'
           ? clockToMinutes(edit.text)!
-          : Number(edit.text.trim());
+          : setting.type === 'url'
+            ? edit.text
+            : Number(edit.text.trim());
     if (value !== setting.value) changes.push({ key: setting.key, value });
   }
   return changes;

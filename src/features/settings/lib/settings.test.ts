@@ -195,3 +195,25 @@ describe('time settings (spec 0039)', () => {
     expect(hasInvalidEdit([s], { [s.key]: { kind: 'value', text: '' } })).toBe(true);
   });
 });
+
+describe('link settings', () => {
+  const link = () => value({ key: 'dashboard.phone_app_url', type: 'url', unit: null, min: null, max: null, default: 'https://a.test/x.apk', value: 'https://a.test/x.apk', module: null });
+
+  it('accepts http and https links and an empty link', () => {
+    expect(thresholdError(link(), 'https://b.test/y.apk')).toBeNull();
+    expect(thresholdError(link(), 'http://b.test')).toBeNull();
+    expect(thresholdError(link(), '')).toBeNull();
+  });
+
+  it('rejects other text', () => {
+    expect(thresholdError(link(), 'ftp://b.test')).not.toBeNull();
+    expect(thresholdError(link(), 'not a link')).not.toBeNull();
+    expect(thresholdError(link(), ' https://b.test')).not.toBeNull();
+  });
+
+  it('saves the text as typed', () => {
+    const s = link();
+    expect(pendingChanges([s], { [s.key]: { kind: 'value', text: 'https://b.test' } })).toEqual([{ key: s.key, value: 'https://b.test' }]);
+    expect(pendingChanges([s], { [s.key]: { kind: 'value', text: '' } })).toEqual([{ key: s.key, value: '' }]);
+  });
+});

@@ -87,6 +87,7 @@ function ThresholdField({
   }
 
   const isTime = setting.type === 'time';
+  const isUrl = setting.type === 'url';
 
   return (
     <div className="flex flex-col gap-2 border-t border-border py-4 first:border-t-0 first:pt-0 md:flex-row md:items-start md:justify-between md:gap-6">
@@ -98,7 +99,11 @@ function ThresholdField({
           {custom && <Badge variant="secondary">Custom</Badge>}
         </div>
         <p id={helpId} className="mt-1 text-body text-pretty text-muted-foreground">
-          {isTime ? (
+          {isUrl ? (
+            <>
+              {setting.description} Default: {String(setting.default) || 'empty'}.
+            </>
+          ) : isTime ? (
             <>
               {setting.description} Default {minutesToClock(Number(setting.default))}.
             </>
@@ -110,9 +115,20 @@ function ThresholdField({
           )}
         </p>
       </div>
-      <div className="flex flex-col gap-1 md:w-60 md:items-start">
+      <div className={cn('flex flex-col gap-1 md:items-start', isUrl ? 'md:w-96' : 'md:w-60')}>
         <div className="flex items-center gap-2">
-          {isTime ? (
+          {isUrl ? (
+            <Input
+              id={inputId}
+              type="url"
+              value={text}
+              onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${helpId} ${errorId}` : helpId}
+              placeholder="https://"
+              className="w-full md:w-96"
+            />
+          ) : isTime ? (
             <Input
               id={inputId}
               type="time"
