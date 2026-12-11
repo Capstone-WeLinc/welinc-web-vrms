@@ -1,15 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  getIssueHints,
-  HINT_MIN_CHARS,
-  HINT_TEXT_MAX,
-  type FixOffer,
-  type HintsRequest,
-  type IssueHintsResult,
-} from '../../../lib/api/aiApi';
-import { useCan, useModuleOn } from '../../../lib/permissions/usePermissions';
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import type { FixOffer, HintsRequest } from '../../../lib/api/aiApi';
+import { useModuleOn } from '../../../lib/permissions/usePermissions';
+import { useIssueHints } from '../hooks/useIssueHints';
 
 const LINK = 'font-medium text-primary underline-offset-2 hover:underline';
 
@@ -25,44 +18,25 @@ interface IssueHintsProps extends HintsRequest {
  * failed call shows nothing. Links open in a new tab so the form stays as typed.
  */
 export function IssueHints({ onPick, onOffers, ...request }: IssueHintsProps) {
-  const aiOn = useModuleOn('ai');
-  const usesAi = useCan('ai.use');
   const knowledgeOn = useModuleOn('knowledge');
-  const text = request.text.trim().slice(0, HINT_TEXT_MAX);
-  const enabled = aiOn && usesAi && text.length >= HINT_MIN_CHARS;
-  const body = enabled
-    ? JSON.stringify({ ...request, text, draftIssues: request.draftIssues?.map((d) => d.slice(0, HINT_TEXT_MAX)) })
-    : '';
-  const settled = useDebouncedValue(body, 700);
-  const [hints, setHints] = useState<IssueHintsResult | null>(null);
+  const shown = useIssueHints(request);
   const offersRef = useRef(onOffers);
   useEffect(() => {
     offersRef.current = onOffers;
   });
 
   useEffect(() => {
-    if (!settled) return;
-    const abort = new AbortController();
-    getIssueHints(JSON.parse(settled) as HintsRequest, abort.signal)
-      .then((result) => {
-        setHints(result);
-        if (!knowledgeOn || result.knownFixes.length === 0) return;
-        offersRef.current?.(
-          result.knownFixes.slice(0, 3).map((fix, index) => ({
-            entryId: fix.entryId,
-            rank: index + 1,
-            source: result.meaning ? 'AI' : 'WORD_SEARCH',
-            surface: 'AI_TYPING',
-          })),
-        );
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setHints(null);
-      });
-    return () => abort.abort();
-  }, [settled, knowledgeOn]);
+    if (!shown || !knowledgeOn || shown.knownFixes.length === 0) return;
+    offersRef.current?.(
+      shown.knownFixes.slice(0, 3).map((fix, index) => ({
+        entryId: fix.entryId,
+        rank: index + 1,
+        source: shown.meaning ? 'AI' : 'WORD_SEARCH',
+        surface: 'AI_TYPING',
+      })),
+    );
+  }, [shown, knowledgeOn]);
 
-  const shown = enabled ? hints : null;
   const ticketLink = (hint: { ticketId: string; repairNumber: string }) => (
     <Link to={`/repairs/${hint.ticketId}`} target="_blank" className={LINK}>
       {hint.repairNumber}

@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { UpcomingTrips } from '../../../lib/api/expediteApi';
+import { getCategories, getEntryOptions, searchEntries, type EntryOption, type IssueCategory } from '../../../lib/api/knowledgeApi';
+import {
+  getNewTicketAssignees,
+  getNewTicketSummary,
+  getNewTicketTrips,
+} from '../../../lib/api/newTicketApi';
+import { getLookup, type DriverOption, type LookupOption } from '../../../lib/api/vrmsConfigApi';
+import { useModuleOn } from '../../../lib/permissions/usePermissions';
+import { useLoad } from '../../knowledge-base/hooks/useLoad';
+import { useDriverSearch } from '../hooks/useDriverSearch';
+import { useVehicleSchedule } from '../hooks/useVehicleSchedule';
+import type { GuideMatchItem, NewTicketAssignee, NewTicketTruckTrip, NewTicketVehicleSummary } from './types';
+
+// The reads behind the new ticket form (spec 0048). Each loads and fails on its own, so one missing
+// answer never blocks the rest of the form.
+
+const GUIDES_SHOWN = 4;
+const GUIDE_DELAY_MS = 300;
+/** Shorter descriptions say too little to search on, unless a system narrows them. */
+const GUIDE_MIN_CHARS = 12;
+
+export interface ReadState {
+  failed: boolean;
+  retry: () => void;
+}
+
+export interface UseNewTicketDataParams {
+  garageId: string;
+  /** The highlighted truck on step 1, previewed in the panel. */
+  previewVehicleId: string | null;
+  selectedVehicleId: string | null;
+  /** Unique category ids across the ticket's issues. */
+  categoryIds: string[];
+  openIssueId: string;
+  openIssueQuery: string;
+  openIssueCategoryId: string;
+  driverQuery: string;
+  canAssign: boolean;
+  /** Garages of the truck rows on screen that this person may read trips for. */
+  tripGarageIds: string[];
+  /** Every truck with its home garage, to mark a failed garage's trips unavailable. */
+  truckGarages: ReadonlyMap<string, string>;
+}
+
+export interface NewTicketData {
+  tripsByVehicleId: Record<string, NewTicketTruckTrip>;
+  tripsLoading: boolean;
+  previewSummary: NewTicketVehicleSummary | null;
+  selectedSummary: NewTicketVehicleSummary | null;
+  /** The panel's truck: the highlighted one, else the picked one. */
+  summaryRead: ReadState;
+  selectedSchedule: UpcomingTrips | null;
+  assignees: NewTicketAssignee[];
+  /** True once the list on screen answers the current garage, truck and systems. */
+  assigneesReady: boolean;
+  assigneesRead: ReadState & { loading: boolean };
+  /** Every mechanic's name seen, listed or not, for the dropped tick note. */
+  mechanicNames: ReadonlyMap<string, string>;
+  categories: IssueCategory[];
+  categoriesRead: ReadState;
+  entries: EntryOption[];
+  entriesRead: ReadState;
+  corporations: LookupOption[];
+  corporationsRead: ReadState;
+  drivers: DriverOption[];
+  driversRead: ReadState;
+  guideMatches: GuideMatchItem[];
+  guideRead: ReadState;
+}
+
+const fetchSummary = (id: string) => getNewTicketSummary(id);
+const fetchCategories = () => getCategories();
+const fetchCorporations = () => getLookup('corporation');
+const fetchEntries = (key: string): Promise<EntryOption[]> => (key === 'off' ? Promise.resolve([]) : getEntryOptions());
+const fetchAssignees = (key: string) => {
+  const [garageId, vehicleId, categories] = key.split('|');
+  return getNewTicketAssignees(garageId, vehicleId, categories ? categories.split(',') : []);
+};
+const sameGarage = (previous: string, next: string) => previous.split('|')[0] === next.split('|')[0];
+const fetchGuides = async (key: string): Promise<GuideMatchItem[]> => {
+  const { q, system } = JSON.parse(key) as { q: string; system: string };
+  const found = await searchEntries({ q: q || undefined, system: system || undefined, sort: 'best', limit: GUIDES_SHOWN });
+  return found.data.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    categoryId: entry.category.id,
+    categoryName: entry.category.name,
+    hours: entry.typicalHours ?? entry.estimatedHours,
+    fixedFirstTime: entry.fixedFirstTime,
+  }));
+};
+
+function useDebounced(value: string, ms: number) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+type GarageTrips = NewTicketTruckTrip[] | 'failed';
+
+/** Trips per garage (AC-2): each garage is asked once, so the truck list never waits on BMS. */
+function useGarageTrips(garageIds: string[], truckGarages: ReadonlyMap<string, string>) {
+  const [byGarage, setByGarage] = useState<Record<string, GarageTrips>>({});
+  const [asked] = useState(() => new Set<string>());
+  const key = garageIds.join(',');
+
+  useEffect(() => {
+    for (const garageId of key ? key.split(',') : []) {
+      if (asked.has(garageId)) continue;
+      asked.add(garageId);
+      getNewTicketTrips(garageId).then(
+        (trips) => setByGarage((prev) => ({ ...prev, [garageId]: trips })),
+        () => setByGarage((prev) => ({ ...prev, [garageId]: 'failed' })),
+      );
+    }
+  }, [asked, key]);
+
+  const tripsByVehicleId = useMemo(() => {
+    const map: Record<string, NewTicketTruckTrip> = {};
+    for (const [garageId, trips] of Object.entries(byGarage)) {
+      if (trips !== 'failed') {
+        for (const trip of trips) map[trip.vehicleId] = trip;
+        continue;
+      }
+      for (const [vehicleId, home] of truckGarages) {
+        if (home === garageId) map[vehicleId] = { vehicleId, available: false, next: null, countThisWeek: 0 };
+      }
+    }
+    return map;
+  }, [byGarage, truckGarages]);
+
+  return { tripsByVehicleId, tripsLoading: garageIds.some((id) => !byGarage[id]) };
+}
+
+export function useNewTicketData({
+  garageId,
+  previewVehicleId,
+  selectedVehicleId,
+  categoryIds,
+  openIssueId,
+  openIssueQuery,
+  openIssueCategoryId,
+  driverQuery,
+  canAssign,
+  tripGarageIds,
+  truckGarages,
+}: UseNewTicketDataParams): NewTicketData {
+  const knowledgeOn = useModuleOn('knowledge');
+  const trips = useGarageTrips(tripGarageIds, truckGarages);
+
+  // One read when the highlight is the picked truck
+  const preview = useLoad(
+    previewVehicleId && previewVehicleId !== selectedVehicleId ? previewVehicleId : null,
+    fetchSummary,
+    'The truck’s details didn’t load.',
+  );
+  const selected = useLoad(selectedVehicleId, fetchSummary, 'The truck’s details didn’t load.');
+  const shown = previewVehicleId && previewVehicleId !== selectedVehicleId ? preview : selected;
+  const schedule = useVehicleSchedule(selectedVehicleId ?? '');
+
+  const assigneeKey =
+    canAssign && garageId ? `${garageId}|${selectedVehicleId ?? ''}|${[...categoryIds].sort().join(',')}` : null;
+  const assigneesLoad = useLoad(assigneeKey, fetchAssignees, 'The mechanics didn’t load.', { keepPrevious: sameGarage });
+  const assignees = useMemo(() => assigneesLoad.data ?? [], [assigneesLoad.data]);
+
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  if (assignees.some((m) => !names.has(m.id))) {
+    setNames(new Map([...names, ...assignees.map((m) => [m.id, m.name] as const)]));
+  }
+
+  const categories = useLoad('all', fetchCategories, 'The systems didn’t load.');
+  const entries = useLoad(knowledgeOn ? 'on' : 'off', fetchEntries, 'The guides didn’t load.');
+  const corporations = useLoad('all', fetchCorporations, 'The corporations didn’t load.');
+
+  const { drivers, failed: driversFailed, retry: retryDrivers, setQuery } = useDriverSearch();
+  useEffect(() => setQuery(driverQuery), [driverQuery, setQuery]);
+
+  // The search waits for a pause in typing, and an answer counts only for the issue it was asked for
+  const text = openIssueQuery.trim().slice(0, 100);
+  const asked = JSON.stringify([openIssueId, text.length >= GUIDE_MIN_CHARS ? text : '', openIssueCategoryId]);
+  const [issueId, q, system] = JSON.parse(useDebounced(asked, GUIDE_DELAY_MS)) as [string, string, string];
+  const guideKey = knowledgeOn && issueId === openIssueId && (q || system) ? JSON.stringify({ q, system }) : null;
+  const guides = useLoad(guideKey, fetchGuides, 'The guides didn’t load.');
+
+  return {
+    ...trips,
+    previewSummary: previewVehicleId === selectedVehicleId ? selected.data : preview.data,
+    selectedSummary: selected.data,
+    summaryRead: { failed: shown.state === 'error', retry: shown.retry },
+    selectedSchedule: schedule.trips,
+    assignees,
+    assigneesReady: assigneeKey !== null && assigneesLoad.state === 'ready',
+    assigneesRead: {
+      loading: assigneeKey !== null && assigneesLoad.state === 'loading' && assignees.length === 0,
+      failed: assigneesLoad.state === 'error',
+      retry: assigneesLoad.retry,
+    },
+    mechanicNames: names,
+    categories: categories.data ?? [],
+    categoriesRead: { failed: categories.state === 'error', retry: categories.retry },
+    entries: entries.data ?? [],
+    entriesRead: { failed: entries.state === 'error', retry: entries.retry },
+    corporations: corporations.data ?? [],
+    corporationsRead: { failed: corporations.state === 'error', retry: corporations.retry },
+    drivers,
+    driversRead: { failed: driversFailed, retry: retryDrivers },
+    guideMatches: guides.data ?? [],
+    guideRead: { failed: guides.state === 'error', retry: guides.retry },
+  };
+}

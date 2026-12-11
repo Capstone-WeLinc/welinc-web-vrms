@@ -112,7 +112,7 @@ import { confirm } from '../../../components/shared/confirm/confirm';
 import { TicketFilesProvider } from '../components/TicketFilesProvider';
 import { useEditSession } from '../hooks/useEditSession';
 import { useRepairTicket } from '../hooks/useRepairTicket';
-import { editNeedsReason, issueRemovalSummary, ticketEditable } from '../lib/ticketEdits';
+import { editNeedsReason, issueRemovalSummary, opensAddIssue, ticketEditable } from '../lib/ticketEdits';
 import { photosInFlight, PHOTOS_SECTION_ID } from '../lib/photoUpload';
 import {
   canWorkTicket,
@@ -137,7 +137,7 @@ const motion = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion
 
 export function RepairDetailPage() {
   const { repairId = '' } = useParams<{ repairId: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const readOnly = searchParams.get('mode') === 'readonly';
   // Page level keys; what this caller may do on this ticket comes from ticket.can (spec 0011, AC-22)
@@ -194,6 +194,19 @@ export function RepairDetailPage() {
   const refresh = useCallback(() => void reloadRef.current(), []);
   // Spec 0019: the edit dialogs, one at a time, each with the ticket it opened with (AC-22)
   const edits = useEditSession();
+  // Spec 0048, AC-4: the new ticket form's "Add the new issues to this ticket" lands here
+  const addIssueParam = searchParams.get('addIssue');
+  const [addIssueRead, setAddIssueRead] = useState(false);
+  if (addIssueParam !== null && !addIssueRead && state === 'ready' && ticket) {
+    setAddIssueRead(true);
+    if (opensAddIssue(addIssueParam, ticket, readOnly)) edits.open('addIssue', ticket);
+  }
+  useEffect(() => {
+    if (!addIssueRead || addIssueParam === null) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('addIssue');
+    setSearchParams(next, { replace: true, state: location.state });
+  }, [addIssueRead, addIssueParam, searchParams, setSearchParams, location.state]);
   // Spec 0029 (child 0003), AC-16: an open ticket's truck, read live from BMS once per visit
   const tripsVehicleId = ticket && OPEN_STATUSES.includes(ticket.status) ? (ticket.vehicleId ?? '') : '';
   const trips = useVehicleSchedule(tripsVehicleId);

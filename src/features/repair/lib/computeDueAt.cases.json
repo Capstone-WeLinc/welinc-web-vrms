@@ -1,0 +1,319 @@
+[
+  {
+    "name": "empty issues with CRITICAL priority uses priority hours (8 h)",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T09:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 8,
+      "issueHours": 0,
+      "escalated": false
+    }
+  },
+  {
+    "name": "empty issues with HIGH priority uses priority hours (24 h)",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "HIGH",
+      "issues": [],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-11T01:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 24,
+      "issueHours": 0,
+      "escalated": false
+    }
+  },
+  {
+    "name": "empty issues with MEDIUM priority uses priority hours (72 h)",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "MEDIUM",
+      "issues": [],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-13T01:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 72,
+      "issueHours": 0,
+      "escalated": false
+    }
+  },
+  {
+    "name": "empty issues with LOW priority uses priority hours (168 h)",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "LOW",
+      "issues": [],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-17T01:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 168,
+      "issueHours": 0,
+      "escalated": false
+    }
+  },
+  {
+    "name": "issue hours below priority hours keeps PRIORITY as source",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "HIGH",
+      "issues": [
+        { "guideTypicalHours": null, "guideEstimatedHours": null, "categoryFixHours": 6 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-11T01:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 24,
+      "issueHours": 6,
+      "escalated": false
+    }
+  },
+  {
+    "name": "sum of issue hours exceeding priority hours switches source to ISSUE_TYPE",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "HIGH",
+      "issues": [
+        { "guideTypicalHours": null, "guideEstimatedHours": null, "categoryFixHours": 6 },
+        { "guideTypicalHours": null, "guideEstimatedHours": null, "categoryFixHours": 48 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-12T07:40:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 24,
+      "issueHours": 54,
+      "escalated": false
+    }
+  },
+  {
+    "name": "exact tie between issue hours and priority hours goes to PRIORITY",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": 4.5, "guideEstimatedHours": 6, "categoryFixHours": 8 },
+        { "guideTypicalHours": null, "guideEstimatedHours": 3.5, "categoryFixHours": 12 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T09:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 8,
+      "issueHours": 8,
+      "escalated": false
+    }
+  },
+  {
+    "name": "guide typicalHours takes precedence over estimatedHours and categoryFixHours",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": 10.5, "guideEstimatedHours": 4, "categoryFixHours": 48 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T12:10:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 8,
+      "issueHours": 10.5,
+      "escalated": false
+    }
+  },
+  {
+    "name": "guide estimatedHours used when typicalHours is null, overriding categoryFixHours",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": null, "guideEstimatedHours": 12, "categoryFixHours": 48 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T13:40:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 8,
+      "issueHours": 12,
+      "escalated": false
+    }
+  },
+  {
+    "name": "all null hour sources contribute 0 and fall back to priority hours",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": null, "guideEstimatedHours": null, "categoryFixHours": null },
+        { "guideTypicalHours": null, "guideEstimatedHours": null, "categoryFixHours": null }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T09:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 8,
+      "issueHours": 0,
+      "escalated": false
+    }
+  },
+  {
+    "name": "knowledge module disabled ignores guide hours and uses categoryFixHours only",
+    "input": {
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "HIGH",
+      "issues": [
+        { "guideTypicalHours": 3, "guideEstimatedHours": 4, "categoryFixHours": 48 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160,
+        "knowledgeEnabled": false
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-12T01:40:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 24,
+      "issueHours": 48,
+      "escalated": false
+    }
+  },
+  {
+    "name": "fractional issue hours round cleanly to 2 decimal places",
+    "input": {
+      "now": "2026-12-10T00:00:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": 4.1, "guideEstimatedHours": null, "categoryFixHours": null },
+        { "guideTypicalHours": 4.2, "guideEstimatedHours": null, "categoryFixHours": null },
+        { "guideTypicalHours": null, "guideEstimatedHours": 0.45, "categoryFixHours": null }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T08:45:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 8,
+      "issueHours": 8.75,
+      "escalated": false
+    }
+  },
+  {
+    "name": "large issue hour sum caps at maxIssueHours",
+    "input": {
+      "now": "2026-12-10T00:00:00.000Z",
+      "priority": "LOW",
+      "issues": [
+        { "categoryFixHours": 720 },
+        { "categoryFixHours": 720 },
+        { "categoryFixHours": 720 },
+        { "categoryFixHours": 500 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2027-03-10T00:00:00.000Z",
+      "source": "ISSUE_TYPE",
+      "priorityHours": 168,
+      "issueHours": 2160,
+      "escalated": false
+    }
+  },
+  {
+    "name": "custom priority settings crossing New Year boundary",
+    "input": {
+      "now": "2026-12-31T20:00:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "guideTypicalHours": 2.5, "categoryFixHours": 6 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 6, "HIGH": 18, "MEDIUM": 48, "LOW": 120 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2027-01-01T02:00:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 6,
+      "issueHours": 2.5,
+      "escalated": false
+    }
+  },
+  {
+    "name": "recompute escalation when createdAt + hours is already before now",
+    "input": {
+      "createdAt": "2026-12-07T01:40:00.000Z",
+      "now": "2026-12-10T01:40:00.000Z",
+      "priority": "CRITICAL",
+      "issues": [
+        { "categoryFixHours": 12 }
+      ],
+      "settings": {
+        "priorityHours": { "CRITICAL": 8, "HIGH": 24, "MEDIUM": 72, "LOW": 168 },
+        "maxIssueHours": 2160
+      }
+    },
+    "expected": {
+      "dueAt": "2026-12-10T09:40:00.000Z",
+      "source": "PRIORITY",
+      "priorityHours": 8,
+      "issueHours": 12,
+      "escalated": true
+    }
+  }
+]

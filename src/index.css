@@ -470,6 +470,67 @@
   }
 }
 
+/* VRMS spec 0048: three-step new ticket form fits one 1280x800 desktop screen and stacks below 768px */
+@utility new-ticket-shell {
+  @media (width >= 48rem) {
+    height: calc(100dvh - 7rem);
+    min-height: 36rem;
+  }
+}
+
+@utility new-ticket-step1-top {
+  @media (width >= 48rem) {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+  }
+}
+
+@utility new-ticket-side-grid {
+  @media (width >= 48rem) {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+  }
+}
+
+@utility new-ticket-truck-cols {
+  @media (width >= 48rem) {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 8.5rem 6.25rem;
+  }
+}
+
+@utility new-ticket-truck-cols-all {
+  @media (width >= 48rem) {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 5.25rem 8.5rem 6.25rem;
+  }
+}
+
+@utility new-ticket-pri-cards-5 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr);
+  }
+}
+
+@utility new-ticket-mech-cols {
+  @media (width >= 48rem) {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 6.75rem 4.5rem 8.5rem;
+  }
+}
+
+@utility new-ticket-cmp-cols {
+  grid-template-columns: minmax(0, 1fr) 6rem 4rem;
+}
+
+@utility new-ticket-open-job-cols {
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+}
+
+@utility new-ticket-merged-job-cols {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+}
+
+@utility new-ticket-kv-cols {
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+}
+
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }

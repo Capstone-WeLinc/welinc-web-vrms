@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedFormGarages, prefillVehicleGarage } from './formGarages';
+import { allowedFormGarages } from './formGarages';
 
 const marikina = { id: 'g-1', name: 'Marikina' };
 const pulilan = { id: 'g-2', name: 'Pulilan' };
@@ -23,24 +23,5 @@ describe('allowedFormGarages (spec 0046, AC-19)', () => {
 
   it('leaves choices unchanged for a caller without ticket.view_all', () => {
     expect(allowedFormGarages(all, { all: false, items: [] }, false)).toEqual(all);
-  });
-});
-
-describe('prefillVehicleGarage (spec 0046, AC-19)', () => {
-  it('fills the truck’s home garage when allowed and not picked by hand', () => {
-    expect(prefillVehicleGarage({ vehicleGarage: pulilan, allowedGarages: all, pickedByHand: false })).toBe('Pulilan');
-  });
-
-  it('does not overwrite a garage the user already chose by hand', () => {
-    expect(prefillVehicleGarage({ vehicleGarage: pulilan, allowedGarages: all, pickedByHand: true })).toBeNull();
-  });
-
-  it('returns null when the truck has no home garage', () => {
-    expect(prefillVehicleGarage({ vehicleGarage: null, allowedGarages: all, pickedByHand: false })).toBeNull();
-    expect(prefillVehicleGarage({ vehicleGarage: undefined, allowedGarages: all, pickedByHand: false })).toBeNull();
-  });
-
-  it('skips prefill when the truck’s garage is outside a limited person’s garages', () => {
-    expect(prefillVehicleGarage({ vehicleGarage: pulilan, allowedGarages: [marikina], pickedByHand: false })).toBeNull();
   });
 });

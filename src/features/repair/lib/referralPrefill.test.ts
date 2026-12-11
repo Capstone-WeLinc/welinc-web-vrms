@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ReferralDetail } from '../../../lib/api/referralsApi';
-import { findingDescription, referralBlocker, referralFormValues } from './referralPrefill';
-import { buildRepairFormSchema, REPAIR_FORM_DEFAULTS, toCreatePayload, type RepairFormValues } from './repairFormSchema';
+import { findingDescription, referralBlocker } from './referralPrefill';
 
-// covers: spec 0029 AC-8 (the new ticket form from a VMMS referral)
+// covers: spec 0029 AC-8 (what a VMMS referral fills in on the new ticket form)
 
 const referral = (over: Partial<ReferralDetail> = {}): ReferralDetail => ({
   id: '6e1c2f40-0029-4a2b-9c1d-5f0e2a7b3c91',
@@ -31,28 +30,10 @@ const referral = (over: Partial<ReferralDetail> = {}): ReferralDetail => ({
   ...over,
 });
 
-describe('referralFormValues', () => {
-  it('fills the truck, its garage, the odometer and one issue per finding, leaving system and root cause', () => {
-    const values = referralFormValues(referral());
-    expect(values).toMatchObject({
-      vehiclePlate: 'CAK 9043',
-      garageLocation: 'Sta. Rosa',
-      odometerReading: '72000',
-      driverId: '',
-      addingDriver: false,
-    });
-    expect(values.issues).toEqual([
-      { knowledgeEntryId: '', categoryId: '', rootCause: '', description: 'Front brake pads: Worn to 2 mm' },
-      { knowledgeEntryId: '', categoryId: '', rootCause: '', description: 'Air dryer' },
-    ]);
-  });
-
-  it('leaves the garage empty when the truck has none', () => {
-    const noGarage = referral({ vehicle: { ...referral().vehicle, garage: null } });
-    expect(referralFormValues(noGarage).garageLocation).toBe('');
-  });
-
-  it('cuts a long finding to the 500 character description limit', () => {
+describe('findingDescription', () => {
+  it('reads "label: note", or the label alone, cut to the 500 character description limit', () => {
+    expect(findingDescription(referral().findings[0])).toBe('Front brake pads: Worn to 2 mm');
+    expect(findingDescription(referral().findings[1])).toBe('Air dryer');
     expect(findingDescription({ checklistItemId: 'x', label: 'L', note: 'n'.repeat(900) })).toHaveLength(500);
   });
 });
@@ -74,31 +55,5 @@ describe('referralBlocker', () => {
     expect(referralBlocker(referral({ vehicle: { ...referral().vehicle, isActive: false } }))).toBe(
       'This truck was removed in VMMS.',
     );
-  });
-});
-
-describe('the form schema with a referral', () => {
-  const lists = { vehiclePlates: null, garageNames: null, mechanicIds: null, corporationIds: null };
-  const filled = {
-    ...REPAIR_FORM_DEFAULTS,
-    vehiclePlate: 'CAK 9043',
-    garageLocation: 'Sta. Rosa',
-    odometerReading: '72000',
-    issues: [{ knowledgeEntryId: '', categoryId: 'c1', rootCause: 'WEAR_AND_TEAR', description: 'Pads' }],
-  };
-
-  it('needs no driver for a referral, and still needs one otherwise', () => {
-    expect(buildRepairFormSchema({ ...lists, driverOptional: true }).safeParse(filled).success).toBe(true);
-    const plain = buildRepairFormSchema(lists).safeParse(filled);
-    expect(plain.success).toBe(false);
-    expect(plain.error?.issues.map((i) => i.path.join('.'))).toContain('driverId');
-  });
-
-  it('sends the referral id and no empty driver id', () => {
-    const values = buildRepairFormSchema({ ...lists, driverOptional: true }).parse(filled) as RepairFormValues;
-    const payload = toCreatePayload(values, { referralId: 'r1' });
-    expect(payload.referralId).toBe('r1');
-    expect(payload).not.toHaveProperty('driverId');
-    expect(payload).not.toHaveProperty('newDriver');
   });
 });
