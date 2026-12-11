@@ -299,6 +299,7 @@ export function RepairListPage() {
         mechanics={seesAll ? mechanics : null}
         onSearchTextChange={setSearchText}
         onChange={setFilters}
+        onClear={clearFilters}
       />
 
       {list.state === 'error' ? (
