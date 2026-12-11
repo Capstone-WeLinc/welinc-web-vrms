@@ -7,8 +7,15 @@ export type Column<T> = {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
-  /** Where the column goes on phone cards. Default 'field'. */
-  mobile?: 'title' | 'subtitle' | 'badge' | 'field' | 'hidden';
+  /**
+   * Where the column goes on phones. Default 'field'. `meta` is the `rows` variant's last muted
+   * line (such as an ID); on cards it reads as a field.
+   */
+  mobile?: 'title' | 'subtitle' | 'badge' | 'field' | 'meta' | 'hidden';
+  /** What the column shows on phones, when it differs from `cell` (such as a shorter title). */
+  mobileCell?: (row: T) => ReactNode;
+  /** 'hidden' keeps the column off the desktop table (a phone only line). */
+  desktop?: 'hidden';
   /** 'end' for money and counts (tabular-nums). */
   align?: 'start' | 'end';
   /** Opt in: the header sorts through DataTableProps.sort; 'disabled' shows it but can't be pressed. */
@@ -93,6 +100,12 @@ export type DataTableProps<T> = {
   rowNavigation?: boolean;
   /** Opt in (desktop): a quiet word shown before the row menu while the row is hovered, such as "Open". */
   rowHint?: string;
+  /**
+   * How rows show on phones: `cards` (default) stacks a card per row with labelled fields;
+   * `rows` is design.md's list rows: divider lines in one card, the title and badges on line 1,
+   * subtitles on line 2, fields on one muted line 3, and `meta` columns last.
+   */
+  variant?: 'cards' | 'rows';
   /** Opt in: from 768px up the card fills its parent's height and the rows scroll inside it. */
   fill?: boolean;
 };
@@ -114,4 +127,34 @@ export function groupRows<T>(rows: T[], groupBy?: DataTableProps<T>['groupBy']):
 
 export function lastPage(total: number, pageSize: number) {
   return Math.max(1, Math.ceil(total / pageSize));
+}
+
+export type PhoneSlots<T> = {
+  title: Column<T> | undefined;
+  subtitles: Column<T>[];
+  badges: Column<T>[];
+  fields: Column<T>[];
+  meta: Column<T>[];
+};
+
+/** Which column goes where on phones. Cards have no meta line, so meta columns read as fields there. */
+export function phoneSlots<T>(columns: Column<T>[], variant: 'cards' | 'rows' = 'cards'): PhoneSlots<T> {
+  const visible = columns.filter((column) => column.mobile !== 'hidden');
+  const slot = (column: Column<T>) => {
+    const mobile = column.mobile ?? 'field';
+    return mobile === 'meta' && variant === 'cards' ? 'field' : mobile;
+  };
+  const title = visible.find((column) => slot(column) === 'title') ?? visible.find((column) => slot(column) === 'field');
+  return {
+    title,
+    subtitles: visible.filter((column) => slot(column) === 'subtitle'),
+    badges: visible.filter((column) => slot(column) === 'badge'),
+    fields: visible.filter((column) => slot(column) === 'field' && column !== title),
+    meta: visible.filter((column) => slot(column) === 'meta'),
+  };
+}
+
+/** A column's content on phones. */
+export function phoneCell<T>(column: Column<T>, row: T) {
+  return (column.mobileCell ?? column.cell)(row);
 }

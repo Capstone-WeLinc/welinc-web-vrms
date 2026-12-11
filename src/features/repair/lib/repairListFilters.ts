@@ -1,12 +1,15 @@
 import type { RepairListParams } from '../../../lib/api/repairApi';
+import { OPEN_STATUSES } from '../../../lib/repairStatus';
+import type { RepairStatus } from '../../../types';
 import { readRepairView, type RepairView } from './repairViews';
 
 // Spec 0004: the list's filters and page live in the URL (AC-5). Defaults are left out of it,
 // and an unknown or malformed value reads as its default.
 
-// The open statuses a ticket can reach today (spec 0010); the rest arrive with feature 16
-export const OPEN_STATUS_FILTERS = ['ASSIGNED', 'IN_PROGRESS', 'FOR_VERIFICATION'] as const;
-export type OpenStatusFilter = 'all' | (typeof OPEN_STATUS_FILTERS)[number];
+// Every open status (spec 0010, AC-4a: the one list in lib/repairStatus.ts), so On hold,
+// Outsourced, Pending approval and unassigned Open tickets can be picked too
+export const OPEN_STATUS_FILTERS: readonly RepairStatus[] = OPEN_STATUSES;
+export type OpenStatusFilter = 'all' | RepairStatus;
 
 /**
  * Spec 0047: the dashboard's bar parts. `waiting`, `working` and `signoff` leave late trucks out;
@@ -111,6 +114,15 @@ export function writeListState(filters: RepairListFilterValues, page: number) {
   if (filters.mechanicId !== 'all') params.set('mechanic', filters.mechanicId);
   if (page > 1) params.set('page', String(page));
   return params;
+}
+
+/**
+ * design.md "Filters on phones": the count on the Filters button. Search is left out, because it
+ * stays visible beside the button.
+ */
+export function activeFilterCount(filters: RepairListFilterValues) {
+  return [filters.status !== 'all', filters.mechanicId !== 'all', filters.overdue, filters.stage !== null, filters.truckRemoved].filter(Boolean)
+    .length;
 }
 
 export function hasActiveFilters(filters: RepairListFilterValues) {

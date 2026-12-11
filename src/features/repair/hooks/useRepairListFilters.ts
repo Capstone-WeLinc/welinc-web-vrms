@@ -7,6 +7,7 @@ import {
   writeListState,
   type RepairListFilterValues,
 } from '../lib/repairListFilters';
+import { nextTicketSort, readTicketSort, writeTicketSort, type TicketSortKey } from '../lib/ticketSort';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -18,6 +19,9 @@ const SEARCH_DELAY_MS = 300;
 export function useRepairListFilters(seesAll: boolean) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters, page } = readListState(searchParams, seesAll);
+  // The sort is a way of looking, not a filter: filter changes and Clear filters keep it.
+  const sort = readTicketSort(searchParams);
+  const keepSort = (next: URLSearchParams, current: URLSearchParams) => writeTicketSort(next, readTicketSort(current));
   const [searchText, setSearchTextState] = useState(filters.search);
   const timer = useRef<number | undefined>(undefined);
 
@@ -31,14 +35,21 @@ export function useRepairListFilters(seesAll: boolean) {
         const next = withFilterPatch(state.filters, patch);
         const keys = Object.keys(patch) as (keyof RepairListFilterValues)[];
         return keys.some((k) => next[k] !== state.filters[k]) || next.view !== state.filters.view
-          ? writeListState(next, 1)
+          ? keepSort(writeListState(next, 1), current)
           : current;
       },
       { replace: true },
     );
 
   const setPage = (nextPage: number) =>
-    setSearchParams((current) => writeListState(readListState(current, seesAll).filters, nextPage), { replace: true });
+    setSearchParams((current) => keepSort(writeListState(readListState(current, seesAll).filters, nextPage), current), { replace: true });
+
+  /** A header click; a new order starts again at page 1. */
+  const toggleSort = (key: TicketSortKey) =>
+    setSearchParams(
+      (current) => writeTicketSort(writeListState(readListState(current, seesAll).filters, 1), nextTicketSort(readTicketSort(current), key)),
+      { replace: true },
+    );
 
   const setSearchText = (text: string) => {
     setSearchTextState(text);
@@ -51,10 +62,10 @@ export function useRepairListFilters(seesAll: boolean) {
     setSearchTextState('');
     // The sidebar preset stays: Clear filters clears what was added on top of it.
     setSearchParams(
-      (current) => writeListState({ ...DEFAULT_REPAIR_LIST_FILTERS, view: readListState(current, seesAll).filters.view }, 1),
+      (current) => keepSort(writeListState({ ...DEFAULT_REPAIR_LIST_FILTERS, view: readListState(current, seesAll).filters.view }, 1), current),
       { replace: true },
     );
   };
 
-  return { filters, page, searchText, setSearchText, setFilters, setPage, clearFilters };
+  return { filters, page, sort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters };
 }

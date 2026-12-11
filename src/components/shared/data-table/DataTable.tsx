@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
 import { Pagination } from './Pagination';
-import { groupRows, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
+import { groupRows, phoneCell, phoneSlots, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
 
 /** Opt in sort header: a button that flips the column, with aria-sort on its th. */
 function SortHeader<T>({ column, sort }: { column: Column<T>; sort: TableSort }) {
@@ -109,7 +109,7 @@ function RowActionsMenu({ actions, touch, label, rowId }: RowActionsMenuProps) {
 const DEFAULT_ACTIONS_LABEL = () => 'Row actions';
 
 function DesktopTable<T>({
-  columns,
+  columns: allColumns,
   rows,
   getRowId,
   state,
@@ -126,6 +126,7 @@ function DesktopTable<T>({
   fill,
 }: DataTableProps<T>) {
   const phase = useFlashPhase(flashIds?.size ? flashIds : null);
+  const columns = allColumns.filter((column) => column.desktop !== 'hidden');
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   // Roving tab stop: the last focused row while it is still shown, else the first row
@@ -253,12 +254,7 @@ function MobileCards<T>({
   flashIds,
 }: DataTableProps<T>) {
   const phase = useFlashPhase(flashIds?.size ? flashIds : null);
-  const visible = columns.filter((column) => column.mobile !== 'hidden');
-  const titleColumn =
-    visible.find((column) => column.mobile === 'title') ?? visible.find((column) => (column.mobile ?? 'field') === 'field');
-  const subtitles = visible.filter((column) => column.mobile === 'subtitle');
-  const badges = visible.filter((column) => column.mobile === 'badge');
-  const fields = visible.filter((column) => (column.mobile ?? 'field') === 'field' && column !== titleColumn);
+  const { title: titleColumn, subtitles, badges, fields } = phoneSlots(columns);
 
   if (state === 'loading') {
     const skeletonCount = Math.min(pagination?.pageSize ?? SKELETON_ROWS, 5);
@@ -299,21 +295,21 @@ function MobileCards<T>({
                     onClick={() => onRowClick(row)}
                     className="text-left text-group font-semibold wrap-anywhere text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
                   >
-                    {titleColumn.cell(row)}
+                    {phoneCell(titleColumn, row)}
                   </button>
                 ) : (
-                  <p className="text-group font-semibold wrap-anywhere text-foreground">{titleColumn.cell(row)}</p>
+                  <p className="text-group font-semibold wrap-anywhere text-foreground">{phoneCell(titleColumn, row)}</p>
                 ))}
               {subtitles.map((column) => (
                 <p key={column.id} className="text-body wrap-anywhere text-muted-foreground">
-                  {column.cell(row)}
+                  {phoneCell(column, row)}
                 </p>
               ))}
             </div>
             {(badges.length > 0 || rowActions) && (
               <div className="relative flex shrink-0 items-center gap-1">
                 {badges.map((column) => (
-                  <span key={column.id}>{column.cell(row)}</span>
+                  <span key={column.id}>{phoneCell(column, row)}</span>
                 ))}
                 {rowActions && (
                   <RowActionsMenu actions={rowActions(row)} touch label={rowActionsLabel(row)} rowId={getRowId(row)} />
@@ -326,7 +322,7 @@ function MobileCards<T>({
               {fields.map((column) => (
                 <div key={column.id} className="flex min-w-0 flex-col gap-0.5">
                   <dt className="text-caption font-medium text-muted-foreground">{column.header}</dt>
-                  <dd className={cn('text-body wrap-anywhere text-foreground', column.align === 'end' && 'tabular-nums')}>{column.cell(row)}</dd>
+                  <dd className={cn('text-body wrap-anywhere text-foreground', column.align === 'end' && 'tabular-nums')}>{phoneCell(column, row)}</dd>
                 </div>
               ))}
             </dl>
@@ -359,7 +355,141 @@ function MobileCards<T>({
   );
 }
 
-// One columns definition: a table from 768px up, stacked cards below.
+/**
+ * design.md "List rows" on phones: one card, `divider` lines between rows. Line 1 the title and
+ * badges (and the row menu), line 2 the subtitles, line 3 the fields on one muted caption line,
+ * then the meta columns last.
+ */
+function MobileRows<T>({
+  columns,
+  rows,
+  getRowId,
+  state,
+  onRowClick,
+  rowActions,
+  rowActionsLabel = DEFAULT_ACTIONS_LABEL,
+  pagination,
+  label,
+  groupBy,
+  flashIds,
+}: DataTableProps<T>) {
+  const phase = useFlashPhase(flashIds?.size ? flashIds : null);
+  const { title, subtitles, badges, fields, meta } = phoneSlots(columns, 'rows');
+
+  if (state === 'loading') {
+    const skeletonCount = Math.min(pagination?.pageSize ?? SKELETON_ROWS, 5);
+    return (
+      <ul aria-label={label} aria-busy="true" className="divide-y divide-divider">
+        {Array.from({ length: skeletonCount }, (_, index) => (
+          <li key={index} className="flex flex-col gap-2 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-5 w-20" />
+            </div>
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  const renderRow = (row: T) => {
+    const visibleFields = fields.flatMap((column) => {
+      const content = phoneCell(column, row);
+      // An empty value leaves no gap on the line
+      return content === null || content === undefined || content === false ? [] : [{ column, content }];
+    });
+    const visibleMeta = meta.flatMap((column) => {
+      const content = phoneCell(column, row);
+      return content === null || content === undefined || content === false ? [] : [{ column, content }];
+    });
+
+    return (
+      <li
+        key={getRowId(row)}
+        data-flash={flashIds?.has(getRowId(row)) ? (phase ?? undefined) : undefined}
+        className={cn(
+          'relative flex flex-col gap-1.5 px-4 py-3',
+          flashIds?.has(getRowId(row)) && phase && 'live-flash',
+          onRowClick && 'has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring has-[[data-row-link]:focus-visible]:ring-inset active:bg-muted/50',
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            {title &&
+              (onRowClick ? (
+                // Stretched button: the whole row is the click target, and the menu sits above it.
+                <button
+                  type="button"
+                  data-row-link
+                  onClick={() => onRowClick(row)}
+                  className="w-full text-left font-semibold wrap-anywhere text-foreground outline-none after:absolute after:inset-0"
+                >
+                  {phoneCell(title, row)}
+                </button>
+              ) : (
+                <div className="font-semibold wrap-anywhere text-foreground">{phoneCell(title, row)}</div>
+              ))}
+          </div>
+          {(badges.length > 0 || rowActions) && (
+            <div className="relative flex shrink-0 items-center gap-1">
+              {badges.map((column) => (
+                <span key={column.id}>{phoneCell(column, row)}</span>
+              ))}
+              {rowActions && <RowActionsMenu actions={rowActions(row)} touch label={rowActionsLabel(row)} rowId={getRowId(row)} />}
+            </div>
+          )}
+        </div>
+        {subtitles.map((column) => (
+          <div key={column.id} className="text-body wrap-anywhere text-foreground">
+            {phoneCell(column, row)}
+          </div>
+        ))}
+        {visibleFields.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+            {visibleFields.map(({ column, content }) => (
+              <span key={column.id} className="inline-flex min-w-0 items-center gap-1">
+                <span className="sr-only">{column.header}: </span>
+                {content}
+              </span>
+            ))}
+          </div>
+        )}
+        {visibleMeta.map(({ column, content }) => (
+          <div key={column.id} className="text-caption text-muted-foreground">
+            {content}
+          </div>
+        ))}
+      </li>
+    );
+  };
+
+  if (!groupBy) {
+    return (
+      <ul aria-label={label} className="divide-y divide-divider">
+        {rows.map(renderRow)}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="flex flex-col">
+      {groupRows(rows, groupBy).map((group) => (
+        <div key={group.key} className="flex flex-col">
+          <p aria-hidden="true" className="border-b border-divider px-4 pt-4 pb-2 text-body font-semibold text-foreground">
+            {group.label}
+          </p>
+          <ul aria-label={label ? `${label}, ${group.label}` : (group.label ?? undefined)} className="divide-y divide-divider">
+            {group.rows.map(renderRow)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// One columns definition: a table from 768px up; below it stacked cards, or divider rows with `variant="rows"`.
 export function DataTable<T>(props: DataTableProps<T>) {
   const isMobile = useIsMobile();
   const { state, rows, onRetry, errorMessage, errorKind = 'tile', errorSubject = 'list', empty, pagination, fill } = props;
@@ -377,7 +507,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   } else if (state === 'ready' && rows.length === 0) {
     body = <EmptyState title={empty.title} description={empty.description} icon={empty.icon} action={empty.action} />;
   } else if (isMobile) {
-    body = <MobileCards {...props} />;
+    body = props.variant === 'rows' ? <MobileRows {...props} /> : <MobileCards {...props} />;
   } else {
     body = <DesktopTable {...props} />;
     // The table's own container is the scroller, so its sticky header stays in view

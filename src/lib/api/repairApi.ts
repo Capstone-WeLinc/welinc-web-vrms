@@ -34,6 +34,10 @@ export interface RepairListParams {
   view?: RepairView;
   /** Spec 0037, AC-15: adds `changedSinceSeen` to each row; only the repair list page asks. */
   withChanged?: boolean;
+  /** Ticket table proposal, item 3: the order; without it the server's own. */
+  sort?: 'opened' | 'due' | 'priority';
+  /** With `sort`: opened asc is oldest first, due asc puts undated last, priority desc is highest first. */
+  dir?: 'asc' | 'desc';
   /** Neither page nor limit returns every matching row. */
   page?: number;
   limit?: number;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeFilterCount,
   DEFAULT_REPAIR_LIST_FILTERS,
+  OPEN_STATUS_FILTERS,
   hasActiveFilters,
   readListState,
   repairListParams,
@@ -61,5 +63,31 @@ describe('the dashboard stage filter in the list URL', () => {
   it('is dropped when a status is picked', () => {
     const next = withFilterPatch({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'waiting' }, { status: 'ASSIGNED' });
     expect(next.stage).toBeNull();
+  });
+});
+
+describe('the status filter (QA, Dec 2026)', () => {
+  it('offers every open status and no finished one', () => {
+    expect([...OPEN_STATUS_FILTERS]).toEqual(['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'FOR_VERIFICATION', 'OUTSOURCED', 'PENDING_APPROVAL']);
+  });
+
+  it('reads On hold, Outsourced and Pending approval from the URL, and a finished status as all', () => {
+    expect(readListState(new URLSearchParams('status=ON_HOLD'), true).filters.status).toBe('ON_HOLD');
+    expect(readListState(new URLSearchParams('status=OUTSOURCED'), true).filters.status).toBe('OUTSOURCED');
+    expect(readListState(new URLSearchParams('status=PENDING_APPROVAL'), true).filters.status).toBe('PENDING_APPROVAL');
+    expect(readListState(new URLSearchParams('status=CLOSED'), true).filters.status).toBe('all');
+  });
+});
+
+describe('the count on the phone Filters button', () => {
+  it('is 0 with the defaults, and leaves the search out', () => {
+    expect(activeFilterCount(DEFAULT_REPAIR_LIST_FILTERS)).toBe(0);
+    expect(activeFilterCount({ ...DEFAULT_REPAIR_LIST_FILTERS, search: 'NCV' })).toBe(0);
+  });
+
+  it('counts each filter that is on', () => {
+    expect(
+      activeFilterCount({ ...DEFAULT_REPAIR_LIST_FILTERS, status: 'ON_HOLD', mechanicId: 'x', overdue: true, stage: 'waiting', truckRemoved: true }),
+    ).toBe(5);
   });
 });
