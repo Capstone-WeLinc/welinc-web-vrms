@@ -4,7 +4,7 @@ import type { ComboboxOption } from '@/components/ui/combobox';
 import type { LookupOption } from '../../../lib/api/vrmsConfigApi';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import { getTransferReasons } from '../../../lib/api/transferApi';
-import { byGarage, sharedNames, type GarageRef } from '../lib/mechanicOrder';
+import { byGarage, mechanicEmail, type GarageRef } from '../lib/mechanicOrder';
 import { transferCandidates } from '../lib/transfer';
 
 /**
@@ -41,13 +41,12 @@ export function useTransferOptions(open: boolean, onTicket: readonly string[], w
     [roster, onTicketKey],
   );
   const options = useMemo<ComboboxOption[]>(() => {
-    const shared = sharedNames(candidates);
-    return byGarage(candidates, garage, shared).map(({ mechanic: m, label, group, description }) => ({
+    return byGarage(candidates, garage).map(({ mechanic: m, label, group, description }) => ({
       value: m.id,
       label,
       group,
       description,
-      title: m.email ?? undefined,
+      ...mechanicEmail(m),
       badge: m.busy ? createElement(Badge, { variant: 'secondary' }, 'Occupied') : undefined,
     }));
   }, [candidates, garage]);

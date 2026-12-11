@@ -135,7 +135,7 @@ export function RequestTransferDialog({ open, onOpenChange, repairNumber, garage
             value={suggestedId}
             onValueChange={(id) => setSuggestedId(id === suggestedId ? '' : id)}
             placeholder={loading ? 'Loading mechanics' : 'No suggestion'}
-            searchPlaceholder="Search mechanics"
+            searchPlaceholder="Search by name or email"
             emptyText="No mechanic matches."
           />
         </div>

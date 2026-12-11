@@ -11,7 +11,7 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import type { MechanicAssignment, RepairStatus } from '../../../types';
 import { guardedClose } from '../hooks/useEditSession';
-import { byGarage, garageNameOf, mechanicLabel, sharedNames, type GarageRef } from '../lib/mechanicOrder';
+import { byGarage, garageNameOf, mechanicEmail, mechanicLabel, type GarageRef } from '../lib/mechanicOrder';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN, mechanicsEffect } from '../lib/ticketEdits';
 
 interface AssignMechanicDialogProps {
@@ -76,22 +76,20 @@ export function AssignMechanicDialog({
     };
   }, [open, attempt]);
 
-  const shared = useMemo(() => sharedNames(mechanics ?? []), [mechanics]);
   const options = useMemo<ComboboxOption[]>(
     () =>
       byGarage(
         (mechanics ?? []).filter((m) => !chosen.some((c) => c.id === m.id)),
         garage,
-        shared,
       ).map(({ mechanic: m, label, group, description }) => ({
         value: m.id,
         label,
         group: group ?? 'In house',
         description,
-        title: m.email ?? undefined,
+        ...mechanicEmail(m),
         badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
       })),
-    [mechanics, chosen, shared, garage],
+    [mechanics, chosen, garage],
   );
   const garageName = garageNameOf(garage);
 
@@ -166,7 +164,7 @@ export function AssignMechanicDialog({
               if (picked) setChosen((list) => [...list, { id: picked.id, name: picked.name, homeGarage: picked.garage ?? null }]);
             }}
             placeholder={mechanics === null && !loadFailed ? 'Loading mechanics' : 'Add a mechanic'}
-            searchPlaceholder="Search mechanics"
+            searchPlaceholder="Search by name or email"
             emptyText="No mechanic matches."
           />
           {loadFailed && (

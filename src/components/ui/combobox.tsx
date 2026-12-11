@@ -23,6 +23,8 @@ type ComboboxOption = {
   label: string
   /** Secondary text after the label, such as a vehicle model. */
   description?: string
+  /** A second line under the label, such as a mechanic's email. */
+  subtitle?: string
   /** A small badge at the end of the row, such as "Under repair". */
   badge?: React.ReactNode
   /** A hover tooltip for the row, for detail too long to sit in it, such as an email. */
@@ -123,10 +125,15 @@ function Combobox({
                     setSearch("")
                   }}
                 >
-                  <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                    <span className="truncate">{option.label}</span>
-                    {option.description && (
-                      <span className="shrink-0 whitespace-nowrap text-caption text-muted-foreground in-data-[selected=true]:text-accent-foreground">{option.description}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="truncate">{option.label}</span>
+                      {option.description && (
+                        <span className="shrink-0 whitespace-nowrap text-caption text-muted-foreground in-data-[selected=true]:text-accent-foreground">{option.description}</span>
+                      )}
+                    </span>
+                    {option.subtitle && (
+                      <span className="truncate text-caption text-muted-foreground in-data-[selected=true]:text-accent-foreground">{option.subtitle}</span>
                     )}
                   </span>
                   {option.badge}

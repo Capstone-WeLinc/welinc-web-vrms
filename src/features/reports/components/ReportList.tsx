@@ -1,15 +1,15 @@
 import { Star } from 'lucide-react';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
-import type { ReportInfo } from '@/lib/api/reportsApi';
 import { cn } from '@/lib/utils';
-import { GROUPS } from '../lib/reports';
+import type { listSections } from '../lib/reports';
 import { FavoriteButton } from './FavoriteButton';
 import { REPORT_ICONS } from './reportIcons';
 import { ScheduledChip } from './ScheduledChip';
 
 interface Props {
-  reports: ReportInfo[];
+  /** From `listSections`: Favorites first in All reports, then the groups. */
+  sections: ReturnType<typeof listSections>;
   selected: string | null;
   onSelect: (key: string) => void;
   favorites: string[];
@@ -21,8 +21,8 @@ interface Props {
   onClearSearch: () => void;
 }
 
-export function ReportList({ reports, selected, onSelect, favorites, subscribed, onToggleFavorite, search, onClearSearch }: Props) {
-  if (reports.length === 0) {
+export function ReportList({ sections, selected, onSelect, favorites, subscribed, onToggleFavorite, search, onClearSearch }: Props) {
+  if (sections.length === 0) {
     return search.trim() ? (
       <EmptyState
         title="No reports match"
@@ -38,12 +38,10 @@ export function ReportList({ reports, selected, onSelect, favorites, subscribed,
   }
   return (
     <>
-      {GROUPS.map((group) => {
-        const items = reports.filter((r) => r.group === group);
-        if (items.length === 0) return null;
+      {sections.map(({ heading, items }) => {
         return (
-          <section key={group} aria-label={group}>
-            <h2 className="px-3 pt-2 pb-1 text-caption font-semibold text-muted-foreground">{group}</h2>
+          <section key={heading} aria-label={heading}>
+            <h2 className="px-3 pt-2 pb-1 text-caption font-semibold text-muted-foreground">{heading}</h2>
             <ul>
               {items.map((report) => {
                 const Icon = REPORT_ICONS[report.key];

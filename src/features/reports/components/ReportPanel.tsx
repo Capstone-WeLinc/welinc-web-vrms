@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ExportFormat, ReportInfo, SavedReport } from '@/lib/api/reportsApi';
-import { useGaragePicker } from '../../garages/useGaragePicker';
 import { readyReportPath } from '../../garages/pickerLogic';
 import { useCan } from '@/lib/permissions/usePermissions';
 import { FORMAT_LABELS } from '../hooks/useReportExport';
@@ -28,13 +27,14 @@ interface Props {
   /** "Daily" when the caller already subscribes */
   subscribed: string | undefined;
   onSchedule: () => void;
+  /** The landing's own garage filter: a ready made report opens with it filled in. */
+  garageId: string | undefined;
 }
 
-export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSchedule }: Props) {
+export function ReportPanel({ report, favorite, onToggleFavorite, busy, onExport, saved, subscribed, onSchedule, garageId }: Props) {
   const { data, error, retry } = useReportSample(report.key);
   const canExport = useCan('reports.export');
-  // Spec 0046, AC-22: a ready made report opens with the picked garage filled in; saved ones keep their own
-  const { garageId } = useGaragePicker();
+  // Spec 0046, AC-22: a ready made report opens with the landing's garage filled in; saved ones keep their own
   const Icon = REPORT_ICONS[report.key];
   const BasisIcon = report.dateBasis === 'none' ? Clock : Calendar;
   const headline = data?.summary[0];

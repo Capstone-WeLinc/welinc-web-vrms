@@ -108,6 +108,8 @@ export interface AssigneeLatestFix {
 export interface NewTicketAssignee {
   id: string;
   name: string;
+  /** The mechanic's email (lowercased); absent from an older backend, null with no login. */
+  email?: string | null;
   rightNow: AssigneeRightNow;
   openJobs: AssigneeOpenJob[];
   fixes90: AssigneeFixCount[];

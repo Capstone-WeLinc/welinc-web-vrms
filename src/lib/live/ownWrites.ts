@@ -10,6 +10,22 @@ const noted = new Map<string, number>();
 /** Records a write for `ticketId`, or for every ticket when it is null. */
 export function noteOwnWrite(ticketId: string | null, now = Date.now()): void {
   noted.set(ticketId ?? ALL, now);
+  for (const listener of listeners) listener(ticketId);
+}
+
+type OwnWriteListener = (ticketId: string | null) => void;
+const listeners = new Set<OwnWriteListener>();
+
+/**
+ * QA: a write of this person's own (Assign, an edit) refreshes what shows its trail, such as the
+ * ticket's timeline, at once instead of waiting for the live signal. Null is a write that names no
+ * ticket. Returns the unsubscribe.
+ */
+export function onOwnWrite(listener: OwnWriteListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** True when this person wrote to the ticket (or to an unknown one) in the last 3 seconds. */
@@ -35,4 +51,5 @@ export function ticketIdOfWrite(url: string | undefined, data: unknown): string 
 /** Test helper. */
 export function clearOwnWrites(): void {
   noted.clear();
+  listeners.clear();
 }

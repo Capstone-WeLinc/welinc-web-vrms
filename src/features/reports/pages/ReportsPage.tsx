@@ -5,6 +5,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GarageFilter } from '../../garages/GarageFilter';
+import { useGarageFilter } from '../../garages/useGarageFilter';
 import { RecentExports } from '../components/RecentExports';
 import { ReportList } from '../components/ReportList';
 import { ReportPanel } from '../components/ReportPanel';
@@ -16,7 +18,7 @@ import { useSavedReports } from '../hooks/useSavedReports';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import { useReportExport } from '../hooks/useReportExport';
 import { useReportsLanding } from '../hooks/useReportsLanding';
-import { FREQUENCY_LABELS, inView, searchReports, type View } from '../lib/reports';
+import { FREQUENCY_LABELS, inView, landingQuery, listSections, searchReports, type View } from '../lib/reports';
 
 // Spec 0041, AC-2 and AC-44 to AC-47: a rail, one list and a preview panel. On a wide screen the
 // list and the panel share one height and scroll inside, so the page itself does not.
@@ -33,11 +35,18 @@ export function ReportsPage() {
   const [scheduling, setScheduling] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
+  // The page's own garage filter (QA): it fills in the garage when a ready made report opens
+  const garageChoices = useGarageFilter();
+  const [garage, setGarage] = useState<string | undefined>(undefined);
+  const garageId = garageChoices.resolve(garage);
 
   // The old anchor (earlier notifications and links) lands on the new one
   if (hash === '#subscriptions') return <Navigate to="/reports#scheduled" replace />;
 
-  const shown = reports ? searchReports(inView(reports, view, favorites), search) : [];
+  const found = reports ? searchReports(inView(reports, view, favorites), search) : [];
+  // QA: in All reports the favorites lead; the list and the first pick follow that order
+  const sections = listSections(found, favorites, view === 'all');
+  const shown = sections.flatMap((section) => section.items);
   // The panel follows the list: the picked report while it is listed, else the first one
   const selected = shown.find((r) => r.key === picked) ?? shown[0] ?? reports?.find((r) => r.key === picked) ?? reports?.[0];
   const subscribed = Object.fromEntries(
@@ -70,9 +79,12 @@ export function ReportsPage() {
           />
           <div className={`flex min-w-0 flex-col gap-1 p-3 ${BOX}`}>
             {view !== 'exports' && view !== 'scheduled' && (
-              <div className="relative shrink-0">
-                <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" aria-label="Search reports" placeholder="Search reports" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+              <div className="flex shrink-0 flex-wrap gap-1.5">
+                <div className="relative min-w-40 flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input type="search" aria-label="Search reports" placeholder="Search reports" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+                </div>
+                <GarageFilter choices={garageChoices} value={garageId} onChange={setGarage} />
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -91,7 +103,7 @@ export function ReportsPage() {
               ) : (
                 <ReportList
                   subscribed={subscribed}
-                  reports={shown}
+                  sections={sections}
                   selected={selected?.key ?? null}
                   onSelect={setPicked}
                   favorites={favorites}
@@ -109,10 +121,11 @@ export function ReportsPage() {
                 favorite={favorites.includes(selected.key)}
                 onToggleFavorite={() => void toggleFavorite(selected.key)}
                 busy={busy}
-                onExport={(format) => void run(`${selected.key}:${format}`, selected.key, format)}
+                onExport={(format) => void run(`${selected.key}:${format}`, selected.key, format, landingQuery(selected, garageId))}
                 saved={saved.items?.filter((s) => s.reportKey === selected.key) ?? []}
                 subscribed={subscribed[selected.key]}
                 onSchedule={() => setScheduling(true)}
+                garageId={garageId}
               />
             </div>
           )}

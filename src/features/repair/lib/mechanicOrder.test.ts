@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
-import { byGarage, mechanicDescription, mechanicLabel, nameKey, OTHER_GARAGES, sharedNames, sortMechanics } from './mechanicOrder';
+import { byGarage, mechanicDescription, mechanicEmail, mechanicLabel, nameKey, OTHER_GARAGES, sortMechanics } from './mechanicOrder';
 
 const m = (name: string, openCount: number, busy = false): MechanicOption => ({
   id: name,
@@ -23,7 +23,6 @@ describe('sortMechanics', () => {
   });
 });
 
-// The pickers' second text: the open count, with the email inline only for a shared name.
 describe('nameKey', () => {
   it('ignores case, outer spaces and repeated spaces', () => {
     expect(nameKey('  Juan   dela Cruz ')).toBe('juan dela cruz');
@@ -31,43 +30,25 @@ describe('nameKey', () => {
   });
 });
 
-describe('sharedNames', () => {
-  const named = (name: string) => ({ name });
-
-  it('finds a name two mechanics have, however it is spaced or cased', () => {
-    const shared = sharedNames([named('Juan dela Cruz'), named('Ana'), named(' juan  DELA cruz ')]);
-    expect(shared.has(nameKey('Juan dela Cruz'))).toBe(true);
-    expect(shared.has(nameKey('Ana'))).toBe(false);
-  });
-
-  it('is empty when every name is different, or the list is empty', () => {
-    expect(sharedNames([named('Ana'), named('Ben')]).size).toBe(0);
-    expect(sharedNames([]).size).toBe(0);
-  });
-});
-
 describe('mechanicDescription', () => {
-  const none = new Set<string>();
-  const shared = sharedNames([{ name: 'Juan dela Cruz' }, { name: 'Juan dela Cruz' }]);
-
-  it('is only the open count for a name nobody else has', () => {
-    expect(mechanicDescription({ name: 'Ana', openCount: 2, email: 'ana@example.com' }, none)).toBe('2 open');
-  });
-
-  it('adds the email when another mechanic has the same name, so the two tell apart', () => {
-    const a = mechanicDescription({ name: 'Juan dela Cruz', openCount: 1, email: 'juan.a@example.com' }, shared);
-    const b = mechanicDescription({ name: 'Juan dela Cruz', openCount: 1, email: 'juan.b@example.com' }, shared);
-    expect(a).toBe('1 open, juan.a@example.com');
-    expect(a).not.toBe(b);
-  });
-
-  it('shows only the count for a shared name with no email on file', () => {
-    expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 3, email: null }, shared)).toBe('3 open');
-    expect(mechanicDescription({ name: 'Juan dela Cruz', openCount: 0 }, shared)).toBe('0 open');
+  it('is the open count', () => {
+    expect(mechanicDescription({ openCount: 2 })).toBe('2 open');
+    expect(mechanicDescription({ openCount: 0 })).toBe('0 open');
   });
 
   it('shows no count to a caller who may not see loads', () => {
-    expect(mechanicDescription({ name: 'a', openCount: null, email: null }, new Set())).toBe('');
+    expect(mechanicDescription({ openCount: null })).toBe('');
+  });
+});
+
+describe('mechanicEmail (QA)', () => {
+  it('shows the email under the name and lets the search find it', () => {
+    expect(mechanicEmail({ email: 'juan.a@example.com' })).toEqual({ subtitle: 'juan.a@example.com', keywords: ['juan.a@example.com'] });
+  });
+
+  it('adds nothing with no email on file', () => {
+    expect(mechanicEmail({ email: null })).toEqual({});
+    expect(mechanicEmail({})).toEqual({});
   });
 });
 
@@ -109,7 +90,7 @@ describe('byGarage (spec 0046, AC-15)', () => {
       person('Ana', 'Marikina', 3),
       person('Juan dela Cruz', 'Pulilan', 1),
     ];
-    expect(byGarage(list, { id: 'id-Marikina', name: 'Marikina' }, new Set()).map((r) => [r.label, r.group, r.description])).toEqual([
+    expect(byGarage(list, { id: 'id-Marikina', name: 'Marikina' }).map((r) => [r.label, r.group, r.description])).toEqual([
       ['Ana', 'Marikina garage', '3 open'],
       ['Zed', 'Marikina garage', '0 open'],
       ['Cy', OTHER_GARAGES, '5 open'],
@@ -120,7 +101,7 @@ describe('byGarage (spec 0046, AC-15)', () => {
 
   it('sorts alphabetically with no group or from label when no ticket garage is chosen', () => {
     const list = [person('Zed', 'Pulilan'), person('Ana', null), person('Ben', 'Marikina')];
-    expect(byGarage(list, undefined, new Set()).map((r) => [r.label, r.group])).toEqual([
+    expect(byGarage(list, undefined).map((r) => [r.label, r.group])).toEqual([
       ['Ana', undefined],
       ['Ben', undefined],
       ['Zed', undefined],
@@ -129,7 +110,7 @@ describe('byGarage (spec 0046, AC-15)', () => {
 
   it('adds from labels without group headers when nobody in the list matches the ticket garage', () => {
     const list = [person('Ben', 'Pulilan'), person('Ana', null)];
-    expect(byGarage(list, 'Marikina', new Set()).map((r) => [r.label, r.group])).toEqual([
+    expect(byGarage(list, 'Marikina').map((r) => [r.label, r.group])).toEqual([
       ['Ana', undefined],
       ['Ben, from Pulilan', undefined],
     ]);

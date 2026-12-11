@@ -22,7 +22,7 @@ import { PersonList } from './PersonMenu';
 // Spec 0045, AC-22: on a phone the filters open in a bottom sheet.
 
 type Step = 'all' | 'date' | 'person' | 'change';
-const TITLES: Record<Step, string> = { all: 'Filters', date: 'Date', person: 'Person', change: 'Change' };
+const TITLES: Record<Step, string> = { all: 'Filters', date: 'Date', person: 'Person', change: 'Type of change' };
 
 interface AuditFilterSheetProps {
   filters: AuditFilterState;
@@ -102,7 +102,7 @@ export function AuditFilterSheet(props: AuditFilterSheetProps) {
               <div className="flex flex-col px-4">
                 <Row label="Date" value={dateLabel(filters)} onClick={() => setStep('date')} />
                 <Row label="Person" value={chipValue('people', 'Anyone')} onClick={() => setStep('person')} />
-                <Row label="Change" value={chipValue('change', 'All changes')} onClick={() => setStep('change')} />
+                <Row label="Type of change" value={chipValue('change', 'All types')} onClick={() => setStep('change')} />
                 <div className="grid gap-3 py-4 [&_button]:min-h-11 [&_input]:min-h-11">
                   {choices ? <MoreFields choices={choices} filters={filters} onChange={onChange} /> : failed}
                 </div>

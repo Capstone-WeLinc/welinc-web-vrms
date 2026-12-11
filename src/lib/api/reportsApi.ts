@@ -51,6 +51,14 @@ export interface Subscription {
   /** In words, without the period; empty when there are none */
   filters: string;
   skipWhenEmpty: boolean;
+  /** QA Dec 2026: the schedule's own days (0 Sunday to 6 Saturday; empty is the default) */
+  days?: number[];
+  /** MONTHLY: 1 to 28, or -1 for the last day; null is the 1st */
+  monthDay?: number | null;
+  /** HH:MM, Manila time: when it goes out, the default included */
+  sendTime?: string;
+  /** True when sendTime is the schedule's own, not the reports setting */
+  customTime?: boolean;
   nextRunAt: string;
   pausedReason: 'NO_ACCESS' | 'DEACTIVATED' | null;
 }
@@ -162,10 +170,18 @@ export const deleteSavedReport = async (id: string) => {
 
 export const getSubscriptions = async () => (await api.get<Subscription[]>('/vrms/reports/subscriptions')).data;
 
-export const subscribeToReport = async (body: { reportKey?: string; savedReportId?: string; filters?: Record<string, string>; frequency: Frequency; skipWhenEmpty: boolean }) =>
-  (await api.post<Subscription>('/vrms/reports/subscriptions', body)).data;
+/** QA Dec 2026: a schedule's own days and time; each left out keeps the cadence's default */
+export interface ScheduleFields {
+  days?: number[];
+  monthDay?: number | null;
+  sendTime?: string | null;
+}
 
-export const updateSubscription = async (id: string, change: { frequency?: Frequency; skipWhenEmpty?: boolean }) =>
+export const subscribeToReport = async (
+  body: { reportKey?: string; savedReportId?: string; filters?: Record<string, string>; frequency: Frequency; skipWhenEmpty: boolean } & ScheduleFields,
+) => (await api.post<Subscription>('/vrms/reports/subscriptions', body)).data;
+
+export const updateSubscription = async (id: string, change: { frequency?: Frequency; skipWhenEmpty?: boolean } & ScheduleFields) =>
   (await api.patch<Subscription>(`/vrms/reports/subscriptions/${id}`, change)).data;
 
 export const unsubscribe = async (id: string) => {

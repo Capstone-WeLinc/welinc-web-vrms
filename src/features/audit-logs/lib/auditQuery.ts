@@ -1,10 +1,9 @@
-import { takeLegacyGarage, type PickerGarage } from '../../garages/pickerLogic';
 import type { AuditChoices } from '../../../lib/api/auditApi';
 import type { DeliveryFilters } from '../../../lib/api/deliveriesApi';
 import { deliveryFiltersFrom } from './deliveries';
 
 // Spec 0045: the audit page's address, dates, chips and Change menu. Pure, so it tests without a
-// browser. The garage is never here: the top bar picker is the garage (AC-11, AC-26).
+// browser. The garage is the page's own filter (`garageId`), not the top bar picker (QA, Dec 2026).
 
 export type AuditPeriod = 'today' | 'yesterday' | '7d' | '30d' | 'custom';
 
@@ -54,6 +53,8 @@ export interface AuditAddress {
   view: AuditTab;
   filters: AuditFilterState;
   delivery: DeliveryFilters;
+  /** The page's garage filter, as written in the address; the page checks it is one of the person's. */
+  garage: string;
   /** The open change or delivery. */
   row: string | null;
 }
@@ -92,17 +93,19 @@ export function parseAddress(params: URLSearchParams): AuditAddress {
       reason: reason === 'yes' || reason === 'no' ? reason : '',
     },
     delivery: deliveryFiltersFrom(params),
+    garage: params.get('garageId') ?? '',
     row: params.get('row'),
   };
 }
 
 /** The address with every default left out. */
-export function toParams({ view, filters, delivery, row }: AuditAddress): URLSearchParams {
+export function toParams({ view, filters, delivery, garage, row }: AuditAddress): URLSearchParams {
   const params = new URLSearchParams();
   const set = (key: string, value: string | undefined) => {
     if (value) params.set(key, value);
   };
   if (view === 'deliveries') params.set('view', 'deliveries');
+  set('garageId', garage);
   if (filters.period !== '7d') params.set('period', filters.period);
   if (filters.period === 'custom') {
     set('from', filters.from);
@@ -121,19 +124,6 @@ export function toParams({ view, filters, delivery, row }: AuditAddress): URLSea
   set('kind', delivery.kind);
   set('row', row ?? undefined);
   return params;
-}
-
-/** An old `?garageId=` link: the picker takes the garage when it is one of the viewer's. */
-export function takeLegacyAuditGarage(
-  search: string,
-  garages: PickerGarage[],
-): { garageId: string | null; search: string } | null {
-  const params = new URLSearchParams(search);
-  const value = params.get('garageId');
-  if (value === null) return null;
-  params.delete('garageId');
-  params.set('garage', value);
-  return takeLegacyGarage(`?${params.toString()}`, garages);
 }
 
 // Dates. All days are Philippine time, written YYYY-MM-DD.
@@ -228,7 +218,7 @@ export function filterChips(
   const chips: FilterChip[] = [];
   const add = (key: ChipKey, label: string, value: string) => chips.push({ key, label, value });
   if (filters.people.length) add('people', 'Person', shortList(filters.people.map((id) => personName(id, choices))));
-  if (filters.change.length) add('change', 'Change', shortList(filters.change.map((key) => changeName(key, choices))));
+  if (filters.change.length) add('change', 'Type of change', shortList(filters.change.map((key) => changeName(key, choices))));
   if (filters.role) add('role', 'Role', roleName(filters.role));
   if (filters.vehicleId) {
     add('vehicleId', 'Truck', choices?.trucks.find((t) => t.id === filters.vehicleId)?.plate ?? 'Unknown truck');

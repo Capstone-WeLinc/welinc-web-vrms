@@ -30,7 +30,11 @@ export function ChangeList({
   return (
     // Filtering is ours: a match on one kind keeps its category above it
     <Command shouldFilter={false}>
-      <CommandInput placeholder="Find a kind of change" value={search} onValueChange={setSearch} />
+      {/* QA: the old "Change" label read as a button; say what the list picks */}
+      <p className="border-b px-3 py-2 text-small text-muted-foreground">
+        Show only some kinds of change, like status changes, edited costs or new photos. Pick none to see every kind.
+      </p>
+      <CommandInput placeholder="Find a type of change" value={search} onValueChange={setSearch} />
       <CommandList className="max-h-96">
         {!showWorth && groups.length === 0 && <CommandEmpty>No match</CommandEmpty>}
         <CommandGroup>
@@ -115,7 +119,7 @@ export function ChangeMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <FilterButton active={picked.length > 0}>Change</FilterButton>
+        <FilterButton active={picked.length > 0}>Type of change</FilterButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-84 p-0">
         {choices ? <ChangeList choices={choices} picked={picked} onChange={onChange} /> : <ChoicesFailed onRetry={onRetry} />}
