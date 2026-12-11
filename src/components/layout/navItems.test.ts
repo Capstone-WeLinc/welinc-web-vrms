@@ -65,19 +65,53 @@ describe('getNavSections', () => {
     expect(sections.map((s) => s.title)).toEqual(['', 'Work', 'Insights']);
     expect(sections[0].items[0].label).toBe('My dashboard');
     expect(sections[1].items.map((i) => i.label)).toEqual(['My repairs', 'Repair history']);
-    expect(kids(MECHANIC, '/repairs')).toEqual(['In progress', 'Sent back to me', 'Done']);
+    // Ticket list QA (Dec 2026): To do matches the phone; Finished is Repair history narrowed to me
+    expect(kids(MECHANIC, '/repairs')).toEqual(['To do', 'Sent back to me', 'Finished']);
   });
 
-  it('gives ticket.view_all All open, Waiting for sign off and On hold, plus Assigned to me only in the roster', () => {
-    // Spec 0049, AC-20: On hold after Waiting for sign off
-    expect(kids(ADMIN, '/repairs')).toEqual(['All open', 'Waiting for sign off', 'On hold']);
-    expect(kids(CHIEF, '/repairs', true)).toEqual(['All open', 'Waiting for sign off', 'On hold', 'Assigned to me']);
+  it('gives ticket.view_all the sub pages in work order, plus Assigned to me only in the roster', () => {
+    // Spec 0049, AC-20: On hold after Waiting for sign off; ticket list QA: At outside shops in the sidebar
+    expect(kids(ADMIN, '/repairs')).toEqual(['All open', 'Waiting for sign off', 'On hold', 'At outside shops']);
+    expect(kids(CHIEF, '/repairs', true)).toEqual(['All open', 'Waiting for sign off', 'On hold', 'At outside shops', 'Assigned to me']);
   });
 
-  it('links each sub page to its view preset', () => {
+  it('adds Referrals from VMMS before Assigned to me for integration.respond only', () => {
+    expect(kids([...CHIEF, 'integration.respond'], '/repairs', true)).toEqual([
+      'All open',
+      'Waiting for sign off',
+      'On hold',
+      'At outside shops',
+      'Referrals from VMMS',
+      'Assigned to me',
+    ]);
+    expect(kids(CHIEF, '/repairs', true)).not.toContain('Referrals from VMMS');
+  });
+
+  it('links each sub page to its view preset, Referrals to its own page and Finished to Repair history', () => {
     const repairs = nav(MECHANIC)[1].items[0];
+    const chiefRepairs = nav([...CHIEF, 'integration.respond'], true)[1].items[0];
 
-    expect(repairs.children?.map((c) => c.to)).toEqual(['/repairs?view=active', '/repairs?view=sentBack', '/repairs?view=done']);
+    expect(repairs.children?.map((c) => c.to)).toEqual(['/repairs?view=active', '/repairs?view=sentBack', '/history?mechanic=me']);
+    expect(chiefRepairs.children?.map((c) => c.to)).toEqual([
+      '/repairs?view=open',
+      '/repairs?view=signoff',
+      '/repairs?view=onhold',
+      '/repairs?view=atShop',
+      '/repairs/referrals',
+      '/repairs?view=mine',
+    ]);
+  });
+
+  it('opens the parent on its first sub page: All open, or To do', () => {
+    expect(nav(CHIEF)[1].items[0].children?.[0].label).toBe('All open');
+    expect(nav(MECHANIC)[1].items[0].children?.[0].label).toBe('To do');
+  });
+
+  it('gives every Repair tickets sub page a count, except the mechanic\u2019s Finished (it is Repair history)', () => {
+    const children = (keys: PermissionKey[]) => nav(keys, true)[1].items[0].children ?? [];
+
+    expect(children([...CHIEF, 'integration.respond']).every((c) => c.countKey)).toBe(true);
+    expect(children(MECHANIC).map((c) => c.countKey)).toEqual(['active', 'sentBack', undefined]);
   });
 
   it('marks the hot counts from the keys (AC-6)', () => {
@@ -91,6 +125,9 @@ describe('getNavSections', () => {
     expect(hot(CHIEF)).toEqual(['signoff', 'knowledgeReview']);
     expect(hot(ADMIN)).toEqual(['knowledgeReview']);
     expect(hot(MECHANIC)).toEqual(['sentBack']);
+    // Referrals wait on whoever answers them
+    expect(hot([...CHIEF, 'integration.respond'])).toEqual(['signoff', 'referrals', 'knowledgeReview']);
+    expect(hot([...ADMIN, 'integration.respond'])).toEqual(['referrals', 'knowledgeReview']);
   });
 
   it('opens Knowledge base into Guides and Suggestions with knowledge.edit, a plain link without', () => {
@@ -150,11 +187,27 @@ describe('getNavMatch', () => {
     expect(match?.child?.label).toBe('Waiting for sign off');
   });
 
-  it('makes Repair tickets itself current on a ticket, the plain list or the referrals tab', () => {
+  it('makes Repair tickets itself current on a ticket or the plain list', () => {
     expect(getNavMatch('/repairs/0b0', '', sections)?.child).toBeUndefined();
     expect(getNavMatch('/repairs', '', sections)?.child).toBeUndefined();
-    expect(getNavMatch('/repairs', '?view=referrals', sections)?.child).toBeUndefined();
     expect(getNavMatch('/repairs/new', '', sections)?.item.to).toBe('/repairs');
+    expect(getNavMatch('/repairs/new', '', sections)?.child).toBeUndefined();
+  });
+
+  it('makes Referrals from VMMS current on its own page, with an open referral too', () => {
+    const withReferrals = nav([...CHIEF, 'integration.respond'], true);
+
+    expect(getNavMatch('/repairs/referrals', '', withReferrals)?.child?.label).toBe('Referrals from VMMS');
+    expect(getNavMatch('/repairs/referrals', '?referral=abc&status=REJECTED', withReferrals)?.child?.label).toBe('Referrals from VMMS');
+    expect(getNavMatch('/repairs/referrals', '', withReferrals)?.item.to).toBe('/repairs');
+  });
+
+  it('makes At outside shops current on its preset', () => {
+    expect(getNavMatch('/repairs', '?view=atShop', sections)?.child?.label).toBe('At outside shops');
+  });
+
+  it('keeps Repair history current on the mechanic\u2019s Finished list', () => {
+    expect(getNavMatch('/history', '?mechanic=me', nav(MECHANIC))?.item.to).toBe('/history');
   });
 
   it('picks Suggestions over Guides, and Guides for an entry', () => {
@@ -170,16 +223,42 @@ describe('getNavMatch', () => {
 // covers: spec 0027 AC-5, AC-14
 describe('counts', () => {
   it('fills each sub page from the counts and sums the hot ones for a closed parent', () => {
-    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, onhold: 4, mine: 2, knowledgeReview: 1 });
+    const filled = withCounts(nav(CHIEF, true), { open: 12, signoff: 3, onhold: 4, atShop: 5, mine: 2, knowledgeReview: 1 });
     const repairs = filled[1].items[0] as NavItem;
 
-    expect(repairs.children?.map((c) => c.count)).toEqual([12, 3, 4, 2]);
+    expect(repairs.children?.map((c) => c.count)).toEqual([12, 3, 4, 5, 2]);
     expect(hotTotal(repairs)).toBe(3);
+  });
+
+  it('adds the waiting referrals to the closed parent\u2019s hot sum, never the plain counts', () => {
+    const filled = withCounts(nav([...CHIEF, 'integration.respond'], true), { open: 12, signoff: 3, onhold: 4, atShop: 5, referrals: 6, mine: 2 });
+    const repairs = filled[1].items[0] as NavItem;
+
+    expect(repairs.children?.map((c) => [c.label, c.count, c.hot === true])).toEqual([
+      ['All open', 12, false],
+      ['Waiting for sign off', 3, true],
+      ['On hold', 4, false],
+      ['At outside shops', 5, false],
+      ['Referrals from VMMS', 6, true],
+      ['Assigned to me', 2, false],
+    ]);
+    expect(hotTotal(repairs)).toBe(9);
+  });
+
+  it('shows nothing for a count an older server leaves out', () => {
+    const filled = withCounts(nav([...CHIEF, 'integration.respond'], true), { open: 12, signoff: 0 });
+    const repairs = filled[1].items[0] as NavItem;
+
+    expect(repairs.children?.find((c) => c.countKey === 'referrals')?.count).toBeUndefined();
+    expect(repairs.children?.find((c) => c.countKey === 'atShop')?.count).toBeUndefined();
+    expect(hotTotal(repairs)).toBe(0);
   });
 
   it('caps the bubble at 99+ and names it for screen readers', () => {
     expect(countText(7)).toBe('7');
     expect(countText(100)).toBe('99+');
     expect(countName('signoff', 3)).toBe('3 waiting for sign off');
+    expect(countName('referrals', 2)).toBe('2 referrals waiting');
+    expect(countName('atShop', 1)).toBe('1 at outside shops');
   });
 });

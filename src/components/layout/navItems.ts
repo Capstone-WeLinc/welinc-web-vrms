@@ -23,6 +23,10 @@ export interface NavCounts {
   active?: number;
   sentBack?: number;
   knowledgeReview?: number;
+  /** Referrals from VMMS waiting for an answer (ticket list QA, Dec 2026). */
+  referrals?: number;
+  /** Tickets at an outside shop or waiting for the shop's cost to be approved. */
+  atShop?: number;
 }
 
 export interface NavItem {
@@ -63,12 +67,25 @@ const present = (entries: NavEntry[]) => entries.filter((entry): entry is NavIte
  * and New repair are not nav items: Profile is in the account menu (AC-10), New repair in the
  * dashboard and Repair tickets headers (AC-8).
  */
+/** The mechanic's Finished sub page: Repair history with only their own tickets. */
+export const MY_FINISHED_PATH = '/history?mechanic=me';
+
 export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavContext = { inRoster: false }): NavSection[] {
   const seesAll = can('ticket.view_all');
   const seesTickets = seesAll || can('ticket.view');
   const editsKnowledge = can('knowledge.edit');
 
-  // AC-2: presets of the repair list; spec 0049, AC-20: On hold after Waiting for sign off
+  // Spec 0029, AC-7: VMMS referrals wait on whoever answers them, so the count is hot for them
+  const referrals: NavEntry = can('integration.respond') && {
+    to: '/repairs/referrals',
+    label: 'Referrals from VMMS',
+    icon: Wrench,
+    countKey: 'referrals',
+    hot: true,
+  };
+
+  // AC-2: presets of the repair list, in the order of the work (ticket list QA, Dec 2026): every
+  // open ticket, then what waits on sign off, is paused, or is out of the garage, then what comes in
   const ticketPages: NavItem[] = seesAll
     ? present([
         { to: '/repairs?view=open', label: 'All open', icon: Wrench, countKey: 'open' },
@@ -80,13 +97,18 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
           hot: can('ticket.verify'),
         },
         { to: '/repairs?view=onhold', label: 'On hold', icon: Wrench, countKey: 'onhold' },
+        { to: '/repairs?view=atShop', label: 'At outside shops', icon: Wrench, countKey: 'atShop' },
+        referrals,
         ctx.inRoster && { to: '/repairs?view=mine', label: 'Assigned to me', icon: Wrench, countKey: 'mine' },
       ])
-    : [
-        { to: '/repairs?view=active', label: 'In progress', icon: Wrench, countKey: 'active' },
+    : present([
+        // The phone's "To do": assigned, in progress and on hold
+        { to: '/repairs?view=active', label: 'To do', icon: Wrench, countKey: 'active' },
         { to: '/repairs?view=sentBack', label: 'Sent back to me', icon: Wrench, countKey: 'sentBack', hot: true },
-        { to: '/repairs?view=done', label: 'Done', icon: Wrench },
-      ];
+        // Closed work has one place: Repair history, narrowed to the signed in mechanic
+        { to: MY_FINISHED_PATH, label: 'Finished', icon: Wrench },
+        referrals,
+      ]);
 
   // A single "Guides" page would be a group of one, so without knowledge.edit it is a plain link.
   const knowledgePages: NavItem[] | undefined = editsKnowledge
@@ -215,9 +237,11 @@ const COUNT_PHRASES: Record<keyof NavCounts, string> = {
   signoff: 'waiting for sign off',
   onhold: 'on hold',
   mine: 'assigned to you',
-  active: 'in progress',
+  active: 'to do',
   sentBack: 'sent back to you',
   knowledgeReview: 'guides to review',
+  referrals: 'referrals waiting',
+  atShop: 'at outside shops',
 };
 
 export function countName(key: keyof NavCounts, count: number) {

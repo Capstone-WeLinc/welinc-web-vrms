@@ -8,12 +8,13 @@ import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { RemovableChips } from '../../../components/shared/RemovableChips';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import {
   activeFilterCount,
+  linkFilterChips,
   OPEN_STATUS_FILTERS,
-  STAGE_LABELS,
   SEARCH_MAX_LENGTH,
   type OpenStatusFilter,
   type RepairListFilterValues,
@@ -104,10 +105,6 @@ function FiltersSheet({ value, mechanics, onChange, onClear }: Omit<RepairListFi
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
             <ChoiceGroup title="Status" choices={statusChoices} picked={value.status} onPick={(status) => onChange({ status: status as OpenStatusFilter })} />
             <SwitchRow id="repairs-overdue-sheet" checked={value.overdue} label="Overdue only" onCheckedChange={(overdue) => onChange({ overdue })} />
-            {value.stage && <SwitchRow id="repairs-stage-sheet" checked label={STAGE_LABELS[value.stage]} onCheckedChange={() => onChange({ stage: null })} />}
-            {value.truckRemoved && (
-              <SwitchRow id="repairs-truck-removed-sheet" checked label="Truck removed in VMMS only" onCheckedChange={(truckRemoved) => onChange({ truckRemoved })} />
-            )}
             {mechanics && (
               <ChoiceGroup
                 title="Mechanic"
@@ -159,9 +156,12 @@ export function RepairListFilters(props: RepairListFiltersProps) {
 
   if (isMobile) {
     return (
-      <div role="search" aria-label="Filter repair tickets" className="mb-4 flex items-center gap-2">
-        <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} labelled={false} />
-        <FiltersSheet {...props} />
+      <div role="search" aria-label="Filter repair tickets" className="mb-4 flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} labelled={false} />
+          <FiltersSheet {...props} />
+        </div>
+        <LinkFilterChips value={value} onChange={onChange} />
       </div>
     );
   }
@@ -215,12 +215,16 @@ export function RepairListFilters(props: RepairListFiltersProps) {
       )}
 
       <SwitchRow id="repairs-overdue" checked={value.overdue} label="Overdue only" onCheckedChange={(overdue) => onChange({ overdue })} />
-      {/* Spec 0047: reached from a dashboard bar; shown only while on, so it can be turned off */}
-      {value.stage && <SwitchRow id="repairs-stage" checked label={STAGE_LABELS[value.stage]} onCheckedChange={() => onChange({ stage: null })} />}
-      {/* Spec 0029, AC-35: reached from the dashboard card; shown only while on, so it can be turned off */}
-      {value.truckRemoved && (
-        <SwitchRow id="repairs-truck-removed" checked label="Truck removed in VMMS only" onCheckedChange={(truckRemoved) => onChange({ truckRemoved })} />
-      )}
+      <LinkFilterChips value={value} onChange={onChange} className="sm:col-span-2 lg:basis-full" />
     </div>
   );
+}
+
+/**
+ * Spec 0047 and spec 0029 AC-35: filters only a link sets (a dashboard bar part, the VMMS removed
+ * trucks card) show as chips under the search, each removable (ticket list QA, Dec 2026).
+ */
+function LinkFilterChips({ value, onChange, className }: Pick<RepairListFiltersProps, 'value' | 'onChange'> & { className?: string }) {
+  const chips = linkFilterChips(value).map((chip) => ({ id: chip.id, label: chip.label, onRemove: () => onChange(chip.patch) }));
+  return <RemovableChips chips={chips} className={className} />;
 }

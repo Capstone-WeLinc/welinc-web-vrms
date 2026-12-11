@@ -11,6 +11,7 @@ import type { DashboardMyWork, DashboardOnNow, DashboardOpenTruck, DashboardTruc
 import { ageLabel, clockText, dueDay, hoursMinutes, weekdayLabel, weekdayOf } from '../../lib/boardFormat';
 import { ticketPath } from '../../lib/boardLinks';
 import { BoardCard } from './BoardCard';
+import { MY_FINISHED_PATH } from '../../../../components/layout/navItems';
 
 /** Ticks each second while a clock runs, from the browser's own time. */
 function useSecondTick(running: boolean, from: number) {
@@ -150,8 +151,8 @@ function OtherTrucksCard({ work, now }: { work: DashboardMyWork; now: number }) 
               ))}
             </ul>
             {signedOffMore > 0 && (
-              <Link to="/repairs?view=done" className="block border-t border-divider px-4 py-2 text-small font-semibold text-primary hover:underline md:px-5">
-                {signedOffMore} more in Done
+              <Link to={MY_FINISHED_PATH} className="block border-t border-divider px-4 py-2 text-small font-semibold text-primary hover:underline md:px-5">
+                {signedOffMore} more in Finished
               </Link>
             )}
           </>

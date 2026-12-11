@@ -30,6 +30,14 @@ export interface ReferralRow {
   findingsCount: number;
   status: ReferralStatus;
   repairTicket: { id: string; repairNumber: string } | null;
+  // Triage fields (ticket list QA, Dec 2026). Optional until every server sends them; read them
+  // only through `features/repair/lib/referralRow.ts`, so a rename touches one file.
+  vehicle?: { make: string | null; model: string | null } | null;
+  /** The first finding's label, plus ": note" when it has one. */
+  firstFinding?: string | null;
+  /** The highest finding severity (`CRITICAL`, `HIGH`, …). Null until VMMS sends severities. */
+  topSeverity?: string | null;
+  garage?: { id: string; name: string } | null;
 }
 
 export interface ReferralList {

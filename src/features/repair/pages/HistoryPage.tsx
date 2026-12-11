@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,6 +8,7 @@ import { BadgePill } from '../../../components/shared/BadgePill';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
 import type { Column, RowAction } from '../../../components/shared/data-table/types';
 import { ErrorState } from '../../../components/shared/ErrorState';
+import { RemovableChips } from '../../../components/shared/RemovableChips';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { resolveRange } from '../../../components/shared/date-range/dateRange';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -26,6 +27,10 @@ import {
   HISTORY_PAGE_SIZE,
   hasActiveFilters,
   historyParams,
+  MINE_CHIP_LABEL,
+  MINE_PARAM,
+  readMine,
+  withMine,
   type HistoryFilterValues,
 } from '../lib/historyFilters';
 
@@ -157,7 +162,15 @@ export function HistoryPage() {
   const search = useDebouncedValue(filters.search);
 
   const range = resolveRange(filters.range);
-  const history = useRepairHistory(withGarage(historyParams(filters, search, range, page), picker.garageId));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mine = readMine(searchParams);
+  const history = useRepairHistory(withGarage(withMine(historyParams(filters, search, range, page), mine), picker.garageId));
+  const dropMine = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete(MINE_PARAM);
+    setSearchParams(next, { replace: true });
+    setPage(1);
+  };
 
   const changeFilters = (next: HistoryFilterValues) => {
     setFilters(next);
@@ -169,11 +182,11 @@ export function HistoryPage() {
     ...(canReopen ? [{ label: 'Edit ticket', onSelect: () => navigate(`/repairs/${row.id}`) }] : []),
   ];
 
-  const filtered = hasActiveFilters(filters);
+  const filtered = hasActiveFilters(filters) || mine;
 
   return (
     <div>
-      <PageHeader title="Repair history" context="Finished repairs, closed and cancelled." />
+      <PageHeader title="Repair history" context={mine ? 'Your finished repairs, closed and cancelled.' : 'Finished repairs, closed and cancelled.'} />
 
       <NoGarageNotice />
       <HistoryFilters
@@ -182,6 +195,7 @@ export function HistoryPage() {
         rangeError={range.status === 'invalid' ? range.error : undefined}
         onChange={changeFilters}
       />
+      <RemovableChips className="mb-4" chips={mine ? [{ id: 'mine', label: MINE_CHIP_LABEL, onRemove: dropMine }] : []} />
 
       {history.state === 'error' ? (
         <ErrorState
@@ -214,7 +228,13 @@ export function HistoryPage() {
                     description: 'Try a wider date range, or another outcome or verifier.',
                     icon: Archive,
                     action: (
-                      <Button variant="outline" onClick={() => changeFilters(DEFAULT_HISTORY_FILTERS)}>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          changeFilters(DEFAULT_HISTORY_FILTERS);
+                          if (mine) dropMine();
+                        }}
+                      >
                         Clear filters
                       </Button>
                     ),

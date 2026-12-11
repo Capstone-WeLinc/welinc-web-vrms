@@ -6,6 +6,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { RepairDetailPage } from './features/repair/pages/RepairDetailPage';
 import { NewTicketPage } from './features/repair/new-ticket/NewTicketPage';
 import { RepairListPage } from './features/repair/pages/RepairListPage';
+import { ReferralsPage } from './features/repair/pages/ReferralsPage';
 import { UsersPage } from './features/user-management/pages/UsersPage';
 import { AuditLogsPage } from './features/audit-logs/pages/AuditLogsPage';
 import { ProfilePage } from './features/auth/pages/ProfilePage';
@@ -165,6 +166,14 @@ function App() {
             element={
               <RequirePermission keys={TICKET_READ} label="Repair tickets">
                 <RepairListPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="repairs/referrals"
+            element={
+              <RequirePermission keys={['integration.respond']} label="Referrals from VMMS">
+                <ReferralsPage />
               </RequirePermission>
             }
           />

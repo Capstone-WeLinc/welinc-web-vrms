@@ -13,17 +13,18 @@ export type OpenStatusFilter = 'all' | RepairStatus;
 
 /**
  * Spec 0047: the dashboard's bar parts. `waiting`, `working` and `signoff` leave late trucks out;
- * the rest are plain statuses.
+ * the rest are plain statuses. Each shows as a removable chip under the search (ticket list QA,
+ * Dec 2026), so the words say what the list holds.
  */
 export const STAGE_LABELS = {
-  waiting: 'Waiting only',
-  working: 'Being worked on only',
-  signoff: 'To sign off, not late only',
-  noMechanic: 'No mechanic only',
-  notStarted: 'Not started only',
-  inRepair: 'In repair only',
-  onHold: 'On hold only',
-  outside: 'Outside shops only',
+  waiting: 'Waiting, late left out',
+  working: 'Being worked on, late left out',
+  signoff: 'To sign off, late left out',
+  noMechanic: 'No mechanic',
+  notStarted: 'Not started',
+  inRepair: 'In repair',
+  onHold: 'On hold',
+  outside: 'At outside shops',
 } as const;
 export type RepairStage = keyof typeof STAGE_LABELS;
 
@@ -148,4 +149,12 @@ export function repairListParams(filters: RepairListFilterValues, page: number):
     page,
     limit: REPAIR_LIST_PAGE_SIZE,
   };
+}
+
+/** The chips for filters only a link sets (a dashboard bar part, the VMMS removed trucks card). */
+export function linkFilterChips(filters: RepairListFilterValues): { id: 'stage' | 'truckRemoved'; label: string; patch: Partial<RepairListFilterValues> }[] {
+  const chips: { id: 'stage' | 'truckRemoved'; label: string; patch: Partial<RepairListFilterValues> }[] = [];
+  if (filters.stage) chips.push({ id: 'stage', label: STAGE_LABELS[filters.stage], patch: { stage: null } });
+  if (filters.truckRemoved) chips.push({ id: 'truckRemoved', label: 'Truck removed in VMMS', patch: { truckRemoved: false } });
+  return chips;
 }
