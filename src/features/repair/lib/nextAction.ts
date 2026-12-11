@@ -33,8 +33,60 @@ function finishedActions(ticket: RepairTicket): TicketActions {
   // Unlock stays on its own flag (AC-13)
   if (!ticket.can.unlock) return { ...none, primary: null, note: 'This ticket is closed.' };
   return ticket.isUnlocked
-    ? { ...none, primary: null, note: 'Unlocked for editing. Saving costs locks it again.' }
+    ? { ...none, primary: null, note: UNLOCKED_NOTE }
     : { ...none, primary: { kind: 'unlock', label: 'Unlock ticket' }, note: null };
+}
+
+/** The status card's note on an unlocked finished ticket. */
+export const UNLOCKED_NOTE = "Unlocked for editing. Lock it again when you're done; saving costs also locks it.";
+
+/** The Unlock dialog's description: what an unlock opens (specs 0019, 0039 and 0049) and what locks it again. */
+export const UNLOCK_DESCRIPTION =
+  'Unlocking lets you correct the details, issues, mechanics, time and costs. Each change asks for a reason. Saving costs, or Lock ticket, locks it again.';
+
+/** The confirm description when saving costs on an unlocked finished ticket. */
+export const SAVE_COSTS_LOCK_DESCRIPTION = 'Saving costs locks the ticket again. Make your other changes first.';
+
+/**
+ * Drops `?mode=readonly` when leaving view-only mode (for example after unlocking from History),
+ * keeping any other search params intact.
+ */
+export function dropReadOnlyMode(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(params);
+  if (next.get('mode') === 'readonly') next.delete('mode');
+  return next;
+}
+
+/**
+ * Lock ticket on an unlocked finished ticket: the status save with the ticket's own status, which
+ * relocks it (spec 0014, AC-4; spec 0021, AC-3). Shown to whoever may unlock.
+ */
+export function canLockAgain(ticket: Pick<RepairTicket, 'status' | 'isUnlocked' | 'can'>) {
+  return isClosed(ticket) && ticket.isUnlocked === true && ticket.can.unlock;
+}
+
+/**
+ * Spec 0039, AC-25: the verifier's review layout on wide screens, for For verification and a locked
+ * Closed ticket. An unlocked one gets the normal layout, so its status card and issue edits show
+ * (spec 0019, AC-2 and AC-20).
+ */
+export function usesReviewLayout(
+  ticket: Pick<RepairTicket, 'status' | 'isUnlocked' | 'verifyChecks'>,
+  holdsVerify: boolean,
+  wide: boolean,
+) {
+  if (!wide || !holdsVerify || !ticket.verifyChecks) return false;
+  return ticket.status === 'FOR_VERIFICATION' || (ticket.status === 'CLOSED' && ticket.isUnlocked !== true);
+}
+
+/**
+ * Read only mode's "Open editable view" link: shown whenever the editable view offers something,
+ * a move, Unlock or Lock, or an edit the ticket's lock state allows.
+ */
+export function hasEditableView(ticket: RepairTicket, actions: Pick<TicketActions, 'primary' | 'secondary' | 'cancel'>) {
+  if (actions.primary || actions.secondary || actions.cancel || canLockAgain(ticket)) return true;
+  const editable = !isClosed(ticket) || ticket.isUnlocked === true;
+  return editable && (ticket.can.edit || ticket.can.assign || canEditCosts(ticket) || Boolean(ticket.timeLog?.can.manage));
 }
 
 /** Why there is no forward button on an open ticket. */
