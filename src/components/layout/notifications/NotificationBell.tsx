@@ -18,7 +18,8 @@ const TRIGGER =
 /**
  * Spec 0031, AC-5 and AC-10 (spec 0027 AC-9b): the 40px round bell in the top bar, left of the
  * system switcher. Its badge counts tickets with unread items (99+ above 99, nothing at 0). The
- * panel is a popover from 640px wide and a full height sheet below; both return focus to the bell.
+ * panel is a popover from 640px wide and a bottom sheet below (tap outside or Escape closes it);
+ * both return focus to the bell.
  */
 export function NotificationBell() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -108,7 +109,10 @@ export function NotificationBell() {
         panel={panel}
         unread={unread}
         unreadGroups={unreadGroups}
-        onNavigate={go} onSettings={() => setView('settings')} className="h-full" />
+        onNavigate={go}
+        onSettings={() => setView('settings')}
+        className="min-h-0 flex-1"
+      />
     );
 
   return (
@@ -130,7 +134,8 @@ export function NotificationBell() {
       ) : (
         <Sheet open={open} onOpenChange={onOpenChange}>
           <SheetTrigger asChild>{trigger}</SheetTrigger>
-          <SheetContent side="right" className="w-full gap-0 rounded-none p-0 sm:max-w-none">
+          <SheetContent side="bottom" showCloseButton={false} className="h-5/6 gap-0 p-0 pb-safe">
+            <span aria-hidden="true" className="mx-auto mt-2 mb-0.5 h-1.5 w-10 shrink-0 rounded-full bg-border" />
             <SheetTitle className="sr-only">Notifications</SheetTitle>
             <SheetDescription className="sr-only">Your notifications, newest first</SheetDescription>
             {content}
