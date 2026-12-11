@@ -169,3 +169,17 @@ export function formatRelativeTime(value: string | Date, now: Date = new Date())
   if (days < 7) return days === 1 ? '1 day ago' : `${days} days ago`;
   return formatShortDate(value);
 }
+
+/**
+ * Spec 0049, AC-24: whole minutes as days and hours: "2 d 5 h" (or "2 d"), under a day
+ * "5 h 20 min" (or "5 h"), under an hour "20 min". Negative and missing read as 0.
+ */
+export function formatMinutesSpan(minutes: number | null | undefined) {
+  const total = Math.max(0, Math.floor(Number.isFinite(minutes) ? (minutes as number) : 0));
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  if (days > 0) return hours > 0 ? `${days} d ${hours} h` : `${days} d`;
+  if (hours > 0) return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
+  return `${mins} min`;
+}

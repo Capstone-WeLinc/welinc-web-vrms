@@ -26,6 +26,8 @@ export type PermissionKey =
   | 'ticket.outsource.approve'
   // Spec 0039, AC-27: fix other people's time entries
   | 'ticket.time.manage'
+  // Spec 0049, AC-8: confirm or reject holds
+  | 'ticket.hold.approve'
   | 'ticket.checklist.edit'
   | 'ticket.files.add'
   | 'ticket.documents.add'

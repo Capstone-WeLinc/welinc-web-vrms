@@ -32,6 +32,8 @@ const SOURCE_TEXT = {
   ISSUE_TYPE: 'Set from how long its issues usually take.',
   MANUAL: 'Set by hand.',
   OUTSOURCE: 'The shop’s return date.',
+  // Spec 0049, AC-12: never opened while held; listed so every source has its words
+  HOLD: 'Paused for the hold.',
 } as const;
 
 /**

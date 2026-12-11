@@ -105,8 +105,8 @@ export type RepairStatus =
   | 'CANCELLED';
 /** VMMS's values, copied by the fleet sync (spec 0029, AC-4). */
 export type VehicleStatus = 'AVAILABLE' | 'UNDER_REPAIR' | 'UNDER_MAINTENANCE';
-/** Spec 0038, 0002 AC-20: OUTSOURCE is the shop's return date. */
-export type DueAtSource = 'PRIORITY' | 'ISSUE_TYPE' | 'MANUAL' | 'OUTSOURCE';
+/** Spec 0038, 0002 AC-20: OUTSOURCE is the shop's return date. Spec 0049, AC-11: HOLD, paused for a hold. */
+export type DueAtSource = 'PRIORITY' | 'ISSUE_TYPE' | 'MANUAL' | 'OUTSOURCE' | 'HOLD';
 export type AccountType = 'ONLINE' | 'CORPORATE';
 export type PriorityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -292,6 +292,50 @@ export interface TransferRequest {
   canWithdraw: boolean;
 }
 
+export type HoldDecision = 'PENDING' | 'CONFIRMED' | 'REJECTED';
+
+/** Spec 0049, AC-20: the open hold on a list row. */
+export interface HoldShort {
+  reasonName: string;
+  startedAt: string;
+  expectedAt: string;
+  decision: HoldDecision;
+  /** Past its expected date (AC-14). */
+  late: boolean;
+}
+
+export interface HoldPart {
+  id: string;
+  name: string;
+  quantity: number;
+  supplier: string | null;
+}
+
+/** Spec 0049: the open hold on the single ticket answer, with what the caller may do. */
+export interface HoldDetail extends HoldShort {
+  id: string;
+  /** `parts`, `approval`, `tool`, `other`, or null for a reason an Admin added. */
+  reasonCode: string | null;
+  note: string | null;
+  requestedByName: string;
+  parts: HoldPart[];
+  /** Confirm and Reject (AC-9). */
+  canConfirm: boolean;
+  /** Resume (AC-10). */
+  canResume: boolean;
+  /** Change date (AC-13). */
+  canChangeDate: boolean;
+}
+
+/** Spec 0049, AC-17: an ended hold nobody decided; sent only to someone who may decide it. */
+export interface HoldToDecide {
+  id: string;
+  reasonName: string;
+  startedAt: string;
+  endedAt: string | null;
+  requestedByName: string;
+}
+
 /** Spec 0029 (child 0005), AC-28. */
 export interface TicketLink {
   id: string;
@@ -409,6 +453,12 @@ export interface RepairTicket {
   transferRequest?: TransferRequest | null;
   /** Spec 0034, AC-1: the caller may ask to hand this ticket off (single ticket responses only). */
   canRequestTransfer?: boolean;
+  /** Spec 0049: the open hold (list rows carry the short form). */
+  hold?: HoldDetail | HoldShort | null;
+  /** Spec 0049, AC-17: an ended undecided hold, for approvers (single ticket responses only). */
+  holdToDecide?: HoldToDecide | null;
+  /** Spec 0049, AC-18: hold part lines waiting to be added (single ticket responses only). */
+  holdPartsToAdd?: number;
   /** Spec 0034, AC-4: the "Transfer requested" marker on list and dashboard rows. */
   transferPending?: boolean;
   /** Spec 0038, 0004 AC-47: Pending approval rows only: who closed the shop job. */
