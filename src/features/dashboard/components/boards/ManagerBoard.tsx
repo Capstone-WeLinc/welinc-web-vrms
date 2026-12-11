@@ -18,13 +18,13 @@ interface ManagerBoardProps {
 
 function GarageHeadline({ pulse }: { pulse: Extract<DashboardPulse, { mode: 'garage' }> }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h2 className="flex items-baseline gap-2 text-body font-semibold text-foreground">
         <span className="text-display font-semibold tabular-nums">{pulse.total}</span>
         {pulse.total === 1 ? 'truck in repair now' : 'trucks in repair now'}
       </h2>
       {pulse.late > 0 && (
-        <Link to={LATE_PATH} className="flex items-center self-center border-l border-border pl-3 text-body font-semibold text-destructive tabular-nums hover:underline">
+        <Link to={LATE_PATH} className="flex items-center border-l border-border pl-3 text-body font-semibold text-destructive tabular-nums hover:underline">
           {pulse.late} late
           <ChevronRight aria-hidden="true" className="size-4" />
         </Link>

@@ -13,12 +13,12 @@ import { useNavOpen } from './useNavOpen';
   only a page with sub pages opens and closes, and its sub pages carry the counts.
 */
 export const ITEM_CLASSES =
-  'relative flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-body font-medium text-sidebar-idle transition-colors duration-(--duration-menu) outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark motion-reduce:transition-none';
+  'relative cursor-pointer flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-body font-medium text-sidebar-idle transition-colors duration-(--duration-menu) outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark motion-reduce:transition-none';
 
 const CURRENT_CLASSES = 'bg-sidebar-current font-semibold text-sidebar-foreground';
 
 const SUB_ITEM_CLASSES =
-  'flex h-8.5 w-full items-center justify-between gap-2 rounded-md px-2.5 text-small font-medium text-sidebar-idle transition-colors duration-(--duration-menu) outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark motion-reduce:transition-none';
+  'flex cursor-pointer h-8.5 w-full items-center justify-between gap-2 rounded-md px-2.5 text-small font-medium text-sidebar-idle transition-colors duration-(--duration-menu) outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark motion-reduce:transition-none';
 
 /** Shows the label as a tooltip on the right while the sidebar is collapsed. */
 export function CollapsedTooltip({ label, collapsed, children }: { label: string; collapsed: boolean; children: ReactNode }) {
@@ -210,7 +210,7 @@ function NavGroup({ item, collapsed, current, currentChild, open, onOpenChange, 
           aria-expanded={open}
           aria-controls={groupId}
           aria-label={`${open ? 'Close' : 'Open'} ${item.label}`}
-          className="flex h-10 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-idle outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark max-md:h-11"
+          className="flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-idle outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark max-md:h-11"
         >
           <ChevronRight
             aria-hidden="true"

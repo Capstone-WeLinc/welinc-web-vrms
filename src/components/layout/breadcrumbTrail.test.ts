@@ -32,16 +32,16 @@ describe('the top bar breadcrumb', () => {
     expect(labels('/profile')).toBe('VRMS › Profile');
   });
 
-  it('links every crumb but the last; the page crumb drops the view', () => {
+  it('links every crumb that has a page; the page crumb drops the view', () => {
     const trail = breadcrumbTrail('/repairs', '?view=signoff', nav(CHIEF));
 
     expect(trail).toEqual([
       { label: 'VRMS', to: '/' },
       { label: 'Repair tickets', to: '/repairs' },
-      { label: 'Waiting for sign off' },
+      { label: 'Waiting for sign off', to: '/repairs?view=signoff' },
     ]);
     const dashboard = breadcrumbTrail('/dashboard', '', nav(CHIEF));
-    expect(dashboard[dashboard.length - 1]).toEqual({ label: 'Dashboard' });
+    expect(dashboard[dashboard.length - 1]).toEqual({ label: 'Dashboard', to: '/dashboard' });
   });
 });
 

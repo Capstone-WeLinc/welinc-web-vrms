@@ -13,7 +13,7 @@ interface SidebarProps {
 }
 
 const FOOTER_BUTTON =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-idle outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark';
+  'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-idle outline-none hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring-on-dark';
 
 /**
  * Desktop navigation from 768px up (suite spec 0016 AC-16; spec 0027, AC-8, AC-10a, AC-10b): navy,

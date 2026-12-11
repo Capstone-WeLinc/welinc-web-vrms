@@ -22,7 +22,7 @@ function InitialsTile({
       aria-hidden="true"
       data-slot="initials-tile"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center bg-info-bg font-semibold text-primary select-none",
+        "inline-flex shrink-0 items-center justify-center bg-info-bg leading-none font-semibold text-primary select-none",
         shape === "square" ? "rounded-md" : "rounded-full",
         size === "list" ? "size-7 text-caption" : "size-10 text-body",
         className
