@@ -135,3 +135,8 @@ export function failureReason(outcome: string): string | null {
   if (outcome === 'ok') return null;
   return FAILURES[outcome.replace('failed: ', '')] ?? 'The export failed';
 }
+
+/** The landing's export query: its garage filter, for a report that can narrow by garage. */
+export function landingQuery(report: { filters?: string[] }, garageId: string | undefined): string | undefined {
+  return garageId && report.filters?.includes('garageId') ? new URLSearchParams({ garageId }).toString() : undefined;
+}

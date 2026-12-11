@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportInfo } from '@/lib/api/reportsApi';
 import { targetPath } from '@/lib/notifications/notificationDisplay';
-import { exportBlocked, failureReason, formatCell, inView, searchReports, subscriptionLine, nextSendWords } from './reports';
+import { exportBlocked, landingQuery, failureReason, formatCell, inView, searchReports, subscriptionLine, nextSendWords } from './reports';
 
 const report = (key: string, title: string, group: ReportInfo['group']): ReportInfo => ({
   key,
@@ -113,5 +113,13 @@ describe('holds report formatting (spec 0049, AC-24)', async () => {
     const query = parseQuery(new URLSearchParams('decision=PENDING,REJECTED'));
     expect(query.filters.decision).toEqual(['PENDING', 'REJECTED']);
     expect(toParams(query).get('decision')).toBe('PENDING,REJECTED');
+  });
+});
+
+describe('landingQuery', () => {
+  it('sends the landing garage only to a report that narrows by garage', () => {
+    expect(landingQuery({ filters: ['garageId', 'status'] }, 'g1')).toBe('garageId=g1');
+    expect(landingQuery({ filters: ['status'] }, 'g1')).toBeUndefined();
+    expect(landingQuery({ filters: ['garageId'] }, undefined)).toBeUndefined();
   });
 });

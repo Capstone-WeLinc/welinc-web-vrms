@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultLabel,
+  filterGarage,
+  hidesGaragePicker,
+  readOnlyGarageLabel,
   foreignGarageIds,
   foreignReportMessage,
   readyReportPath,
@@ -71,5 +74,26 @@ describe('report garage rules (spec 0046, AC-22)', () => {
     expect(readyReportPath('open-tickets', true, 'a')).toBe('/reports/open-tickets?garageId=a');
     expect(readyReportPath('open-tickets', false, 'a')).toBe('/reports/open-tickets');
     expect(readyReportPath('open-tickets', true, undefined)).toBe('/reports/open-tickets');
+  });
+});
+
+describe('where the top bar picker shows (QA)', () => {
+  it('hides on pages with their own garage filter', () => {
+    for (const path of ['/audit-logs', '/analytics', '/reports', '/reports/overdue-tickets']) expect(hidesGaragePicker(path)).toBe(true);
+    for (const path of ['/', '/repairs', '/repairs/r1', '/reportsx', '/users']) expect(hidesGaragePicker(path)).toBe(false);
+  });
+
+  it('reads a limited person their garages as text', () => {
+    expect(readOnlyGarageLabel({ all: false, items: [G[0]] })).toBe('Pulilan');
+    expect(readOnlyGarageLabel({ all: false, items: G })).toBe('Pulilan, Marikina');
+    expect(readOnlyGarageLabel({ all: false, items: [] })).toBeNull();
+    expect(readOnlyGarageLabel({ all: true, items: G })).toBeNull();
+    expect(readOnlyGarageLabel(undefined)).toBeNull();
+  });
+
+  it('keeps a page filter garage only when it is one of the person\u2019s', () => {
+    expect(filterGarage('a', G)).toBe('a');
+    expect(filterGarage('zz', G)).toBeUndefined();
+    expect(filterGarage('', G)).toBeUndefined();
   });
 });

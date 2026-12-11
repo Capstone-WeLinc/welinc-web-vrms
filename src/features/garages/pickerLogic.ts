@@ -86,3 +86,25 @@ export function foreignReportMessage(names: string[]): string {
 export function readyReportPath(key: string, supportsGarage: boolean, garageId: string | undefined): string {
   return supportsGarage && garageId ? `/reports/${key}?garageId=${encodeURIComponent(garageId)}` : `/reports/${key}`;
 }
+
+/**
+ * QA rule: the top bar picks where you work; a page's own filter picks what you look at. These
+ * pages carry their own garage filter, so the top bar shows no picker there.
+ */
+const OWN_GARAGE_FILTER = ['/audit-logs', '/analytics', '/reports'];
+
+export function hidesGaragePicker(pathname: string): boolean {
+  return OWN_GARAGE_FILTER.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+}
+
+/** Read only top bar text for someone who can't pick: their garage, or how many. Null with none. */
+export function readOnlyGarageLabel(garages: MyGarages | undefined): string | null {
+  if (!garages || garages.all || garages.items.length === 0) return null;
+  if (garages.items.length === 1) return garages.items[0].name;
+  return garages.items.map((garage) => garage.name).join(', ');
+}
+
+/** A page filter's garage: kept only when it is one of the person's, else the default (undefined). */
+export function filterGarage(value: string | null | undefined, garages: PickerGarage[]): string | undefined {
+  return resolvePick(value, garages) ?? undefined;
+}

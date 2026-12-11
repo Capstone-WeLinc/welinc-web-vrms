@@ -6,8 +6,8 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { showToast } from '../../../context/toast';
 import { useCan } from '../../../lib/permissions/usePermissions';
-import { useGaragePickStore } from '../../garages/garagePickerStore';
-import { useGaragePicker } from '../../garages/useGaragePicker';
+import { GarageFilter } from '../../garages/GarageFilter';
+import { useGarageFilter } from '../../garages/useGarageFilter';
 import { AuditFilterSheet } from '../components/AuditFilterSheet';
 import { AuditPanel, type ShowOnly } from '../components/AuditPanel';
 import { AuditEmpty, TableSkeleton } from '../components/AuditStates';
@@ -27,7 +27,6 @@ import {
   jumpFilters,
   manilaDay,
   parseAddress,
-  takeLegacyAuditGarage,
   toParams,
   type AuditAddress,
   type AuditFilterState,
@@ -35,14 +34,15 @@ import {
 } from '../lib/auditQuery';
 
 export function AuditLogsPage() {
-  // Spec 0045: the tab, the filters and the open row live in the address; the garage is the picker's
+  // Spec 0045: the tab, the filters, the garage and the open row live in the address. The garage is
+  // this page's own filter (QA): the top bar picks where you work, this picks what you look at.
   const [searchParams, setSearchParams] = useSearchParams();
   const address = parseAddress(searchParams);
   const { filters } = address;
-  const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const picker = useGaragePicker();
-  const garageName = picker.garageId ? picker.label : undefined;
+  const garageChoices = useGarageFilter();
+  const garageId = garageChoices.resolve(address.garage);
+  const garageName = garageChoices.nameOf(garageId);
   const canExport = useCan('reports.export');
   const canRespond = useCan('integration.respond');
   const phone = useIsMobile();
@@ -50,10 +50,10 @@ export function AuditLogsPage() {
   const { state: historyState } = useLocation();
   const pushed = !!(historyState as { auditRow?: boolean } | null)?.auditRow;
   const [today] = useState(() => manilaDay(new Date()));
-  const audit = useAuditLog(filters, today, picker.garageId);
-  const { choices, retry: retryChoices } = useAuditChoices(picker.garageId);
+  const audit = useAuditLog(filters, today, garageId);
+  const { choices, retry: retryChoices } = useAuditChoices(garageId);
   const exporter = useAuditExport();
-  const deliveries = useDeliveries(address.delivery, picker.garageId, address.view === 'deliveries');
+  const deliveries = useDeliveries(address.delivery, garageId, address.view === 'deliveries');
 
   const update = useCallback(
     (patch: Partial<AuditAddress>) =>
@@ -73,18 +73,8 @@ export function AuditLogsPage() {
     [setSearchParams, historyState],
   );
 
-  // AC-11: an old garageId link is handed to the picker, then leaves the address
-  const { mode, garages, setGarage } = picker;
-  useEffect(() => {
-    if (mode === 'none') return;
-    const taken = takeLegacyAuditGarage(search, garages);
-    if (!taken) return;
-    if (taken.garageId && mode === 'menu') setGarage(taken.garageId);
-    navigate({ pathname, search: taken.search }, { replace: true });
-  }, [search, pathname, mode, garages, setGarage, navigate]);
-
-  // AC-26: changing the pick closes the panel
-  useEffect(() => useGaragePickStore.subscribe(() => update({ row: null })), [update]);
+  // AC-26: changing the garage closes the panel
+  const setGarage = (next: string | undefined) => update({ garage: next ?? '', row: null });
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(
@@ -163,7 +153,7 @@ export function AuditLogsPage() {
         </p>
       )}
       {audit.hasOlder && !audit.olderFailed && <p>Loading older changes…</p>}
-      {!audit.hasOlder && picker.single && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
+      {!audit.hasOlder && garageName && <p>Only changes on {garageName} tickets. Changes not about a ticket show under All garages.</p>}
       {audit.hasOlder ? null : isRecentPeriod(filters.period) ? (
         <p>
           Older changes:{' '}
@@ -197,7 +187,7 @@ export function AuditLogsPage() {
         garageName={garageName}
         onSearch30Days={() => setFilters({ period: '30d', from: '', to: '' })}
         onClearAll={() => update({ filters: DEFAULT_FILTERS })}
-        onShowAllGarages={picker.mode === 'menu' ? () => setGarage(null) : undefined}
+        onShowAllGarages={garageId ? () => setGarage(undefined) : undefined}
       />
     );
   } else {
@@ -207,7 +197,7 @@ export function AuditLogsPage() {
         today={today}
         openId={openId}
         panelOpen={!!openId}
-        singleGarage={picker.single}
+        singleGarage={!!garageId || garageChoices.garages.length === 1}
         phone={phone}
         onOpen={openRow}
         end={end}
@@ -236,6 +226,8 @@ export function AuditLogsPage() {
             )}
           </TabsTrigger>
         </TabsList>
+        {/* One garage filter for both tabs: it picks which garage's changes and deliveries show */}
+        <GarageFilter choices={garageChoices} value={garageId} onChange={setGarage} className="mb-2 ml-auto max-md:h-11" />
       </div>
       <TabsContent value="timeline" className="flex min-h-0 flex-col gap-2.5">
         {phone ? (
@@ -258,7 +250,7 @@ export function AuditLogsPage() {
             onChange={setFilters}
             onSearch={setSearchText}
             onCopyLink={copyLink}
-            onExport={canExport ? () => void exporter.run(apiParams(filters, today, picker.garageId)) : undefined}
+            onExport={canExport ? () => void exporter.run(apiParams(filters, today, garageId)) : undefined}
             exporting={exporter.busy}
           />
         )}

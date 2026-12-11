@@ -11,8 +11,7 @@ import {
   parseAddress,
   removeChip,
   resolveDates,
-  takeLegacyAuditGarage,
-  toParams,
+    toParams,
   toggleCategory,
   toggleType,
   type AuditFilterState,
@@ -63,16 +62,9 @@ describe('address', () => {
     expect(roundTrip('period=custom&from=2026-12-08&to=2026-12-01')).toBe('');
   });
 
-  it('never carries the garage', () => {
-    expect(roundTrip('garageId=g1')).toBe('');
+  it('keeps the garage filter in the address', () => {
+    expect(roundTrip('garageId=g1')).toBe('garageId=g1');
     expect(apiParams(DEFAULT_FILTERS, '2026-12-08', 'g1').garageId).toBe('g1');
-  });
-
-  it('hands an old garageId link to the picker', () => {
-    const garages = [{ id: 'g1', name: 'Marikina' }];
-    expect(takeLegacyAuditGarage('?garageId=g1&q=ncv', garages)).toEqual({ garageId: 'g1', search: '?q=ncv' });
-    expect(takeLegacyAuditGarage('?garageId=other', garages)).toEqual({ garageId: null, search: '' });
-    expect(takeLegacyAuditGarage('?q=ncv', garages)).toBeNull();
   });
 });
 
