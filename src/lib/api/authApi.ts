@@ -1,5 +1,5 @@
 import api from './axios';
-import { ManagedUser, SystemType, SystemView } from '../../types';
+import { ManagedUser, SystemView } from '../../types';
 
 /** `/auth/me`: the profile plus the address of a pending email change, or null (suite spec 0009, AC-20). */
 export type CurrentUser = ManagedUser & { pendingEmail: string | null; profilePicture: string | null };
