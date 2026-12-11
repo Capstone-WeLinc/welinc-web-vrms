@@ -33,13 +33,13 @@ export function MechanicPicker({ mechanics, loadFailed, onRetry, ticket, pickedI
   return (
     <div className="flex flex-col gap-3">
       <label className="relative block">
-        <span className="sr-only">Search mechanics</span>
+        <span className="sr-only">Search mechanics by name or email</span>
         <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search mechanics"
+          placeholder="Search by name or email"
           maxLength={100}
           className="h-10 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-body outline-none placeholder:text-muted-foreground focus:border-2 focus:border-primary focus:pl-8.75 max-md:h-11 max-md:text-base-input"
         />
@@ -80,7 +80,6 @@ export function MechanicPicker({ mechanics, loadFailed, onRetry, ticket, pickedI
                 return (
                   <label
                     key={m.id}
-                    title={m.email ?? undefined}
                     className={cn(
                       'flex min-h-13 cursor-pointer items-center gap-3 border-l-2 border-transparent px-4 py-2 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-inset',
                       on ? 'border-l-primary bg-info-bg/50' : 'hover:bg-muted/50',
@@ -99,6 +98,7 @@ export function MechanicPicker({ mechanics, loadFailed, onRetry, ticket, pickedI
                     <InitialsTile name={m.name} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-body font-semibold text-foreground">{m.name}</span>
+                      {m.email && <span className="truncate text-caption text-muted-foreground">{m.email}</span>}
                       {sub && <span className="truncate text-small text-muted-foreground">{sub}</span>}
                     </span>
                     <BadgePill className={WORK_STATE_CLASSES[state]}>{WORK_LABELS[state]}</BadgePill>

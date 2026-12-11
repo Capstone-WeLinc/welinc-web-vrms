@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useLiveRefresh } from '../../../../hooks/useLiveRefresh';
-import { isOwnRecent } from '../../../../lib/live/ownWrites';
+import { isOwnRecent, onOwnWrite } from '../../../../lib/live/ownWrites';
+import type { BackgroundCall } from '../../../../lib/api/background';
 import { getTicketTimeline, type TimelineCategory, type TimelineEvent } from '../../../../lib/api/timelineApi';
 import { categoryFilter, loadTimelineCatalog, mergeFirstPage } from './timeline';
 
@@ -91,20 +92,30 @@ export function useTicketTimeline(
       .catch(() => update((current) => ({ ...current, more: 'error' })));
   };
 
-  useLiveRefresh(
-    (call) =>
-      getTicketTimeline(ticketId, { limit, categories }, call).then((page) => {
-        const stamp = Date.now();
-        // Spec 0037, AC-12: no flash for this person's own change
-        const own = isOwnRecent(ticketId);
-        update((current) => {
-          const { events, added } = mergeFirstPage(current.events, page.data, paged);
-          const flash = own ? current.flash : { ...current.flash, ...Object.fromEntries(added.map((id) => [id, stamp])) };
-          return { ...current, events, flash, isRepeatRepair: page.isRepeatRepair, nextCursor: paged ? current.nextCursor : null };
-        });
-      }),
-    { enabled: state.status === 'ready', mode: 'detail', ticketId },
-  );
+  // The first page again, merged on top: on the live signal, and at once after this person's own write
+  const refreshFirstPage = (call?: BackgroundCall) =>
+    getTicketTimeline(ticketId, { limit, categories }, call).then((page) => {
+      const stamp = Date.now();
+      // Spec 0037, AC-12: no flash for this person's own change
+      const own = isOwnRecent(ticketId);
+      update((current) => {
+        const { events, added } = mergeFirstPage(current.events, page.data, paged);
+        const flash = own ? current.flash : { ...current.flash, ...Object.fromEntries(added.map((id) => [id, stamp])) };
+        return { ...current, events, flash, isRepeatRepair: page.isRepeatRepair, nextCursor: paged ? current.nextCursor : null };
+      });
+    });
+
+  const ready = state.status === 'ready';
+  useLiveRefresh(refreshFirstPage, { enabled: ready, mode: 'detail', ticketId });
+
+  // QA: after Assign (or any write to this ticket) the history shows the new entry without a reload
+  const refreshNow = useEffectEvent(() => void refreshFirstPage().catch(() => {}));
+  useEffect(() => {
+    if (!ready) return;
+    return onOwnWrite((written) => {
+      if (written === ticketId) refreshNow();
+    });
+  }, [ready, ticketId]);
 
   const lastSeenAt = visit?.ticketId === ticketId ? visit.lastSeenAt : null;
   return { state, lastSeenAt, retry: () => setAttempt((n) => n + 1), loadOlder };

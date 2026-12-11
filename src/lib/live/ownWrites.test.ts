@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearOwnWrites, isOwnRecent, noteOwnWrite, OWN_WRITE_MS, ticketIdOfWrite } from './ownWrites';
+import { clearOwnWrites, isOwnRecent, noteOwnWrite, onOwnWrite, OWN_WRITE_MS, ticketIdOfWrite } from './ownWrites';
 
 // covers: spec 0037 AC-12
 
@@ -27,5 +27,17 @@ describe('own writes', () => {
     noteOwnWrite(null, 1_000);
     expect(isOwnRecent('t9', 2_000)).toBe(true);
     expect(isOwnRecent(undefined, 2_000)).toBe(true);
+  });
+});
+
+describe('onOwnWrite', () => {
+  it('tells listeners which ticket was written, until they unsubscribe', () => {
+    const heard: (string | null)[] = [];
+    const off = onOwnWrite((id) => heard.push(id));
+    noteOwnWrite('t1', 1_000);
+    noteOwnWrite(null, 1_000);
+    off();
+    noteOwnWrite('t2', 1_000);
+    expect(heard).toEqual(['t1', null]);
   });
 });

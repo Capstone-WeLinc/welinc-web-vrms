@@ -61,7 +61,7 @@ export function pickerGroups(
 ): PickerGroup[] {
   const on = new Set(ticket.mechanics.map((m) => m.id));
   const q = query.trim().toLowerCase();
-  const list = mechanics.filter((m) => !on.has(m.id) && (!q || m.name.toLowerCase().includes(q)));
+  const list = mechanics.filter((m) => !on.has(m.id) && (!q || m.name.toLowerCase().includes(q) || !!m.email?.includes(q)));
   const here = ticket.garageId ? list.filter((m) => m.garage?.id === ticket.garageId) : [];
   const rest = list.filter((m) => !here.includes(m));
   const groups: PickerGroup[] = [];

@@ -7,28 +7,18 @@ export function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** The names more than one mechanic has. Only their rows must show the email to tell them apart. */
-export function sharedNames(list: readonly Pick<MechanicOption, 'name'>[]): Set<string> {
-  const seen = new Set<string>();
-  const shared = new Set<string>();
-  for (const { name } of list) {
-    const key = nameKey(name);
-    if (seen.has(key)) shared.add(key);
-    seen.add(key);
-  }
-  return shared;
+/**
+ * The picker's second text: the open count. A caller who may not see loads gets no count. The
+ * email shows on its own line under the name (`mechanicEmail`) and the search matches it (QA).
+ */
+export function mechanicDescription(m: Pick<MechanicOption, 'openCount'>): string {
+  // A null count is a person whose load is not counted
+  return m.openCount == null ? '' : `${m.openCount} open`;
 }
 
-/**
- * The picker's second text: the open count, and the email too for a row whose name another
- * mechanic shares (`shared`, from sharedNames). Every other row stays short; its email is the
- * row's hover title instead. A caller who may not see loads gets no count.
- */
-export function mechanicDescription(m: Pick<MechanicOption, 'name' | 'openCount' | 'email'>, shared: ReadonlySet<string>): string {
-  const showEmail = !!m.email && shared.has(nameKey(m.name));
-  // A null count is a person whose load is not counted
-  if (m.openCount == null) return showEmail ? m.email! : '';
-  return showEmail ? `${m.openCount} open, ${m.email}` : `${m.openCount} open`;
+/** QA: every mechanic row shows the email under the name, and a search for it finds the row. */
+export function mechanicEmail(m: Pick<MechanicOption, 'email'>): { subtitle?: string; keywords?: string[] } {
+  return m.email ? { subtitle: m.email, keywords: [m.email] } : {};
 }
 
 export function garageNameOf(ref: GarageRef): string | undefined {
@@ -76,7 +66,6 @@ export const OTHER_GARAGES = 'Other garages';
 export function byGarage<T extends Pick<MechanicOption, 'name' | 'openCount' | 'email' | 'garage'>>(
   list: readonly T[],
   ticketGarage: GarageRef,
-  shared: ReadonlySet<string>,
 ): { mechanic: T; label: string; group: string | undefined; description: string | undefined }[] {
   const ticketGarageName = garageNameOf(ticketGarage);
   const hasMatch = !!ticketGarageName && list.some((m) => sameGarage(m.garage, ticketGarage));
@@ -91,7 +80,7 @@ export function byGarage<T extends Pick<MechanicOption, 'name' | 'openCount' | '
         mechanic,
         label: mechanicLabel(mechanic, ticketGarage),
         group: !grouped ? undefined : part === 0 ? `${ticketGarageName} garage` : OTHER_GARAGES,
-        description: mechanicDescription(mechanic, shared) || undefined,
+        description: mechanicDescription(mechanic) || undefined,
       };
     });
 }

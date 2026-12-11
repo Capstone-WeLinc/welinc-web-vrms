@@ -468,7 +468,10 @@ export function Step3BillingWhenWho({
                           </span>
 
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="text-small font-medium text-foreground">{mechanic.name}</span>
+                            <span className="min-w-0 truncate text-small font-medium text-foreground">{mechanic.name}</span>
+                            {mechanic.email && (
+                              <span className="order-last basis-full truncate text-caption text-muted-foreground">{mechanic.email}</span>
+                            )}
                             {showBestFit && (
                               <span className="inline-flex items-center rounded-pill bg-success-bg px-1.5 py-0.5 text-caption font-semibold text-success">
                                 Best fit

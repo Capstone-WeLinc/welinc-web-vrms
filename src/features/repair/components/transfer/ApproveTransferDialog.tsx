@@ -93,7 +93,7 @@ export function ApproveTransferDialog({ open, onOpenChange, repairNumber, garage
             value={replacement}
             onValueChange={(id) => setPicked(id === replacement ? '' : id)}
             placeholder={loading ? 'Loading mechanics' : required ? 'Pick a mechanic' : 'Nobody new'}
-            searchPlaceholder="Search mechanics"
+            searchPlaceholder="Search by name or email"
             emptyText="No mechanic matches."
           />
           {!required && (

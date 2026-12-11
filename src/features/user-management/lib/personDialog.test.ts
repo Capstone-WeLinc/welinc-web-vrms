@@ -185,6 +185,11 @@ describe('Reassign picker order (AC-16)', () => {
     expect(pickerGroups(list, ticket(), 'AWA').flatMap((g) => g.mechanics.map((x) => x.id))).toEqual(['away']);
   });
 
+  it('searches by email too (QA)', () => {
+    const withEmail = list.map((x) => (x.id === 'busyHere' ? { ...x, email: 'r.santos@welinc.ph' } : x));
+    expect(pickerGroups(withEmail, ticket(), 'R.SANTOS').flatMap((g) => g.mechanics.map((x) => x.id))).toEqual(['busyHere']);
+  });
+
   it('makes one group when the ticket garage is unknown', () => {
     expect(pickerGroups(list, ticket({ garageId: undefined })).map((g) => g.label)).toEqual(['Mechanics']);
   });
