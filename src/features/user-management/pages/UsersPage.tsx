@@ -8,9 +8,11 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { confirmStore } from '../../../components/shared/confirm/confirm';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
 import { lastPage, type RowAction } from '../../../components/shared/data-table/types';
+import { getMechanicWorkload } from '../../../lib/api/vrmsConfigApi';
 import { useAuthStore } from '../../../store/authStore';
 import type { TeamMember } from '../../../types';
-import { TeamPersonDialog } from '../components/TeamPersonDialog';
+import { PersonDialog } from '../components/person/PersonDialog';
+import type { CurrentGarages } from '../components/person/GaragesSection';
 import { KeyboardHint } from '../components/KeyboardHint';
 import { UserListFilters } from '../components/UserListFilters';
 import { UserTabs } from '../components/UserTabs';
@@ -22,6 +24,7 @@ import { useVrmsRoles } from '../hooks/useVrmsRoles';
 import { useWorkload } from '../hooks/useWorkload';
 import { onMechanicRoster } from '../lib/accountStatus';
 import { garageOptions, roleOptions } from '../lib/filterOptions';
+import { stillListed } from '../lib/garageUndo';
 import { rowFocusRef } from '../lib/focusReturn';
 import { NO_GARAGE } from '../lib/personGarages';
 import { addUserUrl, manageAccountUrl } from '../lib/portalLinks';
@@ -55,12 +58,20 @@ export function UsersPage() {
   // A refetch that drops the open person from the whole list closes their dialog (AC-24).
   const list = useUsers((users) => {
     const { open, user } = dialogRef.current;
-    if (!open || !user || users.some((u) => u.id === user.id)) return;
+    if (!open || !user || stillListed(user.id, users)) return;
     setDialog((current) => ({ ...current, open: false }));
   });
 
   const openDialog = (user: TeamMember) => setDialog((current) => ({ open: true, user, session: current.session + 1 }));
   const closeDialog = () => setDialog((current) => ({ ...current, open: false }));
+
+  // AC-22: Undo checks the person's values fresh from the server before it writes anything
+  const readCurrent = async (authUserId: string): Promise<CurrentGarages | null> => {
+    const [users, rows] = await Promise.all([list.refetch(), getMechanicWorkload().catch(() => null)]);
+    if (!users) return null;
+    const row = rows?.find((r) => r.authUserId === authUserId);
+    return { worksAt: rows ? (row ? (row.garage ?? null) : undefined) : undefined, canSee: users.find((u) => u.id === authUserId)?.garages ?? [] };
+  };
 
   const roles = useVrmsRoles();
   const garages = useGarageList();
@@ -177,18 +188,23 @@ export function UsersPage() {
         empty={empty}
       />
 
-      <TeamPersonDialog
-        key={dialog.session}
-        open={dialog.open}
-        onOpenChange={(open) => !open && closeDialog()}
-        user={dialog.user}
-        finalFocusRef={dialogFocus}
-        onWorkChanged={reloadWorkload}
-        onGaragesChanged={() => void list.refetch()}
-        currentUserId={currentUserId}
-        onRoster={dialog.user ? onMechanicRoster(dialog.user, workload) : false}
-        garage={dialog.user ? workload?.get(dialog.user.id)?.garage : undefined}
-      />
+      {dialog.user && (
+        <PersonDialog
+          key={dialog.session}
+          open={dialog.open}
+          onClose={closeDialog}
+          user={dialog.user}
+          users={list.users}
+          workload={workload}
+          garages={garages}
+          currentUserId={currentUserId}
+          finalFocusRef={dialogFocus}
+          onWorkChanged={reloadWorkload}
+          // The list landing refetches the workload too (useWorkload follows the list)
+          onGaragesSaved={() => void list.refetch()}
+          readCurrent={readCurrent}
+        />
+      )}
     </div>
   );
 }
