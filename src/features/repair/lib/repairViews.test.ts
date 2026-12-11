@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEWS, repairViewContext, viewAllowed } from './repairViews';
+import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, REPAIR_VIEWS, repairListRedirect, repairViewContext, viewAllowed } from './repairViews';
 import { DEFAULT_REPAIR_LIST_FILTERS, readListState, repairListParams, withFilterPatch, writeListState } from './repairListFilters';
 
 // covers: spec 0027 AC-2, AC-4
@@ -62,5 +62,40 @@ describe('the list header and empty text per preset (QA, Dec 2026)', () => {
     const titles = REPAIR_VIEWS.map((view) => REPAIR_VIEW_EMPTY[view].title);
     expect(new Set(titles).size).toBe(REPAIR_VIEWS.length);
     expect(REPAIR_VIEWS.some((view) => REPAIR_VIEW_EMPTY[view].description.includes('admin assigns'))).toBe(false);
+  });
+});
+
+// covers: ticket list QA (Dec 2026), views proposal (c) 1 and 3, Referrals proposal (b) 6
+describe('repairListRedirect', () => {
+  const chief = { seesAll: true, inRoster: true, canRespond: true };
+  const mechanic = { seesAll: false, inRoster: true, canRespond: false };
+
+  it('opens the plain list on the first sub page: All open, or To do', () => {
+    expect(repairListRedirect('', chief)).toBe('/repairs?view=open');
+    expect(repairListRedirect('', mechanic)).toBe('/repairs?view=active');
+    expect(REPAIR_VIEW_TITLES.active).toBe('To do');
+  });
+
+  it('keeps the other filters a link brought', () => {
+    expect(repairListRedirect('?removed=1', chief)).toBe('/repairs?removed=1&view=open');
+  });
+
+  it('shows a preset the viewer has as it is', () => {
+    expect(repairListRedirect('?view=atShop&stage=waiting', chief)).toBeNull();
+    expect(repairListRedirect('?view=sentBack', mechanic)).toBeNull();
+  });
+
+  it('swaps a preset the viewer lacks for their first sub page', () => {
+    expect(repairListRedirect('?view=open&overdue=1', mechanic)).toBe('/repairs?view=active&overdue=1');
+    expect(repairListRedirect('?view=bogus', chief)).toBe('/repairs?view=open');
+  });
+
+  it('leaves a list a picked status cleared the preset from', () => {
+    expect(repairListRedirect('?status=FOR_VERIFICATION', mechanic)).toBeNull();
+  });
+
+  it('sends the former Referrals tab to Referrals from VMMS, only for those who answer referrals', () => {
+    expect(repairListRedirect('?view=referrals&referral=r1', chief)).toBe('/repairs/referrals?referral=r1');
+    expect(repairListRedirect('?view=referrals&referral=r1', { ...chief, canRespond: false })).toBe('/repairs?view=open');
   });
 });

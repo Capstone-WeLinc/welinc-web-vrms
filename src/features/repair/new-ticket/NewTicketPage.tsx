@@ -1181,7 +1181,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             </Button>
           ) : (
             <Button type="button" variant="ghost" asChild>
-              <Link to={referralParam ? '/repairs?view=referrals' : '/repairs'}>Cancel</Link>
+              <Link to={referralParam ? '/repairs/referrals' : '/repairs'}>Cancel</Link>
             </Button>
           )}
 

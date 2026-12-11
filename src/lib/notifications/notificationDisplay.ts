@@ -13,7 +13,7 @@ export function targetPath(target: NotificationItem['actionTarget'], data: Notif
     case 'REPAIR_TICKET':
       return `/repairs/${encodeURIComponent(target.id)}`;
     case 'REFERRAL':
-      return `/repairs?view=referrals&referral=${encodeURIComponent(target.id)}`;
+      return `/repairs/referrals?referral=${encodeURIComponent(target.id)}`;
     // Spec 0041, AC-37: the target id is the subscription's; the report is in the item's data
     case 'REPORT':
       return reportPath(data);
