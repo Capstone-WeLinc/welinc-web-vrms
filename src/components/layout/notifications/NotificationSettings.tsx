@@ -75,7 +75,7 @@ export function NotificationSettings({ onBack, onNavigate }: { onBack: () => voi
 
   return (
     <section aria-label="Notification settings" className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-2 border-b border-divider px-2 py-3 pr-12 sm:pr-4">
+      <header className="flex items-center gap-2 border-b border-divider px-2 py-3 pr-4">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to notifications">
           <ArrowLeft aria-hidden="true" />
         </Button>
