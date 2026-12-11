@@ -17,7 +17,7 @@ const OTHER_PAGES: Record<string, string> = { '/profile': 'Profile' };
  * The top bar's trail (spec 0027, AC-9): "VRMS", the current top level page by its nav label,
  * then the current record (a page's `BreadcrumbTail`, or a route's own name) or sub page. A page
  * crumb links to the page's own path, so Repair tickets and My repairs go to `/repairs` with no
- * `view`. The last crumb never links.
+ * `view`. The last crumb links to its own page too (QA polish, 2026-12-11).
  */
 export function breadcrumbTrail(pathname: string, search: string, sections: NavSection[], tail: string | null = null): Crumb[] {
   const crumbs: Crumb[] = [{ label: 'VRMS', to: '/' }];
@@ -25,11 +25,12 @@ export function breadcrumbTrail(pathname: string, search: string, sections: NavS
   if (match) {
     crumbs.push({ label: match.item.label, to: match.item.to });
     const last = tail ?? ROUTE_TAILS[pathname] ?? match.child?.label;
-    if (last && last !== match.item.label) crumbs.push({ label: last });
+    const lastTo = tail || ROUTE_TAILS[pathname] ? undefined : match.child?.to;
+    if (last && last !== match.item.label) crumbs.push(lastTo ? { label: last, to: lastTo } : { label: last });
   } else if (OTHER_PAGES[pathname]) {
     crumbs.push({ label: OTHER_PAGES[pathname] });
   }
-  return crumbs.map((crumb, index) => (index === crumbs.length - 1 ? { label: crumb.label } : crumb));
+  return crumbs;
 }
 
 /** The tab title for a trail, the most specific part first: "Waiting for sign off · Repair tickets · VRMS". */

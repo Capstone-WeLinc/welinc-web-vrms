@@ -33,13 +33,22 @@ export function Breadcrumbs() {
               )}
               {last ? (
                 <li aria-current="page" className="min-w-0 truncate font-medium text-foreground">
-                  {crumb.label}
+                  {crumb.to ? (
+                    <Link
+                      to={crumb.to}
+                      className="cursor-pointer rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    crumb.label
+                  )}
                 </li>
               ) : (
                 <li className="shrink-0 text-muted-foreground max-sm:hidden">
                   <Link
                     to={crumb.to ?? '/'}
-                    className="rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    className="cursor-pointer rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {crumb.label}
                   </Link>
