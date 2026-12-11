@@ -7,7 +7,7 @@ import {
   canWorkTicket,
   dropReadOnlyMode,
   hasCosts,
-  hasEditableView,
+  readOnlyApplies,
   PHOTOS_UPLOADING_REASON,
   primaryTarget,
   SAVE_COSTS_LOCK_DESCRIPTION,
@@ -227,28 +227,11 @@ describe('unlocked finished tickets', () => {
     expect(canLockAgain(ticket({ status: 'IN_PROGRESS', isUnlocked: true, can: ADMIN }))).toBe(false);
   });
 
-  it('links read only mode to the editable view whenever an edit, Unlock or Lock applies', () => {
-    const view = (t: RepairTicket) => hasEditableView(t, ticketActions(t));
-    // Locked: Unlock is the way in for an Admin; nothing for a Chief
-    expect(view(ticket({ status: 'CLOSED', can: ADMIN }))).toBe(true);
-    expect(view(ticket({ status: 'CLOSED', can: CHIEF }))).toBe(false);
-    // Unlocked: no move button, but Lock and the edits apply
-    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: ADMIN }))).toBe(true);
-    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: CHIEF }))).toBe(true);
-    expect(
-      view(
-        ticket({
-          status: 'CLOSED',
-          isUnlocked: true,
-          can: { ...NONE, verify: true },
-          timeLog: { can: { clock: false, manage: true } } as RepairTicket['timeLog'],
-        }),
-      ),
-    ).toBe(true);
-    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: { ...NONE, verify: true } }))).toBe(false);
-    // Open: an edit right alone is enough
-    expect(view(ticket({ status: 'ASSIGNED', can: { ...NONE, edit: true }, moves: [] }))).toBe(true);
-    expect(view(ticket({ status: 'ASSIGNED', can: NONE, moves: [] }))).toBe(false);
+  it('keeps read only mode only on a locked finished ticket', () => {
+    expect(readOnlyApplies(ticket({ status: 'CLOSED' }))).toBe(true);
+    expect(readOnlyApplies(ticket({ status: 'CANCELLED' }))).toBe(true);
+    expect(readOnlyApplies(ticket({ status: 'CLOSED', isUnlocked: true }))).toBe(false);
+    expect(readOnlyApplies(ticket({ status: 'IN_PROGRESS' }))).toBe(false);
   });
 
   it('drops mode=readonly on unlock while keeping other search params (F2)', () => {

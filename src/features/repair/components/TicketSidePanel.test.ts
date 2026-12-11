@@ -80,14 +80,18 @@ describe('StatusCard unlocked and readonly states', () => {
     expect(html).toContain('>Lock ticket<');
   });
 
-  it('shows Open editable view and hides Lock ticket in readonly mode on an unlocked ticket', () => {
-    const html = renderStatusCard(ticket({ id: 'rep-42', status: 'CLOSED', isUnlocked: true, can: ADMIN }), {
-      readOnly: true,
-      onLock: undefined,
-    });
+  it('shows Unlock ticket, not an editable view link, on a locked ticket in readonly mode', () => {
+    const html = renderStatusCard(ticket({ id: 'rep-42', status: 'CLOSED', can: ADMIN }), { readOnly: true, onLock: undefined });
     expect(html).toContain('View only');
-    expect(html).toContain('Open editable view');
-    expect(html).toContain('href="/repairs/rep-42"');
+    expect(html).toContain('>Unlock ticket<');
+    expect(html).not.toContain('Open editable view');
     expect(html).not.toContain('>Lock ticket<');
+  });
+
+  it('shows only View only in readonly mode to someone who cannot unlock', () => {
+    const html = renderStatusCard(ticket({ status: 'CLOSED', can: CHIEF }), { readOnly: true });
+    expect(html).toContain('View only');
+    expect(html).not.toContain('Unlock ticket');
+    expect(html).not.toContain('Open editable view');
   });
 });
