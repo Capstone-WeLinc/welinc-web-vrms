@@ -1,15 +1,19 @@
-import type { TeamMember } from '../../../types';
-import { hasNoGarage, isLimited } from '../lib/garagesHandled';
+import { cn } from '@/lib/utils';
+import { garageText, isNoGarage, type GarageView } from '../lib/personGarages';
 
-/** Spec 0046, AC-8: a limited person's garages by name, or "No garage"; nothing for anyone else. */
-export function UserGaragesCell({ user }: { user: TeamMember }) {
-  if (!isLimited(user))
+/** Spec 0050, AC-3: the Garage rule's text on one line; "No garage" in the warning color, a dash until it is known. */
+export function UserGaragesCell({ view }: { view: GarageView }) {
+  const text = garageText(view);
+  if (text === null)
     return (
       <span className="text-muted-foreground">
         <span aria-hidden="true">—</span>
-        <span className="sr-only">All garages</span>
+        <span className="sr-only">Loading</span>
       </span>
     );
-  if (hasNoGarage(user)) return <span className="text-warning">No garage</span>;
-  return <span className="min-w-0 break-words">{(user.garages ?? []).map((g) => g.name).join(', ')}</span>;
+  return (
+    <span title={text} className={cn('block truncate', isNoGarage(view) && 'text-warning')}>
+      {text}
+    </span>
+  );
 }

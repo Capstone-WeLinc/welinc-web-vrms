@@ -6,7 +6,6 @@ import { lastPage, type PaginationState } from './types';
 type PaginationProps = PaginationState & {
   previousText?: string;
   nextText?: string;
-  pageInfo?: (page: number, last: number) => string;
 };
 
 export function Pagination({
@@ -17,14 +16,19 @@ export function Pagination({
   previousText = 'Previous',
   nextText = 'Next',
   pageInfo = (current, last) => `Page ${current} of ${last}`,
+  hideGoTo = false,
+  note,
 }: PaginationProps) {
   const last = lastPage(total, pageSize);
 
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-      <p className="text-body text-muted-foreground tabular-nums">{pageInfo(page, last)}</p>
+      <div className="flex min-w-0 items-center gap-4">
+        <p className="text-body text-muted-foreground tabular-nums">{pageInfo(page, last)}</p>
+        {note}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <GoToPageInput currentPage={page} totalPages={last} onPageChange={onPageChange} />
+        {!hideGoTo && <GoToPageInput currentPage={page} totalPages={last} onPageChange={onPageChange} />}
         <Button
           variant="outline"
           size="touch"

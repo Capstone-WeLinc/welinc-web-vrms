@@ -129,7 +129,9 @@ function garages(mode: DataMode): GarageOption[] {
   return [
     { id: 'fixture-g-0', name: 'Sta. Rosa Industrial Estate Service Annex Bay'.slice(0, 50) },
     { id: 'fixture-g-1', name: 'Marikina' },
-  ].slice(0, mode === 'one' ? 1 : 2);
+    // The Users page fixture (spec 0050) spreads people over three garages
+    { id: 'fixture-g-2', name: 'Pulilan' },
+  ].slice(0, mode === 'one' ? 1 : 3);
 }
 
 function lookup(list: string, mode: DataMode, all: boolean): (LookupOption & { isActive: boolean; sortOrder: number })[] {

@@ -90,6 +90,10 @@ export interface TeamMember {
   limited?: boolean;
   /** Spec 0046: the garages they handle, by name. Absent on an older backend, read as none. */
   garages?: { id: string; name: string }[];
+  /** Spec 0050, AC-27: last authenticated VRMS request (coarse to 10 minutes); null when never, absent on an older backend. */
+  lastActiveAt?: string | null;
+  /** Spec 0050, AC-27: when the active or deleted state last changed; null when unknown. */
+  statusChangedAt?: string | null;
 }
 
 /** Spec 0010. Open is every status except CLOSED and CANCELLED (lib/repairStatus.ts). */

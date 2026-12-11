@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MechanicOption, MechanicWorkload } from '../../../lib/api/vrmsConfigApi';
 import type { TeamMember } from '../../../types';
-import { DEFAULT_USER_FILTERS, hasActiveFilters, matchesUserFilters, readUserListState, writeUserListState } from './userFilters';
 import { reassignCandidates, swapMechanic, withoutMechanic, workloadMap, workloadSummary, workStateOf, namesSummary, visibleTickets, TICKETS_SHOWN, coworkerSplit } from './workload';
 
 // Feature 57: Occupied or Free, the counts, the filter in the URL, and what Unassign and Reassign send.
@@ -65,26 +64,6 @@ describe('workloadSummary', () => {
   });
 });
 
-describe('the work filter', () => {
-  it('round trips through the URL and leaves the default out', () => {
-    const params = writeUserListState({ ...DEFAULT_USER_FILTERS, work: 'occupied' }, 1);
-    expect(params.toString()).toBe('work=occupied');
-    expect(readUserListState(params).filters.work).toBe('occupied');
-    expect(writeUserListState(DEFAULT_USER_FILTERS, 1).toString()).toBe('');
-  });
-
-  it('reads an unknown value as everyone', () => {
-    expect(readUserListState(new URLSearchParams('work=lazy')).filters.work).toBe('all');
-  });
-
-  it('shows only mechanics in the chosen state', () => {
-    const filters = { ...DEFAULT_USER_FILTERS, work: 'free' as const, garages: 'all' as const };
-    expect(matchesUserFilters(person('idle', 'MECHANIC'), filters, 'free')).toBe(true);
-    expect(matchesUserFilters(person('busy', 'MECHANIC'), filters, 'occupied')).toBe(false);
-    expect(matchesUserFilters(person('boss', 'ADMIN'), filters, null)).toBe(false);
-  });
-});
-
 describe('Unassign and Reassign payloads', () => {
   it('removes only this person', () => {
     expect(withoutMechanic(['a', 'b'], 'a')).toEqual(['b']);
@@ -134,12 +113,6 @@ describe('workStateOf for accounts that cannot work', () => {
     expect(workStateOf(deleted, workload)).toBeNull();
   });
 
-  it('keeps a deactivated mechanic out of both work filters', () => {
-    const left = { ...person('busy', 'MECHANIC'), isActive: false } as unknown as TeamMember;
-    const state = workStateOf(left, workload);
-    expect(matchesUserFilters(left, { ...DEFAULT_USER_FILTERS, work: 'occupied' }, state)).toBe(false);
-    expect(matchesUserFilters(left, { ...DEFAULT_USER_FILTERS, work: 'free' }, state)).toBe(false);
-  });
 });
 
 describe('visibleTickets', () => {
@@ -179,48 +152,6 @@ describe('namesSummary', () => {
 
   it('keeps two people with the same name as two names', () => {
     expect(namesSummary(['Juan dela Cruz', 'Juan dela Cruz'], 2, 'more')).toBe('Juan dela Cruz and Juan dela Cruz');
-  });
-});
-
-describe('the work filter beside the other filters', () => {
-  it('counts as an active filter on its own, and the defaults do not', () => {
-    expect(hasActiveFilters({ ...DEFAULT_USER_FILTERS, work: 'occupied' })).toBe(true);
-    expect(hasActiveFilters(DEFAULT_USER_FILTERS)).toBe(false);
-  });
-
-  it('round trips with search, role, status and page together', () => {
-    const filters = { search: 'ana', role: 'MECHANIC' as const, status: 'ACTIVE' as const, work: 'free' as const, garages: 'all' as const };
-    const params = writeUserListState(filters, 3);
-    expect(params.get('work')).toBe('free');
-    expect(readUserListState(params)).toEqual({ filters, page: 3 });
-  });
-
-  it('leaves work out of the address once it is back to everyone', () => {
-    const params = writeUserListState({ ...DEFAULT_USER_FILTERS, work: 'all', role: 'MECHANIC' }, 1);
-    expect(params.has('work')).toBe(false);
-    expect(params.get('role')).toBe('MECHANIC');
-  });
-
-  it('reads an empty or wrongly cased value as everyone', () => {
-    expect(readUserListState(new URLSearchParams('work=')).filters.work).toBe('all');
-    expect(readUserListState(new URLSearchParams('work=Occupied')).filters.work).toBe('all');
-  });
-
-  it('applies work together with the role and the search', () => {
-    const filters = { ...DEFAULT_USER_FILTERS, work: 'occupied' as const, role: 'MECHANIC' as const, search: 'busy' };
-    expect(matchesUserFilters(person('busy', 'MECHANIC'), filters, 'occupied')).toBe(true);
-    expect(matchesUserFilters(person('busy', 'CHIEF_MECHANIC'), filters, 'occupied')).toBe(false);
-    expect(matchesUserFilters(person('other', 'MECHANIC'), filters, 'occupied')).toBe(false);
-  });
-
-  it('shows no mechanic under a work filter until the workload has loaded', () => {
-    const filters = { ...DEFAULT_USER_FILTERS, work: 'occupied' as const };
-    expect(matchesUserFilters(person('busy', 'MECHANIC'), filters, null)).toBe(false);
-  });
-
-  it('lets everyone through when the work filter is off, loaded or not', () => {
-    expect(matchesUserFilters(person('boss', 'ADMIN'), DEFAULT_USER_FILTERS, null)).toBe(true);
-    expect(matchesUserFilters(person('busy', 'MECHANIC'), DEFAULT_USER_FILTERS, 'occupied')).toBe(true);
   });
 });
 

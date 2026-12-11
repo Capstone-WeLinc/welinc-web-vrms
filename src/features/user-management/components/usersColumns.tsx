@@ -1,39 +1,53 @@
 import type { Column } from '../../../components/shared/data-table/types';
-import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { MechanicWorkload } from '../../../lib/api/vrmsConfigApi';
 import type { TeamMember } from '../../../types';
-import { getAccountStatus } from '../lib/accountStatus';
-import { UserNameCell, UserRoleCell } from './UserCells';
+import { personGarages } from '../lib/personGarages';
+import type { UserTab } from '../lib/userFilters';
+import { UserPersonCell, UserRoleCell, UserStatusCell } from './UserCells';
 import { UserGaragesCell } from './UserGaragesCell';
 import { UserWorkCell } from './UserWorkCell';
 
+type ColumnsContext = {
+  currentUserId: string | undefined;
+  isMobile: boolean;
+  tab: UserTab;
+  workload: ReadonlyMap<string, MechanicWorkload> | null;
+};
+
 /**
- * The Users table (spec 0006, AC-6). Desktop shows name and email in one User column; a phone
- * card needs them apart, as its title and subtitle, so each layout gets its own set. Work shows a
- * mechanic's Occupied or Free and open counts (feature 57).
+ * Spec 0050, AC-1 and AC-6: Name (with email), Role, Garage, and Work in the Active tab or Status in
+ * the Inactive and Deleted tabs. Name, Role, Garage and Work sort; Work is off until the workload
+ * lands (AC-11). A phone card takes the name and email apart as its title and subtitle.
  */
-export function usersColumns(
-  currentUserId: string | undefined,
-  isMobile: boolean,
-  workload: ReadonlyMap<string, MechanicWorkload> | null,
-): Column<TeamMember>[] {
-  const name = (user: TeamMember) => <UserNameCell user={user} isSelf={user.id === currentUserId} />;
+export function usersColumns({ currentUserId, isMobile, tab, workload }: ColumnsContext): Column<TeamMember>[] {
+  const last: Column<TeamMember> =
+    tab === 'active'
+      ? {
+          id: 'work',
+          header: 'Work',
+          mobile: 'field',
+          sortable: workload ? true : 'disabled',
+          className: 'w-3/10',
+          cell: (user) => <UserWorkCell user={user} workload={workload} />,
+        }
+      : { id: 'status', header: 'Status', mobile: 'field', className: 'w-3/10', cell: (user) => <UserStatusCell user={user} /> };
 
   const rest: Column<TeamMember>[] = [
-    { id: 'role', header: 'Role', mobile: 'field', cell: (user) => <UserRoleCell user={user} /> },
+    { id: 'role', header: 'Role', mobile: 'field', sortable: true, className: 'w-1/6', cell: (user) => <UserRoleCell user={user} /> },
     {
-      id: 'status',
-      header: 'Status',
-      mobile: 'badge',
-      cell: (user) => <StatusBadge status={getAccountStatus(user)} />,
+      id: 'garage',
+      header: 'Garage',
+      mobile: 'field',
+      sortable: true,
+      className: 'w-1/5 max-w-0',
+      cell: (user) => <UserGaragesCell view={personGarages(user, workload)} />,
     },
-    { id: 'work', header: 'Work', mobile: 'field', cell: (user) => <UserWorkCell user={user} workload={workload} /> },
-    { id: 'garages', header: 'Garages', mobile: 'field', cell: (user) => <UserGaragesCell user={user} /> },
+    last,
   ];
 
   if (isMobile) {
     return [
-      { id: 'name', header: 'Name', mobile: 'title', cell: name },
+      { id: 'name', header: 'Name', mobile: 'title', cell: (user) => user.name },
       { id: 'email', header: 'Email', mobile: 'subtitle', cell: (user) => <span className="break-all">{user.email}</span> },
       ...rest,
     ];
@@ -41,14 +55,11 @@ export function usersColumns(
 
   return [
     {
-      id: 'user',
-      header: 'User',
-      cell: (user) => (
-        <span className="flex min-w-0 flex-col gap-0.5">
-          {name(user)}
-          <span className="text-body break-all text-muted-foreground">{user.email}</span>
-        </span>
-      ),
+      id: 'name',
+      header: 'Name',
+      sortable: true,
+      className: 'max-w-0',
+      cell: (user) => <UserPersonCell user={user} isSelf={user.id === currentUserId} />,
     },
     ...rest,
   ];

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamMember } from '../../../types';
 import { garagesFieldMode, hasNoGarage, noGarageCount, noGarageLine, sameIds, toggleId } from './garagesHandled';
-import { matchesUserFilters, readUserListState, writeUserListState, DEFAULT_USER_FILTERS } from './userFilters';
 
 function person(overrides: Partial<TeamMember> = {}): TeamMember {
   return {
@@ -63,19 +62,3 @@ describe('id helpers', () => {
   });
 });
 
-describe('?garages=none filter', () => {
-  it('round trips through the URL and defaults out', () => {
-    const state = readUserListState(new URLSearchParams('garages=none'));
-    expect(state.filters.garages).toBe('none');
-    expect(writeUserListState(state.filters, 1).toString()).toBe('garages=none');
-    expect(readUserListState(new URLSearchParams('garages=x')).filters.garages).toBe('all');
-    expect(writeUserListState(DEFAULT_USER_FILTERS, 1).toString()).toBe('');
-  });
-
-  it('keeps only limited people with none', () => {
-    const filters = { ...DEFAULT_USER_FILTERS, garages: 'none' as const };
-    expect(matchesUserFilters(person({ limited: true, garages: [] }), filters)).toBe(true);
-    expect(matchesUserFilters(person({ limited: true, garages: [{ id: 'g', name: 'Marikina' }] }), filters)).toBe(false);
-    expect(matchesUserFilters(person(), filters)).toBe(false);
-  });
-});

@@ -11,6 +11,10 @@ export type Column<T> = {
   mobile?: 'title' | 'subtitle' | 'badge' | 'field' | 'hidden';
   /** 'end' for money and counts (tabular-nums). */
   align?: 'start' | 'end';
+  /** Opt in: the header sorts through DataTableProps.sort; 'disabled' shows it but can't be pressed. */
+  sortable?: boolean | 'disabled';
+  /** Desktop cell and header classes, such as a width. */
+  className?: string;
 };
 
 export type RowAction = {
@@ -33,6 +37,21 @@ export type PaginationState = {
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
+  /** The text on the left; "Page 1 of 3" by default. */
+  pageInfo?: (page: number, last: number) => string;
+  /** Leaves out the Go to page field. */
+  hideGoTo?: boolean;
+  /** Shown after the page text, such as a keyboard hint. */
+  note?: ReactNode;
+};
+
+export type SortDirection = 'asc' | 'desc';
+
+export type TableSort = {
+  /** The id of the sorted column. */
+  key: string;
+  dir: SortDirection;
+  onSort: (key: string) => void;
 };
 
 export type DataTableProps<T> = {
@@ -65,6 +84,17 @@ export type DataTableProps<T> = {
    * a heading between cards on phones. Only consecutive rows are merged.
    */
   groupBy?: (row: T) => { key: string; label: string };
+  /** Opt in: headers of `sortable` columns become sort buttons with aria-sort. */
+  sort?: TableSort;
+  /**
+   * Opt in (desktop): one row in the tab order at a time; ↑ ↓ move, Home and End jump, Enter
+   * opens. Rows carry `data-row-id`, and the focused row shows the ring only, no tint.
+   */
+  rowNavigation?: boolean;
+  /** Opt in (desktop): a quiet word shown before the row menu while the row is hovered, such as "Open". */
+  rowHint?: string;
+  /** Opt in: from 768px up the card fills its parent's height and the rows scroll inside it. */
+  fill?: boolean;
 };
 
 export type RowGroup<T> = { key: string; label: string | null; rows: T[] };

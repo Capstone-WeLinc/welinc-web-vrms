@@ -1,5 +1,5 @@
-import type { KeyboardEvent } from 'react';
-import { MoreVertical } from 'lucide-react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronRight, ChevronUp, MoreVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,7 +17,30 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
 import { Pagination } from './Pagination';
-import { groupRows, type Column, type DataTableProps, type RowAction } from './types';
+import { groupRows, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
+
+/** Opt in sort header: a button that flips the column, with aria-sort on its th. */
+function SortHeader<T>({ column, sort }: { column: Column<T>; sort: TableSort }) {
+  const active = sort.key === column.id;
+  const Icon = sort.dir === 'asc' ? ChevronUp : ChevronDown;
+  return (
+    <button
+      type="button"
+      disabled={column.sortable === 'disabled'}
+      onClick={() => sort.onSort(column.id)}
+      className={cn(
+        '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+        active && 'font-semibold text-foreground',
+      )}
+    >
+      {column.header}
+      {active && <Icon aria-hidden="true" className="size-3.5" />}
+    </button>
+  );
+}
+
+const ariaSort = <T,>(column: Column<T>, sort?: TableSort) =>
+  sort && column.sortable && sort.key === column.id ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined;
 
 const SKELETON_ROWS = 5;
 
@@ -97,17 +120,34 @@ function DesktopTable<T>({
   label,
   groupBy,
   flashIds,
+  sort,
+  rowNavigation,
+  rowHint,
+  fill,
 }: DataTableProps<T>) {
   const phase = useFlashPhase(flashIds?.size ? flashIds : null);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  // Roving tab stop: the last focused row while it is still shown, else the first row
+  const tabStopId = rowNavigation ? (rows.some((row) => getRowId(row) === focusedId) ? focusedId : rows[0] ? getRowId(rows[0]) : null) : null;
   const skeletonCount = Math.min(pagination?.pageSize ?? SKELETON_ROWS, 10);
   const columnCount = columns.length + (rowActions ? 1 : 0);
   const alignClass = (column: Column<T>) => (column.align === 'end' ? 'text-right tabular-nums' : 'text-left');
 
   const onRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, row: T) => {
+    if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onRowClick?.(row);
+      return;
     }
+    if (!rowNavigation || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    const all = Array.from(bodyRef.current?.querySelectorAll<HTMLElement>('tr[data-row-id]') ?? []);
+    const at = all.indexOf(e.currentTarget);
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : at + (e.key === 'ArrowDown' ? 1 : -1);
+    const target = all[Math.max(0, Math.min(all.length - 1, to))];
+    e.preventDefault();
+    target?.focus();
   };
 
   return (
@@ -117,19 +157,20 @@ function DesktopTable<T>({
           {columns.map((column) => (
             <TableHead
               key={column.id}
-              className={cn('h-10 px-4 text-label text-muted-strong', alignClass(column))}
+              aria-sort={ariaSort(column, sort)}
+              className={cn('h-10 px-4 text-label text-muted-strong', fill && 'sticky top-0 z-10 bg-muted', alignClass(column), column.className)}
             >
-              {column.header}
+              {sort && column.sortable ? <SortHeader column={column} sort={sort} /> : column.header}
             </TableHead>
           ))}
           {rowActions && (
-            <TableHead className="sticky right-0 z-10 w-14 bg-muted px-4">
+            <TableHead className={cn('sticky right-0 z-10 bg-muted px-4', fill && 'top-0 z-20', rowHint ? 'w-28' : 'w-14')}>
               <span className="sr-only">Actions</span>
             </TableHead>
           )}
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody ref={bodyRef}>
         {state === 'loading'
           ? Array.from({ length: skeletonCount }, (_, index) => (
               <TableRow key={index}>
@@ -158,24 +199,36 @@ function DesktopTable<T>({
               ...group.rows.map((row) => (
               <TableRow
                 key={getRowId(row)}
-                tabIndex={onRowClick ? 0 : undefined}
+                tabIndex={onRowClick ? (rowNavigation ? (getRowId(row) === tabStopId ? 0 : -1) : 0) : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onKeyDown={onRowClick ? (e) => onRowKeyDown(e, row) : undefined}
+                onFocus={rowNavigation ? (e) => e.target === e.currentTarget && setFocusedId(getRowId(row)) : undefined}
+                data-row-id={rowNavigation ? getRowId(row) : undefined}
                 data-flash={flashIds?.has(getRowId(row)) ? (phase ?? undefined) : undefined}
                 className={cn(
+                  'group/row',
                   onRowClick &&
-                    'cursor-pointer outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                    'cursor-pointer outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  onRowClick && !rowNavigation && 'focus-visible:bg-muted/50',
                   flashIds?.has(getRowId(row)) && phase && 'live-flash',
                 )}
               >
                 {columns.map((column) => (
-                  <TableCell key={column.id} className={cn('h-14 px-4 whitespace-normal text-foreground', alignClass(column))}>
+                  <TableCell key={column.id} className={cn('h-14 px-4 whitespace-normal text-foreground', alignClass(column), column.className)}>
                     {column.cell(row)}
                   </TableCell>
                 ))}
                 {rowActions && (
-                  <TableCell className="sticky right-0 bg-card px-4 text-right">
-                    <RowActionsMenu actions={rowActions(row)} touch={false} label={rowActionsLabel(row)} rowId={getRowId(row)} />
+                  <TableCell className={cn('sticky right-0 bg-card px-4 text-right', rowHint && 'group-hover/row:bg-transparent')}>
+                    <span className="inline-flex items-center justify-end gap-1">
+                      {rowHint && onRowClick && (
+                        <span aria-hidden="true" className="inline-flex items-center text-small text-muted-foreground opacity-0 group-hover/row:opacity-100">
+                          {rowHint}
+                          <ChevronRight className="size-3.5" />
+                        </span>
+                      )}
+                      <RowActionsMenu actions={rowActions(row)} touch={false} label={rowActionsLabel(row)} rowId={getRowId(row)} />
+                    </span>
                   </TableCell>
                 )}
               </TableRow>
@@ -309,7 +362,7 @@ function MobileCards<T>({
 // One columns definition: a table from 768px up, stacked cards below.
 export function DataTable<T>(props: DataTableProps<T>) {
   const isMobile = useIsMobile();
-  const { state, rows, onRetry, errorMessage, errorKind = 'tile', errorSubject = 'list', empty, pagination } = props;
+  const { state, rows, onRetry, errorMessage, errorKind = 'tile', errorSubject = 'list', empty, pagination, fill } = props;
   const failed = errorMessage ?? 'We could not load this list.';
 
   // Previous rows stay hidden, so stale data never looks current. A page's own table fails as the
@@ -323,12 +376,16 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = <ErrorState kind="tile" subject={errorSubject} message={failed} onRetry={onRetry} />;
   } else if (state === 'ready' && rows.length === 0) {
     body = <EmptyState title={empty.title} description={empty.description} icon={empty.icon} action={empty.action} />;
+  } else if (isMobile) {
+    body = <MobileCards {...props} />;
   } else {
-    body = isMobile ? <MobileCards {...props} /> : <DesktopTable {...props} />;
+    body = <DesktopTable {...props} />;
+    // The table's own container is the scroller, so its sticky header stays in view
+    if (fill) body = <div className="min-h-0 flex-1 [&>[data-slot=table-container]]:h-full [&>[data-slot=table-container]]:overflow-auto">{body}</div>;
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-transparent bg-card shadow-card">
+    <div className={cn('overflow-hidden rounded-xl border border-transparent bg-card shadow-card', fill && 'md:flex md:min-h-0 md:flex-1 md:flex-col')}>
       {body}
       {pagination && state !== 'error' && pagination.total > 0 && <Pagination {...pagination} />}
     </div>

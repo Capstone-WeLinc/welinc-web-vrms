@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { TeamMember } from '../../../types';
 import { PersonGaragesField } from './PersonGaragesField';
+import { personGarages } from '../lib/personGarages';
 import { UserGaragesCell } from './UserGaragesCell';
 import { UserNoGarageLine } from './UserNoGarageLine';
 
@@ -16,10 +17,11 @@ const base: TeamMember = {
   isActive: true,
   deleted: false,
 };
-const cell = (user: Partial<TeamMember>) => renderToStaticMarkup(createElement(UserGaragesCell, { user: { ...base, ...user } }));
+// Spec 0050: the cell renders the Garage rule's view; an empty workload map puts nobody on the roster
+const cell = (user: Partial<TeamMember>) => renderToStaticMarkup(createElement(UserGaragesCell, { view: personGarages({ ...base, ...user }, new Map()) }));
 
 describe('UserGaragesCell', () => {
-  it('shows nothing for a person who is not limited', () => {
+  it('shows All garages for a person who is not limited and off the roster', () => {
     const html = cell({});
     expect(html).not.toContain('No garage');
     expect(html).toContain('All garages');
