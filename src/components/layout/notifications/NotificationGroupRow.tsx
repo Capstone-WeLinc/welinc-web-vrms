@@ -8,11 +8,12 @@ import {
   targetPath,
   titleParts,
 } from '../../../lib/notifications/notificationDisplay';
+import { TONE_CLASS, notificationKind } from '../../../lib/notifications/notificationKind';
 import type { NotificationGroup } from '../../../lib/api/notificationsApi';
 import type { NotificationPanelState } from './useNotificationPanel';
 
 /**
- * Spec 0031, AC-7 and AC-8: one ticket's notifications as one row: a plain title with the plate,
+ * Spec 0031, AC-7 and AC-8: one ticket's notifications as one row: a tinted type icon, a plain title with the plate,
  * one muted detail line (with "3 updates" when several sit on the ticket) and the time on the
  * right. Unread shows a small dot and a darker title. Clicking opens the target and marks the
  * group read; the ticket page keeps the history.
@@ -30,6 +31,8 @@ export function NotificationGroupRow({
   const unread = group.unreadCount > 0;
   const title = titleParts(latest.title, group.ticket);
   const detail = detailText(latest.message, group.ticket ? null : groupContext(latest.actionTarget), group.itemCount);
+  const kind = notificationKind(latest);
+  const Icon = kind.icon;
   const open = () => {
     panel.markGroupRead(group);
     onNavigate(targetPath(latest.actionTarget, latest.data));
@@ -45,6 +48,12 @@ export function NotificationGroupRow({
         onClick={open}
         className="flex w-full items-center gap-3 py-3 pr-4 pl-5 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
+        <span
+          aria-hidden="true"
+          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[kind.tone])}
+        >
+          <Icon className="size-4.5" />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
             className={cn(
