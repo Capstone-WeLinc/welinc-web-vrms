@@ -19,6 +19,8 @@ export function nextTrip(trips: { available: boolean; items?: UpcomingTrip[] } |
 /** A trip that leaves before the ticket's due time: BMS sends Manila calendar values, so the date is read at +08:00. */
 export function leavesBeforeDue(trip: Pick<UpcomingTrip, 'serviceDate' | 'dispatchTime'>, dueAt: string | null | undefined): boolean {
   if (!dueAt) return false;
-  const leaves = new Date(`${trip.serviceDate}T${trip.dispatchTime ?? '00:00'}:00+08:00`).getTime();
+  // BMS may send "6:30": pad it, or the moment would be Invalid Date
+  const [h = '0', min = '0'] = (trip.dispatchTime ?? '00:00').split(':');
+  const leaves = new Date(`${trip.serviceDate}T${h.padStart(2, '0')}:${min.padStart(2, '0')}:00+08:00`).getTime();
   return Number.isFinite(leaves) && leaves < new Date(dueAt).getTime();
 }

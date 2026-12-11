@@ -18,4 +18,16 @@ describe('leavesBeforeDue', () => {
     expect(leavesBeforeDue(trip, '2026-12-04T06:00:00Z')).toBe(false); // due 14:00 Manila
     expect(leavesBeforeDue(trip, null)).toBe(false);
   });
+
+  it('reads unpadded and padded BMS times', () => {
+    const at = (dispatchTime: string) => ({ ...trip, dispatchTime });
+    // 6:30 Manila is 22:30Z the day before
+    expect(leavesBeforeDue(at('6:30'), '2026-12-03T22:31:00Z')).toBe(true);
+    expect(leavesBeforeDue(at('6:30'), '2026-12-03T22:29:00Z')).toBe(false);
+    expect(leavesBeforeDue(at('06:30'), '2026-12-03T22:31:00Z')).toBe(true);
+    expect(leavesBeforeDue(at('06:30'), '2026-12-03T22:29:00Z')).toBe(false);
+    // 18:05 Manila is 10:05Z
+    expect(leavesBeforeDue(at('18:05'), '2026-12-04T10:06:00Z')).toBe(true);
+    expect(leavesBeforeDue(at('18:05'), '2026-12-04T10:04:00Z')).toBe(false);
+  });
 });
