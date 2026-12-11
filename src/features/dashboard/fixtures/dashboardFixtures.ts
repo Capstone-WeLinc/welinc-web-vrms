@@ -38,6 +38,8 @@ function rows(now: number, list: [string, string, DashboardNeedKind, string, num
     kind,
     text,
     since: new Date(now - hoursAgo * HOUR).toISOString(),
+    // Spec 0049, AC-21: a hold to confirm older than a day shows its age amber
+    ...(kind === 'holdToConfirm' && hoursAgo > 24 && { amber: true }),
   }));
 }
 
@@ -54,10 +56,13 @@ const ADMIN_NEEDS: [string, string, DashboardNeedKind, string, number][] = [
 
 const CHIEF_NEEDS: [string, string, DashboardNeedKind, string, number][] = [
   ['DJT 8840', 'Sta. Rosa', 'late', 'Late, no word from the shop', 74],
+  ['NBT 6340', 'Sta. Rosa', 'partsLate', 'Parts late, expected Tue', 30],
+  ['NFL 2287', 'Sta. Rosa', 'holdTooLong', 'On hold 9 days, waiting for parts', 216],
   ['NDG 5821', 'Sta. Rosa', 'signoff', 'Pedro finished, ready to sign off', 28],
   ['NCV 3390', 'Sta. Rosa', 'signoff', 'Juan finished, ready to sign off', 20],
   ['NQA 5507', 'Sta. Rosa', 'bms', 'BMS needs it by Thu', 3],
   ['NHW 4417', 'Sta. Rosa', 'noMechanic', 'Moved here from Pulilan, no mechanic', 2],
+  ['NMV 3318', 'Sta. Rosa', 'holdToConfirm', 'The mechanic put it on hold, waiting for parts', 27],
   ['NEB 6613', 'Sta. Rosa', 'handoff', 'Arvin wants to hand it off', 2],
   ['NPD 4092', 'Sta. Rosa', 'vmms', 'VMMS found a brake problem', 1],
   ['NRX 5126', 'Sta. Rosa', 'signoff', 'Isabel finished, ready to sign off', 1],

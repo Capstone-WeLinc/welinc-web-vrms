@@ -69,3 +69,49 @@ describe('nextSendWords', () => {
     expect(nextSendWords('2026-12-13T23:00:00Z', now)).toMatch(/^Mon.*14.* at 07:00$/);
   });
 });
+
+describe('holds report formatting (spec 0049, AC-24)', async () => {
+  const { breakdownCell, DATE_BASIS, isNumericColumn } = await import('./reports');
+  const { captionText, splitTiles, splitFilters, FILTER_LABELS } = await import('./reportView');
+  const { parseQuery, toParams } = await import('./reportQuery');
+
+  it('reads a duration as days and hours and right aligns it', () => {
+    expect(formatCell(3185, 'duration')).toBe('2 d 5 h');
+    expect(formatCell(null, 'duration')).toBe('');
+    expect(breakdownCell(null, 'duration')).toBe('–');
+    expect(isNumericColumn('duration')).toBe(true);
+    expect(isNumericColumn('text')).toBe(false);
+  });
+
+  it('names the start date basis', () => {
+    expect(DATE_BASIS.started).toBe('By start date');
+  });
+
+  it('puts holds in the headline and the top reason as words in the caption', () => {
+    const tiles = [
+      { id: 'holds', label: 'Holds', type: 'int' as const, value: 12 },
+      { id: 'totalTime', label: 'Total time on hold', type: 'duration' as const, value: 4380 },
+      { id: 'lateShare', label: 'Past their expected date', type: 'percent' as const, value: 25 },
+      { id: 'topReason', label: 'Top reason', type: 'text' as const, value: 'Waiting for parts' },
+    ];
+    const parts = splitTiles('holds', tiles)!;
+    expect(parts.head.id).toBe('holds');
+    expect(parts.caption.map((t) => captionText('holds', t, tiles))).toEqual([
+      '3 d 1 h total time on hold',
+      '25% past their expected date',
+      'Top reason: Waiting for parts',
+    ]);
+  });
+
+  it('offers the decision filter after the reason', () => {
+    expect(FILTER_LABELS.decision).toBe('Decision');
+    const { panel, more } = splitFilters(['period', 'garageId', 'reasonId', 'decision']);
+    expect([...panel, ...more]).toEqual(['period', 'garageId', 'reasonId', 'decision']);
+  });
+
+  it('keeps the decision filter in the address', () => {
+    const query = parseQuery(new URLSearchParams('decision=PENDING,REJECTED'));
+    expect(query.filters.decision).toEqual(['PENDING', 'REJECTED']);
+    expect(toParams(query).get('decision')).toBe('PENDING,REJECTED');
+  });
+});

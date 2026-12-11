@@ -54,7 +54,11 @@ export type DashboardNeedKind =
   | 'costs'
   | 'signoff'
   | 'handoff'
-  | 'noMechanic';
+  | 'noMechanic'
+  // Spec 0049, AC-21
+  | 'partsLate'
+  | 'holdTooLong'
+  | 'holdToConfirm';
 
 export interface DashboardNeedRow {
   ticketId: string | null;
@@ -64,6 +68,8 @@ export interface DashboardNeedRow {
   kind: DashboardNeedKind;
   text: string;
   since: string;
+  /** Spec 0049, AC-21: a Hold to confirm older than `tickets.hold_confirm_hours`; its age shows amber. */
+  amber?: boolean;
 }
 
 export interface DashboardNeedYou {

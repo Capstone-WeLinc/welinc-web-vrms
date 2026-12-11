@@ -1,4 +1,5 @@
 import type { CellValue, ColumnType, Frequency, ReportGroup, ReportInfo, Subscription } from '@/lib/api/reportsApi';
+import { formatMinutesSpan } from '@/lib/utils/format';
 
 // Spec 0041, AC-2 and AC-44 to AC-47: the pure rules of the /reports landing.
 
@@ -51,6 +52,7 @@ export const SAMPLE_COLUMNS: Record<string, string[]> = {
   'repair-costs': ['period', 'tickets', 'total', 'change'],
   'outsourced-repairs': ['jobOrder', 'shop', 'daysAtShop', 'dueResult'],
   'mechanic-workload': ['mechanic', 'openNow', 'closed', 'onTimePercent'],
+  holds: ['plate', 'reason', 'timeOnHold', 'decision'],
 };
 
 export const DATE_BASIS: Record<ReportInfo['dateBasis'], string> = {
@@ -59,6 +61,8 @@ export const DATE_BASIS: Record<ReportInfo['dateBasis'], string> = {
   closed: 'By closed date',
   due: 'By due date',
   sent: 'By sent date',
+  // Spec 0049, AC-24: the Holds report's period is on the hold's start
+  started: 'By start date',
 };
 
 /** AC-17: what an empty result says. */
@@ -91,9 +95,23 @@ export function formatCell(value: CellValue, type: ColumnType): string {
   if (value === null || value === '') return '';
   if (type === 'peso') return peso.format(Number(value));
   if (type === 'percent') return `${number.format(Number(value))}%`;
+  // Spec 0049, AC-24: "2 d 5 h"
+  if (type === 'duration') return formatMinutesSpan(Number(value));
   if (type === 'int' || type === 'decimal') return number.format(Number(value));
   if (type === 'date' || type === 'datetime') return day.format(new Date(value));
   return String(value);
+}
+
+/** Columns that right align and use tabular figures; spec 0049 adds `duration`. */
+const NUMERIC_TYPES: ColumnType[] = ['peso', 'int', 'decimal', 'percent', 'duration'];
+
+export function isNumericColumn(type: ColumnType) {
+  return NUMERIC_TYPES.includes(type);
+}
+
+/** Spec 0049, AC-24: a breakdown cell; an empty one reads as a dash. */
+export function breakdownCell(value: CellValue, type: ColumnType): string {
+  return formatCell(value, type) || '–';
 }
 
 /** AC-21 and AC-22: why a format can't be chosen for this many rows, or null. */

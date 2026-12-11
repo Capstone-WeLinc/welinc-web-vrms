@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Info } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface TicketBannerStripProps {
   /** Single-line summary shown in the compact strip; truncates with an ellipsis when long. */
@@ -9,19 +10,27 @@ interface TicketBannerStripProps {
   actions?: ReactNode;
   /** Extra details revealed inside the same banner when Details is open. */
   details: ReactNode;
+  /** Spec 0049, AC-17: `danger` for a hold past its date; `info` (the default) otherwise. */
+  tone?: 'info' | 'danger';
 }
+
+const TONES = {
+  info: { box: 'border-primary/20 bg-primary/5', rule: 'border-primary/15', icon: Info, accent: 'text-primary' },
+  danger: { box: 'border-destructive/30 bg-destructive/10', rule: 'border-destructive/20', icon: AlertCircle, accent: 'text-destructive' },
+} as const;
 
 /**
  * Compact desktop (`lg+`) info banner strip for the ticket detail page: at most 48px tall while closed,
  * with a Details/Hide toggle that opens the rest inside the same box.
  */
-export function TicketBannerStrip({ summary, actions, details }: TicketBannerStripProps) {
+export function TicketBannerStrip({ summary, actions, details, tone = 'info' }: TicketBannerStripProps) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
+  const { box, rule, icon: Icon, accent } = TONES[tone];
   return (
-    <div className="hidden rounded-lg border border-primary/20 bg-primary/5 text-body text-foreground lg:block">
+    <div className={cn('hidden rounded-lg border', box, 'text-body text-foreground lg:block')}>
       <div className="flex items-center gap-2 px-3 py-1">
-        <Info aria-hidden="true" className="size-4 shrink-0 text-primary" />
+        <Icon aria-hidden="true" className={cn('size-4 shrink-0', accent)} />
         <p className="min-w-0 flex-1 truncate">{summary}</p>
         <div className="flex shrink-0 items-center gap-2">
           <Button
@@ -38,7 +47,7 @@ export function TicketBannerStrip({ summary, actions, details }: TicketBannerStr
           {actions}
         </div>
       </div>
-      <div id={detailsId} hidden={!open} className="border-t border-primary/15 px-3 py-2.5 pl-9 break-words">
+      <div id={detailsId} hidden={!open} className={cn('border-t', rule, 'px-3 py-2.5 pl-9 break-words')}>
         {details}
       </div>
     </div>

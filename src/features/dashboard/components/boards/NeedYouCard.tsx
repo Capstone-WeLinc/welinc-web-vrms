@@ -14,7 +14,13 @@ function Row({ row, now, showGarage }: { row: DashboardNeedRow; now: number; sho
         <span className="flex items-baseline gap-2">
           <PlateText plate={row.plate} />
           {showGarage && <span className="truncate text-caption text-muted-foreground">{row.garageName}</span>}
-          <span className={cn('ml-auto shrink-0 text-caption tabular-nums', age.old ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+          {/* Spec 0049, AC-21: a hold to confirm past tickets.hold_confirm_hours turns amber */}
+          <span
+            className={cn(
+              'ml-auto shrink-0 text-caption tabular-nums',
+              age.old ? 'font-semibold text-destructive' : row.amber ? 'font-semibold text-warning' : 'text-muted-foreground',
+            )}
+          >
             {age.text}
           </span>
         </span>
@@ -41,7 +47,7 @@ export function NeedYouCard({ needs, now, showGarage, className }: { needs: Dash
       </h2>
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {needs.rows.map((row) => (
-          <Row key={row.ticketId ?? row.referralId} row={row} now={now} showGarage={showGarage} />
+          <Row key={`${row.kind}-${row.ticketId ?? row.referralId}`} row={row} now={now} showGarage={showGarage} />
         ))}
       </ul>
     </BoardCard>

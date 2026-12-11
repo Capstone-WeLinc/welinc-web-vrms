@@ -156,3 +156,31 @@ beforeAll(() => {
 afterAll(() => {
   vi.useRealTimers();
 });
+
+describe('held tickets (spec 0049, AC-14)', () => {
+  const hold = (expectedOffset: number) => ({
+    reasonName: 'Waiting for parts',
+    startedAt: at(-2 * DAY),
+    expectedAt: at(expectedOffset),
+    decision: 'PENDING' as const,
+    late: false,
+  });
+
+  it('is late only past the hold date, whatever the due date says', () => {
+    expect(isOverdue({ status: 'ON_HOLD', dueAt: at(5 * HOUR), hold: hold(-HOUR) }, now)).toBe(true);
+    expect(isOverdue({ status: 'ON_HOLD', dueAt: at(-HOUR), hold: hold(HOUR) }, now)).toBe(false);
+  });
+
+  it('is never Due soon while held', () => {
+    expect(isDueSoon({ status: 'ON_HOLD', dueAt: at(HOUR), dueSoonAt: at(-HOUR), hold: hold(HOUR) }, now)).toBe(false);
+  });
+
+  it('counts the lateness from the hold date', () => {
+    expect(dueLabel({ status: 'ON_HOLD', dueAt: at(5 * HOUR), hold: hold(-3 * HOUR) }, now)?.text).toBe('Hold late by 3 h');
+    expect(dueValue({ status: 'ON_HOLD', dueAt: at(5 * HOUR), hold: hold(-3 * HOUR) }, now)?.note).toBe('hold 3 h late');
+  });
+
+  it('keeps the due date rule when the hold is not loaded', () => {
+    expect(isOverdue({ status: 'ON_HOLD', dueAt: at(-1) }, now)).toBe(true);
+  });
+});

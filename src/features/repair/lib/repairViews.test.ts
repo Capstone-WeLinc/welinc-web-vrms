@@ -42,3 +42,11 @@ describe('repair list view presets', () => {
     expect(repairListParams(DEFAULT_REPAIR_LIST_FILTERS, 1).view).toBeUndefined();
   });
 });
+
+describe('On hold preset (spec 0049, AC-20)', () => {
+  it('is a see all preset', () => {
+    expect(readRepairView('onhold')).toBe('onhold');
+    expect(viewAllowed('onhold', { seesAll: true, inRoster: false })).toBe(true);
+    expect(viewAllowed('onhold', { seesAll: false, inRoster: true })).toBe(false);
+  });
+});

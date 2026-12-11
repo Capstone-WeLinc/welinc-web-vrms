@@ -33,6 +33,11 @@ import {
 import { ApproveTransferDialog } from '../components/transfer/ApproveTransferDialog';
 import { RequestTransferDialog } from '../components/transfer/RequestTransferDialog';
 import { TransferBanner } from '../components/transfer/TransferBanner';
+import { changeHoldDate, confirmHold, rejectHold, resumeHold, startHold, type StartHoldBody } from '../../../lib/api/holdsApi';
+import { PutOnHoldDialog } from '../components/hold/PutOnHoldDialog';
+import { ChangeHoldDateDialog } from '../components/hold/ChangeHoldDateDialog';
+import { HoldBanner, HoldToConfirmNote } from '../components/hold/HoldBanner';
+import { canPutOnHold, detailHold, HOLD_REASON_MIN } from '../lib/hold';
 import { OutsourceJobPanel } from '../components/outsource/OutsourceJobPanel';
 import { SendToShopDialog } from '../components/outsource/SendToShopDialog';
 import { CloseShopJobDialog } from '../components/outsource/CloseShopJobDialog';
@@ -155,6 +160,11 @@ export function RepairDetailPage() {
   const [expedite, setExpedite] = useState<{ request: ExpediteRequest; kind: 'accept' | 'decline' } | null>(null);
   // Spec 0034: the transfer request dialog open now, if any
   const [transfer, setTransfer] = useState<'request' | 'approve' | 'reject' | null>(null);
+  // Spec 0049: the hold dialog open now, and the hold a Reject is for
+  const [holdDialog, setHoldDialog] = useState<'start' | 'date' | { reject: string } | null>(null);
+  const [holdBusy, setHoldBusy] = useState(false);
+  // Spec 0049, AC-8: confirm or reject holds; an approver may also hold any ticket in their garages
+  const approvesHolds = useCan('ticket.hold.approve');
   // Spec 0038, 0002 AC-15: the Send to outside shop dialog
   const [shopSend, setShopSend] = useState(false);
   // Spec 0038, 0003 AC-32: the Close shop job dialog
@@ -176,7 +186,7 @@ export function RepairDetailPage() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const { state, ticket, loadedAt, errorCode, errorMessage, errorGarage, replace, reload, retry } = useRepairTicket(repairId, {
     // The status dialogs are keyed on the ticket's version, so a refetch would clear a typed note
-    paused: dialog !== null || expedite !== null || transfer !== null || shopSend || shopClose || shopDecision !== null,
+    paused: dialog !== null || expedite !== null || transfer !== null || holdDialog !== null || shopSend || shopClose || shopDecision !== null,
     // Spec 0019, AC-23: removed from the ticket (403) or the ticket is gone (404) while it was open
     onGone: (code) => {
       showToast(
@@ -340,6 +350,45 @@ export function RepairDetailPage() {
       throw err;
     }
   };
+  /**
+   * Spec 0049: every hold write answers the ticket. A ticket or hold that changed first (STALE,
+   * HOLD_OPEN, HOLD_DECIDED, NO_MECHANIC) closes the dialog, says why and reloads; a refused move
+   * does the same; anything else stays in the dialog.
+   */
+  const holdWrite = async (send: () => Promise<RepairTicket & { clockSwitched?: { plate: string } | null }>, done: string) => {
+    try {
+      const updated = await send();
+      if (updated.clockSwitched) setSwitchedState({ ticketId: ticket.id, plate: updated.clockSwitched.plate });
+      setHoldDialog(null);
+      replace(updated);
+      showToast(done, 'success');
+    } catch (err) {
+      const code = getConflictCode(err);
+      if (getApiErrorStatus(err) === 409 || getInvalidTransition(err)) {
+        setHoldDialog(null);
+        showToast(
+          code === 'HOLD_DECIDED' ? 'This hold was already decided.' : getApiErrorMessage(err, STALE_TICKET_MESSAGE),
+          'warning',
+        );
+        void reload();
+        return;
+      }
+      throw err;
+    }
+  };
+  const sendHold = (body: Omit<StartHoldBody, 'lastUpdatedAt'>) =>
+    holdWrite(() => startHold(ticket.id, { ...body, lastUpdatedAt: ticket.updatedAt }), 'Put on hold');
+  // The buttons outside a dialog show their error as a toast
+  const holdButton = (send: () => Promise<RepairTicket & { clockSwitched?: { plate: string } | null }>, done: string) => {
+    if (holdBusy) return;
+    setHoldBusy(true);
+    holdWrite(send, done)
+      .catch((err: unknown) => showToast(getApiErrorMessage(err, 'That didn’t go through. Try again.'), 'error'))
+      .finally(() => setHoldBusy(false));
+  };
+  const resumeTicket = () =>
+    holdButton(() => resumeHold(ticket.id, { lastUpdatedAt: ticket.updatedAt, ...statusClockExtras(ticket.timeLog) }), 'Job resumed');
+  const confirmTicketHold = (holdId: string) => holdButton(() => confirmHold(ticket.id, holdId, ticket.updatedAt), 'Hold confirmed');
   const withdrawRequest = (id: string) =>
     decideTransfer(() => withdrawTransfer(id), 'Transfer request withdrawn.').catch((err: unknown) =>
       showToast(getApiErrorMessage(err, 'That didn’t withdraw. Try again.'), 'error'),
@@ -708,6 +757,11 @@ export function RepairDetailPage() {
   const canEditDetails = !readOnly && ticket.can.edit && ticketEditable(ticket);
   const canEditMechanics = !readOnly && ticket.can.assign && ticketEditable(ticket);
   const canAskTransfer = !readOnly && ticket.canRequestTransfer === true;
+  // Spec 0049, AC-5 and AC-17: Put on hold; the server checks the garage rules again
+  const openHold = detailHold(ticket);
+  const mayHold =
+    !readOnly &&
+    canPutOnHold(ticket, { approver: approvesHolds, assignedToMe: !!ticket.timeLog?.totals.perPerson.some((p) => p.isMe) });
 
   /**
    * AC-13: scroll to the Photos card and focus the needed group's add tile (the file picker can't start after the
@@ -777,6 +831,37 @@ export function RepairDetailPage() {
             const request = ticket.transferRequest!;
             return decideTransfer(() => rejectTransfer(request.id, reason.trim()), 'Transfer request rejected.');
           }}
+        />
+      )}
+      {holdDialog === 'start' && (
+        <PutOnHoldDialog open onOpenChange={(open) => !open && setHoldDialog(null)} repairNumber={rep} approver={approvesHolds} onSubmit={sendHold} />
+      )}
+      {holdDialog === 'date' && openHold && (
+        <ChangeHoldDateDialog
+          open
+          onOpenChange={(open) => !open && setHoldDialog(null)}
+          expectedAt={openHold.expectedAt}
+          startedAt={openHold.startedAt}
+          onSubmit={(body) => holdWrite(() => changeHoldDate(ticket.id, { ...body, lastUpdatedAt: ticket.updatedAt }), 'Hold date changed')}
+        />
+      )}
+      {typeof holdDialog === 'object' && holdDialog !== null && (
+        <TicketNoteDialog
+          open
+          onOpenChange={(open) => !open && setHoldDialog(null)}
+          title="Reject this hold?"
+          description={
+            openHold?.id === holdDialog.reject
+              ? 'The ticket goes back to In progress with its old due date, and the mechanic sees your reason.'
+              : 'The time on hold gives the ticket no extra days, and the mechanic sees your reason.'
+          }
+          fieldLabel="Why"
+          requiredMessage="Say why the hold is rejected."
+          minLength={HOLD_REASON_MIN}
+          confirmLabel="Reject hold"
+          onSubmit={(reason) =>
+            holdWrite(() => rejectHold(ticket.id, holdDialog.reject, { reason: reason.trim(), lastUpdatedAt: ticket.updatedAt }), 'Hold rejected')
+          }
         />
       )}
       {shopSend && (
@@ -931,6 +1016,7 @@ export function RepairDetailPage() {
                         onOverride={!readOnly && overridesStatus ? () => edits.open('override', ticket) : undefined}
                         onOutsource={!readOnly && ticket.can.outsource ? () => setShopSend(true) : undefined}
                         onBringBack={!readOnly && canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
+                        onPutOnHold={mayHold ? () => setHoldDialog('start') : undefined}
                       />
                     )}
                   </>
@@ -938,6 +1024,31 @@ export function RepairDetailPage() {
               />
               {/* Prefixed: right after a send back its time equals ticket.updatedAt, the key of the dialog below */}
               {ticket.lastRejection && <SendBackBanner key={`rejection-${ticket.lastRejection.at}`} rejection={ticket.lastRejection} now={loadedAt} />}
+              {/* Spec 0049, AC-17: the open hold, or an ended one waiting for an approver */}
+              {(openHold || ticket.holdToDecide) && (
+                <div className="mb-4 flex flex-col gap-4 lg:gap-2">
+                  {openHold && (
+                    <HoldBanner
+                      hold={openHold}
+                      now={loadedAt}
+                      busy={holdBusy}
+                      onResume={!readOnly && openHold.canResume ? resumeTicket : null}
+                      onChangeDate={!readOnly && openHold.canChangeDate ? () => setHoldDialog('date') : null}
+                      onConfirm={!readOnly && openHold.canConfirm ? () => confirmTicketHold(openHold.id) : null}
+                      onReject={!readOnly && openHold.canConfirm ? () => setHoldDialog({ reject: openHold.id }) : null}
+                    />
+                  )}
+                  {ticket.holdToDecide && (
+                    <HoldToConfirmNote
+                      hold={ticket.holdToDecide}
+                      now={loadedAt}
+                      busy={holdBusy}
+                      onConfirm={!readOnly ? () => confirmTicketHold(ticket.holdToDecide!.id) : null}
+                      onReject={!readOnly ? () => setHoldDialog({ reject: ticket.holdToDecide!.id }) : null}
+                    />
+                  )}
+                </div>
+              )}
               {((ticket.expediteRequests?.length ?? 0) > 0 || ticket.transferRequest) && (
                 <div className="mb-4 flex flex-col gap-4 lg:gap-2">
                   <ExpediteBanner
@@ -990,7 +1101,7 @@ export function RepairDetailPage() {
                           onSecondary={() => setDialog('secondary')}
                           onCancel={() => setDialog('cancel')}
                           onPhotosBlocked={goToPhotos}
-                          onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+                          onChangeDue={!readOnly && ticket.can.editDueDate && ticket.status !== 'ON_HOLD' ? () => edits.open('dueDate', ticket) : undefined}
                         />,
                       )
                     )}
@@ -1013,11 +1124,12 @@ export function RepairDetailPage() {
                       onSecondary={() => setDialog('secondary')}
                       onCancel={() => setDialog('cancel')}
                       onPhotosBlocked={goToPhotos}
-                      onChangeDue={!readOnly && ticket.can.editDueDate ? () => edits.open('dueDate', ticket) : undefined}
+                      onChangeDue={!readOnly && ticket.can.editDueDate && ticket.status !== 'ON_HOLD' ? () => edits.open('dueDate', ticket) : undefined}
                       onMoveGarage={canMoveGarage(ticket) ? () => edits.open('moveGarage', ticket) : undefined}
                       onOverride={overridesStatus ? () => edits.open('override', ticket) : undefined}
                       onOutsource={ticket.can.outsource ? () => setShopSend(true) : undefined}
                       onBringBack={canBringBack(ticket) ? () => setShopDecision('bringBack') : undefined}
+                      onPutOnHold={mayHold ? () => setHoldDialog('start') : undefined}
                     />
                   ))}
                   {!wide && flash([ticket.remarks, ticket.issueDescription], notes)}

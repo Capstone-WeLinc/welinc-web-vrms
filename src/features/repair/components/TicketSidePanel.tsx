@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRightLeft, BadgeCheck, Ban, CircleAlert, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
+import { ArrowRightLeft, BadgeCheck, Ban, CircleAlert, CirclePause, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -48,6 +48,8 @@ interface StatusCardProps {
   onBringBack?: () => void;
   /** Spec 0046, AC-17: "Move to another garage" in the ⋮ menu. */
   onMoveGarage?: () => void;
+  /** Spec 0049, AC-17: "Put on hold…" in the ⋮ menu. */
+  onPutOnHold?: () => void;
   /** Boards R5 and R6: the title bar holds the ⋮ menu and the buttons; the card keeps the facts and the reason. */
   menuInTitle?: boolean;
   /** The reason is shown elsewhere (the mechanic's clock bar). */
@@ -67,6 +69,7 @@ export function MoreActions({
   onOverride,
   onOutsource,
   onBringBack,
+  onPutOnHold,
 }: {
   ticketId: string;
   cancel: TicketMove | null;
@@ -75,6 +78,7 @@ export function MoreActions({
   onOverride?: () => void;
   onOutsource?: () => void;
   onBringBack?: () => void;
+  onPutOnHold?: () => void;
 }) {
   const { showToast } = useToast();
   const copyLink = () => {
@@ -93,7 +97,13 @@ export function MoreActions({
         <Copy aria-hidden="true" />
         Copy ticket link
       </DropdownMenuItem>
-      {(onMoveGarage || onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {(onPutOnHold || onMoveGarage || onOutsource || onBringBack || onOverride || cancel) && <DropdownMenuSeparator />}
+      {onPutOnHold && (
+        <DropdownMenuItem onSelect={onPutOnHold}>
+          <CirclePause aria-hidden="true" />
+          Put on hold…
+        </DropdownMenuItem>
+      )}
       {onMoveGarage && (
         <DropdownMenuItem onSelect={onMoveGarage}>
           <ArrowRightLeft aria-hidden="true" />
@@ -162,7 +172,7 @@ export function BlockedReason({ id, actions, onPhotos }: { id: string; actions: 
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onMoveGarage, onOverride, onOutsource, onBringBack, menuInTitle = false, hideReason = false }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onMoveGarage, onOverride, onOutsource, onBringBack, onPutOnHold, menuInTitle = false, hideReason = false }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
   const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
@@ -215,6 +225,8 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
             )}
             {/* Spec 0038, 0002 AC-20: the due date follows the outside shop's promise */}
             {ticket.dueAtSource === 'OUTSOURCE' && <span className="block text-caption text-muted-foreground">Shop’s return date</span>}
+            {/* Spec 0049, AC-17: the due clock waits while the ticket is on hold */}
+            {ticket.dueAtSource === 'HOLD' && <span className="block text-caption text-muted-foreground">Paused for the hold</span>}
             {onChangeDue && (
               <Button variant="link" size="sm" className="h-auto p-0 text-caption" aria-label="Change due date" onClick={onChangeDue}>
                 Change
@@ -224,7 +236,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
         )}
       </dl>
       {!menuInTitle && (
-        <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onMoveGarage={!readOnly ? onMoveGarage : undefined} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} />
+        <MoreActions ticketId={ticket.id} cancel={!readOnly ? (cancel ?? null) : null} onCancel={onCancel} onMoveGarage={!readOnly ? onMoveGarage : undefined} onOverride={!readOnly ? onOverride : undefined} onOutsource={!readOnly ? onOutsource : undefined} onBringBack={!readOnly ? onBringBack : undefined} onPutOnHold={!readOnly ? onPutOnHold : undefined} />
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAuthStore } from '@/store/authStore';
 import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
+import { ReportBreakdown } from '../components/ReportBreakdown';
 import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
 import { usePermissions, useCan } from '@/lib/permissions/usePermissions';
 import { foreignGarageIds, foreignReportMessage } from '../../garages/pickerLogic';
@@ -244,6 +245,8 @@ export function ReportPage() {
               )}
             </div>
           </div>
+          {/* Spec 0049, AC-24: the breakdown under the summary strip, under the same filters */}
+          {!report.error && shown?.breakdown && <ReportBreakdown breakdown={shown.breakdown} />}
           {(!panelOpen || phone) && (
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
               <Button variant="outline" size="sm" onClick={() => (phone ? setSheetOpen(true) : setPanel(true))} aria-expanded={phone ? sheetOpen : false}>

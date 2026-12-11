@@ -10,7 +10,7 @@ import { formatDateTime, formatShortDate } from './format';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-type DueTicket = Pick<RepairTicket, 'status' | 'dueAt'> & Partial<Pick<RepairTicket, 'dueSoonAt'>>;
+type DueTicket = Pick<RepairTicket, 'status' | 'dueAt'> & Partial<Pick<RepairTicket, 'dueSoonAt' | 'hold'>>;
 
 /** Milliseconds since the epoch, or null when the value is missing or unparsable. */
 export function toTime(value: string | null | undefined): number | null {
@@ -37,7 +37,15 @@ function waitsOnApproval(ticket: Pick<RepairTicket, 'status'>) {
   return ticket.status === 'PENDING_APPROVAL';
 }
 
+/** Spec 0049, AC-14: an On hold ticket with its hold loaded is late only past the hold's expected date. */
+function heldExpected(ticket: DueTicket): number | null | undefined {
+  if (ticket.status !== 'ON_HOLD' || !ticket.hold) return undefined;
+  return toTime(ticket.hold.expectedAt);
+}
+
 export function isOverdue(ticket: DueTicket, now: number) {
+  const expected = heldExpected(ticket);
+  if (expected !== undefined) return expected !== null && expected < now;
   const due = toTime(ticket.dueAt);
   return isOpen(ticket) && !waitsOnApproval(ticket) && due !== null && due < now;
 }
@@ -45,6 +53,8 @@ export function isOverdue(ticket: DueTicket, now: number) {
 /** Spec 0030, AC-11: open, not overdue, and past the backend's `dueSoonAt`. */
 export function isDueSoon(ticket: DueTicket, now: number) {
   const soon = toTime(ticket.dueSoonAt);
+  // Spec 0049, AC-14: a held ticket's clock is paused, so it is never Due soon
+  if (heldExpected(ticket) !== undefined) return false;
   return isOpen(ticket) && !waitsOnApproval(ticket) && !isOverdue(ticket, now) && soon !== null && soon <= now;
 }
 
@@ -57,6 +67,8 @@ export function spanText(ms: number) {
 }
 
 export function overdueText(ticket: DueTicket, now: number) {
+  const expected = heldExpected(ticket);
+  if (expected) return `Hold late by ${spanText(now - expected)}`;
   return `Overdue by ${spanText(now - (toTime(ticket.dueAt) ?? now))}`;
 }
 
@@ -96,6 +108,10 @@ export function dueValue(ticket: DueTicket, now: number): DueValue | null {
   if (due === null || !ticket.dueAt) return null;
   const date = dueDateTime(ticket.dueAt);
   if (!isOpen(ticket) || waitsOnApproval(ticket)) return { date, note: null, overdue: false, dueSoon: false };
-  if (isOverdue(ticket, now)) return { date, note: `${spanText(now - due)} overdue`, overdue: true, dueSoon: false };
+  if (isOverdue(ticket, now)) {
+    const expected = heldExpected(ticket);
+    if (expected) return { date, note: `hold ${spanText(now - expected)} late`, overdue: true, dueSoon: false };
+    return { date, note: `${spanText(now - due)} overdue`, overdue: true, dueSoon: false };
+  }
   return { date, note: `in ${spanText(due - now)}`, overdue: false, dueSoon: isDueSoon(ticket, now) };
 }

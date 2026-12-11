@@ -34,6 +34,8 @@ import { RepairViewChips } from '../components/RepairViewChips';
 import { REPAIR_VIEW_CONTEXT, REPAIR_VIEW_TITLES, viewAllowed, type RepairView } from '../lib/repairViews';
 import type { ReferralStatus } from '../../../lib/api/referralsApi';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
+import { heldFor, holdIsLate, lateLabel } from '../lib/hold';
+import { formatNearDateTime } from '../../../lib/utils/format';
 
 function DueCell({ ticket, now }: { ticket: RepairTicket; now: number }) {
   const due = dueLabel(ticket, now);
@@ -109,6 +111,27 @@ function IssueCell({ ticket }: { ticket: RepairTicket }) {
   );
 }
 
+/** Spec 0049, AC-20: the reason, time on hold, the expected date, and "To confirm" or the late tag. */
+function HoldCell({ ticket, now }: { ticket: RepairTicket; now: number }) {
+  const hold = ticket.status === 'ON_HOLD' ? ticket.hold : null;
+  if (!hold) return <span className="text-muted-foreground">—</span>;
+  const late = hold.late || holdIsLate(hold, now);
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="text-foreground">{hold.reasonName}</span>
+      <span className="text-caption text-muted-foreground">
+        {heldFor(hold.startedAt, now)} on hold, back {formatNearDateTime(hold.expectedAt, new Date(now))}
+      </span>
+      {(late || hold.decision === 'PENDING') && (
+        <span className="flex flex-wrap gap-1">
+          {late && <BadgePill className="bg-destructive/10 text-destructive">{lateLabel(hold.reasonCode)}</BadgePill>}
+          {hold.decision === 'PENDING' && <BadgePill className="bg-highlight/25 text-highlight-foreground">To confirm</BadgePill>}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function MechanicCell({ ticket }: { ticket: RepairTicket }) {
   const names = (ticket.mechanics ?? []).map((m) => m.name);
   if (names.length === 0) return <span className="text-muted-foreground">Unassigned</span>;
@@ -118,6 +141,7 @@ function MechanicCell({ ticket }: { ticket: RepairTicket }) {
 function listColumns(rows: RepairTicket[], now: number, seesAll: boolean, showGarage: boolean): Column<RepairTicket>[] {
   // design.md "Empty values": a column empty for every row is hidden (due dates arrive with feature 42).
   const anyDue = rows.some((t) => dueLabel(t, now) !== null);
+  const anyHold = rows.some((t) => t.status === 'ON_HOLD' && t.hold);
   const columns: (Column<RepairTicket> | false)[] = [
     { id: 'truck', header: 'Truck', mobile: 'title', cell: (t) => <TruckCell ticket={t} /> },
     { id: 'issue', header: 'Issue', mobile: 'subtitle', cell: (t) => <IssueCell ticket={t} /> },
@@ -136,6 +160,7 @@ function listColumns(rows: RepairTicket[], now: number, seesAll: boolean, showGa
     },
     // A mechanic only sees their own tickets, so the column says nothing new for them.
     seesAll && { id: 'mechanic', header: 'Mechanic', mobile: 'field', cell: (t) => <MechanicCell ticket={t} /> },
+    anyHold && { id: 'hold', header: 'On hold', mobile: 'field', cell: (t) => <HoldCell ticket={t} now={now} /> },
     anyDue && { id: 'due', header: 'Due', mobile: 'field', cell: (t) => <DueCell ticket={t} now={now} /> },
     // Spec 0046, AC-14: with one garage picked every row would repeat it
     showGarage && { id: 'garage', header: 'Garage', mobile: 'field', cell: (t) => t.garageLocation ?? <span className="text-muted-foreground">—</span> },
