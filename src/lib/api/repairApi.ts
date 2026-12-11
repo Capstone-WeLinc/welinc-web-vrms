@@ -304,6 +304,13 @@ export async function unlockRepairTicket(
   return response.data;
 }
 
+/** Relocks an unlocked finished ticket by sending PATCH status with its current status (spec 0021, AC-3). */
+export function lockRepairTicket(
+  ticket: Pick<RepairTicket, 'id' | 'status' | 'updatedAt'>,
+): Promise<RepairTicket> {
+  return updateRepairStatus(ticket.id, ticket.status, { lastUpdatedAt: ticket.updatedAt });
+}
+
 /** Spec 0019: what every edit sends. `reason` is required on an unlocked Closed or Cancelled ticket (AC-3). */
 export interface TicketEditBase {
   lastUpdatedAt: string;

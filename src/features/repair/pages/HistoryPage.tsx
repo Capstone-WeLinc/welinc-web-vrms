@@ -22,6 +22,7 @@ import { HistoryFilters } from '../components/HistoryFilters';
 import { HistorySummary } from '../components/HistorySummary';
 import { TruckHistoryLink } from '../components/truck-history/TruckHistoryLink';
 import { useRepairHistory } from '../hooks/useRepairHistory';
+import { LOCK_STATE_KEYS } from '../lib/ticketEdits';
 import {
   DEFAULT_HISTORY_FILTERS,
   HISTORY_PAGE_SIZE,
@@ -34,12 +35,13 @@ import {
   type HistoryFilterValues,
 } from '../lib/historyFilters';
 
-function RepairNumberCell({ row }: { row: RepairHistoryRow }) {
+function RepairNumberCell({ row, showLock }: { row: RepairHistoryRow; showLock: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-medium md:flex-nowrap md:whitespace-nowrap">
       {/* Beside the outcome badge on a 375px card the number wraps once, at a hyphen. */}
       <span className="text-body">{row.repairNumber}</span>
-      {row.isUnlocked ? (
+      {/* Spec 0004, AC-31: the lock state shows only to people who can change a finished ticket */}
+      {!showLock ? null : row.isUnlocked ? (
         <BadgePill className="bg-highlight/25 text-highlight-foreground">Unlocked</BadgePill>
       ) : (
         <Lock role="img" aria-label="Locked" className="size-4 text-muted-foreground" />
@@ -72,9 +74,9 @@ function withGarage<T extends object>(params: T | null, garageId: string | undef
   return params && garageId ? { ...params, garageId } : params;
 }
 
-function historyColumns(showCosts: boolean, plateOpensHistory: boolean, showGarage: boolean): Column<RepairHistoryRow>[] {
+function historyColumns(showCosts: boolean, plateOpensHistory: boolean, showGarage: boolean, showLock: boolean): Column<RepairHistoryRow>[] {
   const columns: (Column<RepairHistoryRow> | false)[] = [
-    { id: 'repair', header: 'Repair #', mobile: 'title', cell: (row) => <RepairNumberCell row={row} /> },
+    { id: 'repair', header: 'Repair #', mobile: 'title', cell: (row) => <RepairNumberCell row={row} showLock={showLock} /> },
     {
       id: 'vehicle',
       header: 'Vehicle',
@@ -155,6 +157,7 @@ export function HistoryPage() {
   const readsAll = useCan('ticket.view_all');
   // A finished ticket's only edits are unlock and then costs, so Edit shows with unlock
   const canReopen = useCan('ticket.unlock');
+  const showLock = useCan(...LOCK_STATE_KEYS);
   const navigate = useNavigate();
   const [filters, setFilters] = useState<HistoryFilterValues>(DEFAULT_HISTORY_FILTERS);
   const [page, setPage] = useState(1);
@@ -208,7 +211,7 @@ export function HistoryPage() {
         <div className="flex flex-col gap-4">
           <HistorySummary summary={history.state === 'ready' ? history.summary : null} showSpend={seesCosts} />
           <DataTable
-            columns={historyColumns(seesCosts, readsAll, !picker.single)}
+            columns={historyColumns(seesCosts, readsAll, !picker.single, showLock)}
             rows={history.rows}
             getRowId={(row) => row.id}
             state={history.state}

@@ -67,6 +67,7 @@ import {
   pauseTicketTime,
   resetDueDate,
   editTicketIssue,
+  lockRepairTicket,
   moveTicketGarage,
   removeTicketIssue,
   saveIssueChecklist,
@@ -120,12 +121,17 @@ import { useRepairTicket } from '../hooks/useRepairTicket';
 import { editNeedsReason, issueRemovalSummary, opensAddIssue, ticketEditable } from '../lib/ticketEdits';
 import { photosInFlight, PHOTOS_SECTION_ID } from '../lib/photoUpload';
 import {
+  canLockAgain,
   canWorkTicket,
+  dropReadOnlyMode,
   hasCosts,
+  hasEditableView,
   isClosed,
   primaryTarget,
   STALE_TICKET_MESSAGE,
   ticketActions,
+  UNLOCK_DESCRIPTION,
+  usesReviewLayout,
 } from '../lib/nextAction';
 
 /** Primary is the forward move or Unlock; secondary is Return to mechanic (spec 0014, AC-15). */
@@ -177,6 +183,8 @@ export function RepairDetailPage() {
   // Spec 0039: clock start/pause in flight, and any paused clock on another truck until this page is left
   const [clockBusy, setClockBusy] = useState(false);
   const clockBusyRef = useRef(false);
+  const [lockBusy, setLockBusy] = useState(false);
+  const lockBusyRef = useRef(false);
   const [switchedState, setSwitchedState] = useState<{ ticketId: string; plate: string } | null>(null);
   const viewerId = useAuthStore((state) => state.user?.id);
   // Spec 0038, AC-3: the shop job's money key sets the amount and closes jobs
@@ -554,6 +562,10 @@ export function RepairDetailPage() {
       const updated = await unlockRepairTicket(ticket.id, reason.trim(), ticket.updatedAt);
       setDialog(null);
       replace(updated);
+      // An unlock from History's view only page goes on in the editable view, so the edits show
+      if (readOnly) {
+        setSearchParams((params) => dropReadOnlyMode(params), { replace: true, state: location.state });
+      }
       showToast(`${rep} is unlocked.`, 'success');
     } catch (err) {
       if (getApiErrorStatus(err) === 409) return handleStale();
@@ -562,6 +574,32 @@ export function RepairDetailPage() {
       setDialog(null);
       showToast(getApiErrorMessage(err, 'This ticket can’t be unlocked right now.'), 'error');
       void reload();
+    }
+  };
+
+  /** Lock ticket: the status save with the ticket's own status relocks it and writes LOCKED (spec 0021, AC-3). */
+  const lockAgain = async () => {
+    if (lockBusyRef.current) return;
+    const ok = await confirm({
+      title: `Lock ${rep}?`,
+      description: 'The ticket becomes read only again. Another unlock is needed to change it.',
+      confirmText: 'Lock ticket',
+    });
+    if (!ok || lockBusyRef.current) return;
+    lockBusyRef.current = true;
+    setLockBusy(true);
+    try {
+      const updated = await lockRepairTicket(ticket);
+      replace(updated);
+      showToast(`${rep} is locked.`, 'success');
+    } catch (err) {
+      if (getApiErrorStatus(err) === 409) return handleStale();
+      showToast(getApiErrorMessage(err, 'This ticket can’t be locked right now.'), 'error');
+      // A 400 means it is no longer unlocked (someone saved costs or locked it first)
+      if (getApiErrorStatus(err) === 400) void reload();
+    } finally {
+      lockBusyRef.current = false;
+      setLockBusy(false);
     }
   };
 
@@ -968,7 +1006,7 @@ export function RepairDetailPage() {
           // Spec 0039, AC-25 (board Verify-B): the chief's review panel; AC-31 (board Mech-A): the mechanic's clock bar.
           // Both need the wide layout; below 1024px the status line and the fixed bar do their jobs.
           // The server sends verifyChecks on every response; the panel is for a verifier at For verification or after Close
-          const reviewView = wide && holdsVerify && !!ticket.verifyChecks && (ticket.status === 'FOR_VERIFICATION' || ticket.status === 'CLOSED');
+          const reviewView = usesReviewLayout(ticket, holdsVerify, wide);
           // The bar is the clock's home: without a time log (or without can.clock) the buttons sit in the title bar like the chief's
           const mechBar = wide && !readOnly && !holdsVerify && !reviewView && !!ticket.timeLog?.can.clock;
           const titleButtons = wide && !readOnly && !mechBar && !reviewView;
@@ -976,6 +1014,11 @@ export function RepairDetailPage() {
             <TicketActionButtons actions={shown} layout={layout} onPrimary={() => setDialog('primary')} onSecondary={() => setDialog('secondary')} />
           );
           const reason = <BlockedReason id="primary-blocked" actions={shown} onPhotos={goToPhotos} />;
+          const editableViewLink = (
+            <Button asChild variant="link" className="h-auto self-start px-0">
+              <Link to={`/repairs/${ticket.id}`}>Open editable view</Link>
+            </Button>
+          );
           const people = ticket.timeLog ? (
             <TimePeopleCard
               ticket={ticket}
@@ -1086,7 +1129,11 @@ export function RepairDetailPage() {
                 {wide && (
                   <aside aria-label="Ticket summary" className="sticky top-20 flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-85">
                     {reviewView ? (
-                      <ThingsToLookAt ticket={ticket} buttons={buttons('equal')} reason={reason} />
+                      <ThingsToLookAt
+                        ticket={ticket}
+                        buttons={readOnly ? (hasEditableView(ticket, shown) ? editableViewLink : null) : buttons('equal')}
+                        reason={readOnly ? null : reason}
+                      />
                     ) : (
                       flash(
                         [ticket.status, ticket.priority, ticket.dueAt],
@@ -1095,6 +1142,8 @@ export function RepairDetailPage() {
                           now={loadedAt}
                           readOnly={readOnly}
                           actions={shown}
+                          onLock={!readOnly && canLockAgain(ticket) ? () => void lockAgain() : undefined}
+                          lockBusy={lockBusy}
                           menuInTitle
                           hideReason={mechBar}
                           onPrimary={() => setDialog('primary')}
@@ -1119,6 +1168,8 @@ export function RepairDetailPage() {
                       now={loadedAt}
                       readOnly={readOnly}
                       actions={shown}
+                      onLock={!readOnly && canLockAgain(ticket) ? () => void lockAgain() : undefined}
+                      lockBusy={lockBusy}
                       variant="line"
                       onPrimary={() => setDialog('primary')}
                       onSecondary={() => setDialog('secondary')}
@@ -1419,12 +1470,12 @@ export function RepairDetailPage() {
         />
       )}
 
-      {primary?.kind === 'unlock' && (
+      {primary?.kind === 'unlock' && !readOnly && (
         <TicketNoteDialog
           open={dialog === 'primary'}
           onOpenChange={(open) => setDialog(open ? 'primary' : null)}
           title={`Unlock ${rep}?`}
-          description="Unlocking lets you edit costs. Saving costs locks it again."
+          description={UNLOCK_DESCRIPTION}
           fieldLabel="Reason"
           requiredMessage="Enter a reason for unlocking."
           confirmLabel="Unlock ticket"

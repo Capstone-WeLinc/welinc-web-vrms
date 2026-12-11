@@ -22,6 +22,17 @@ export function ticketEditable(ticket: Pick<RepairTicket, 'status' | 'isUnlocked
   return !isClosed(ticket) || ticket.isUnlocked === true;
 }
 
+/**
+ * Spec 0004, AC-31 (owner, 2026-12-12): the lock state matters only to people who can change a
+ * finished ticket (Admin and Chief by default), never to a plain mechanic.
+ */
+export const LOCK_STATE_KEYS = ['ticket.unlock', 'ticket.edit', 'ticket.assign', 'ticket.costs.edit', 'ticket.time.manage'] as const;
+
+export function seesLockState(ticket: Pick<RepairTicket, 'can' | 'timeLog'>) {
+  const { can } = ticket;
+  return can.unlock || can.edit || can.assign || can.editCosts || ticket.timeLog?.can.manage === true;
+}
+
 /** Spec 0048, AC-4: `?addIssue=1` opens Add issue only for someone who has the Add issue button. */
 export function opensAddIssue(
   param: string | null,

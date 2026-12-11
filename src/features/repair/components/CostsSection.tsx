@@ -14,7 +14,7 @@ import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { updateRepairCosts, type UpdateCostsPayload } from '../../../lib/api/repairApi';
 import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
-import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, STALE_TICKET_MESSAGE } from '../lib/nextAction';
+import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, SAVE_COSTS_LOCK_DESCRIPTION, STALE_TICKET_MESSAGE } from '../lib/nextAction';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { HoldPartsDialog } from './hold/HoldPartsDialog';
@@ -133,7 +133,7 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
     if (isClosed(ticket)) {
       const ok = await confirm({
         title: `Save costs and lock ${ticket.repairNumber}?`,
-        description: 'Saving locks the ticket again. You need another unlock to change costs after this.',
+        description: SAVE_COSTS_LOCK_DESCRIPTION,
         confirmText: 'Save and lock',
       });
       if (!ok) return;

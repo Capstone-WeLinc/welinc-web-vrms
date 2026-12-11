@@ -17,13 +17,14 @@ import { useClamped } from '../../../hooks/useClamped';
 import { dueValue } from '../../../lib/utils/due';
 import { formatDateTime, formatRelativeTime, formatShortDate } from '../../../lib/utils/format';
 import type { RepairTicket, TicketMove } from '../../../types';
-import { isClosed, type TicketActions } from '../lib/nextAction';
+import { hasEditableView, isClosed, type TicketActions } from '../lib/nextAction';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { mechanicLabel } from '../lib/mechanicOrder';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { isFinishedStatus } from '../../../lib/repairStatus';
 import { TruckHistoryLink } from './truck-history/TruckHistoryLink';
+import { seesLockState } from '../lib/ticketEdits';
 
 interface StatusCardProps {
   ticket: RepairTicket;
@@ -50,6 +51,9 @@ interface StatusCardProps {
   onMoveGarage?: () => void;
   /** Spec 0049, AC-17: "Put on hold…" in the ⋮ menu. */
   onPutOnHold?: () => void;
+  /** Lock ticket on an unlocked finished ticket; omitted unless the caller may unlock. */
+  onLock?: () => void;
+  lockBusy?: boolean;
   /** Boards R5 and R6: the title bar holds the ⋮ menu and the buttons; the card keeps the facts and the reason. */
   menuInTitle?: boolean;
   /** The reason is shown elsewhere (the mechanic's clock bar). */
@@ -172,20 +176,16 @@ export function BlockedReason({ id, actions, onPhotos }: { id: string; actions: 
  * wide, stacked with the primary on top below that, and the blocked reason under them. The phone line
  * (AC-18) has the same row and reason; the fixed bar holds its buttons.
  */
-export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onMoveGarage, onOverride, onOutsource, onBringBack, onPutOnHold, menuInTitle = false, hideReason = false }: StatusCardProps) {
+export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecondary, onCancel, onPhotosBlocked, variant = 'card', onChangeDue, onMoveGarage, onOverride, onOutsource, onBringBack, onPutOnHold, onLock, lockBusy = false, menuInTitle = false, hideReason = false }: StatusCardProps) {
   const { primary, secondary, cancel } = actions;
-  const hasButton = !!(primary || secondary || cancel);
   const line = variant === 'line';
   const blockedId = line ? 'primary-blocked-line' : 'primary-blocked';
-  // Only someone who may unlock sees the lock state (spec 0011, AC-12a)
-  const lockBadge =
-    ticket.can.unlock && isClosed(ticket) ? (
-      ticket.isUnlocked ? (
-        <BadgePill className="bg-priority-high-bg text-highlight-foreground">Unlocked for editing</BadgePill>
-      ) : (
-        <BadgePill className="bg-status-cancelled-bg text-status-cancelled-fg">Locked</BadgePill>
-      )
-    ) : null;
+  // Spec 0004, AC-31: Unlocked for whoever can change the ticket (not plain mechanics); Locked for whoever may unlock.
+  const lockBadge = ticket.isUnlocked && seesLockState(ticket) ? (
+    <BadgePill className="bg-priority-high-bg text-highlight-foreground">Unlocked for editing</BadgePill>
+  ) : ticket.can.unlock && isClosed(ticket) ? (
+    <BadgePill className="bg-status-cancelled-bg text-status-cancelled-fg">Locked</BadgePill>
+  ) : null;
 
   const due = dueValue(ticket, now);
   // AC-17: label and value rows (Status, Priority, Due), the ⋮ at the top right
@@ -246,7 +246,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   const body = readOnly ? (
     <div className="flex flex-col items-start gap-1 text-body text-muted-foreground">
       <p>View only</p>
-      {hasButton && (
+      {hasEditableView(ticket, actions) && (
         <Button asChild variant="link" className="h-auto px-0">
           <Link to={`/repairs/${ticket.id}`}>Open editable view</Link>
         </Button>
@@ -255,6 +255,11 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   ) : (
     <div className="flex flex-col gap-2">
       {actions.note && <p className="text-body text-muted-foreground">{actions.note}</p>}
+      {onLock && (
+        <Button variant="outline" size="touch" className="w-full lg:h-10 lg:text-body" loading={lockBusy} onClick={onLock}>
+          Lock ticket
+        </Button>
+      )}
       {/* The line leaves the primary and Return to mechanic to the fixed bar, so its reason stands alone;
           without a primary the bar has nothing, so Return stays. */}
       {line && reason}
@@ -297,7 +302,7 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
     <Card role="region" aria-label="Status" className="@container gap-3 p-4 md:gap-3 md:p-5">
       {badges}
       {/* With the buttons in the title bar the body can be empty: leave no gap under the rows */}
-      {(!menuInTitle || readOnly || actions.note || (actions.blocked && !hideReason)) && body}
+      {(!menuInTitle || readOnly || actions.note || !!onLock || (actions.blocked && !hideReason)) && body}
     </Card>
   );
 }

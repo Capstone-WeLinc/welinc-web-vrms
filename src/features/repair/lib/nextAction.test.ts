@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../../../test/ticketFixture';
-import type { TicketCan, TicketMove } from '../../../types';
-import { canEditCosts, canWorkTicket, hasCosts, PHOTOS_UPLOADING_REASON, primaryTarget, ticketActions } from './nextAction';
+import type { RepairTicket, TicketCan, TicketMove } from '../../../types';
+import {
+  canEditCosts,
+  canLockAgain,
+  canWorkTicket,
+  dropReadOnlyMode,
+  hasCosts,
+  hasEditableView,
+  PHOTOS_UPLOADING_REASON,
+  primaryTarget,
+  SAVE_COSTS_LOCK_DESCRIPTION,
+  ticketActions,
+  UNLOCK_DESCRIPTION,
+  UNLOCKED_NOTE,
+  usesReviewLayout,
+} from './nextAction';
 
 // Spec 0014, AC-15: the page's actions come from ticket.moves only, so it never offers a move
 // the server rejects. Spec 0011's flags still drive Unlock, costs and the steps.
@@ -58,7 +72,7 @@ describe('ticketActions', () => {
     }
     const unlocked = ticketActions(ticket({ status: 'CLOSED', isUnlocked: true, can: ADMIN }));
     expect(unlocked.primary).toBeNull();
-    expect(unlocked.note).toBe('Unlocked for editing. Saving costs locks it again.');
+    expect(unlocked.note).toBe(UNLOCKED_NOTE);
   });
 });
 
@@ -187,5 +201,70 @@ describe('the blocked reason link (spec 0024, AC-13)', () => {
     expect(uploading.blocked).toBe(PHOTOS_UPLOADING_REASON);
     expect(uploading.blockedBy).toBeNull();
     expect(ticketActions(ticket({ status: 'CLOSED' })).blockedBy).toBeNull();
+  });
+});
+
+describe('unlocked finished tickets', () => {
+  const checks = { count: 0, flags: [], issues: [] } as unknown as NonNullable<RepairTicket['verifyChecks']>;
+  const CHIEF: TicketCan = { ...NONE, verify: true, assign: true };
+
+  it('uses the review layout at For verification and on a locked Closed ticket only', () => {
+    expect(usesReviewLayout(ticket({ status: 'FOR_VERIFICATION', verifyChecks: checks }), true, true)).toBe(true);
+    expect(usesReviewLayout(ticket({ status: 'CLOSED', verifyChecks: checks }), true, true)).toBe(true);
+    expect(usesReviewLayout(ticket({ status: 'CLOSED', isUnlocked: true, verifyChecks: checks }), true, true)).toBe(false);
+    expect(usesReviewLayout(ticket({ status: 'CANCELLED', verifyChecks: checks }), true, true)).toBe(false);
+    expect(usesReviewLayout(ticket({ status: 'CLOSED', verifyChecks: checks }), false, true)).toBe(false);
+    expect(usesReviewLayout(ticket({ status: 'CLOSED', verifyChecks: checks }), true, false)).toBe(false);
+    expect(usesReviewLayout(ticket({ status: 'CLOSED' }), true, true)).toBe(false);
+  });
+
+  it('offers Lock ticket only on an unlocked finished ticket, to whoever may unlock', () => {
+    for (const status of ['CLOSED', 'CANCELLED'] as const) {
+      expect(canLockAgain(ticket({ status, isUnlocked: true, can: ADMIN }))).toBe(true);
+      expect(canLockAgain(ticket({ status, isUnlocked: false, can: ADMIN }))).toBe(false);
+      expect(canLockAgain(ticket({ status, isUnlocked: true, can: CHIEF }))).toBe(false);
+    }
+    expect(canLockAgain(ticket({ status: 'IN_PROGRESS', isUnlocked: true, can: ADMIN }))).toBe(false);
+  });
+
+  it('links read only mode to the editable view whenever an edit, Unlock or Lock applies', () => {
+    const view = (t: RepairTicket) => hasEditableView(t, ticketActions(t));
+    // Locked: Unlock is the way in for an Admin; nothing for a Chief
+    expect(view(ticket({ status: 'CLOSED', can: ADMIN }))).toBe(true);
+    expect(view(ticket({ status: 'CLOSED', can: CHIEF }))).toBe(false);
+    // Unlocked: no move button, but Lock and the edits apply
+    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: ADMIN }))).toBe(true);
+    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: CHIEF }))).toBe(true);
+    expect(
+      view(
+        ticket({
+          status: 'CLOSED',
+          isUnlocked: true,
+          can: { ...NONE, verify: true },
+          timeLog: { can: { clock: false, manage: true } } as RepairTicket['timeLog'],
+        }),
+      ),
+    ).toBe(true);
+    expect(view(ticket({ status: 'CLOSED', isUnlocked: true, can: { ...NONE, verify: true } }))).toBe(false);
+    // Open: an edit right alone is enough
+    expect(view(ticket({ status: 'ASSIGNED', can: { ...NONE, edit: true }, moves: [] }))).toBe(true);
+    expect(view(ticket({ status: 'ASSIGNED', can: NONE, moves: [] }))).toBe(false);
+  });
+
+  it('drops mode=readonly on unlock while keeping other search params (F2)', () => {
+    const input = new URLSearchParams('mode=readonly&tab=timeline');
+    const next = dropReadOnlyMode(input);
+    expect(next.toString()).toBe('tab=timeline');
+    expect(input.toString()).toBe('mode=readonly&tab=timeline');
+    expect(dropReadOnlyMode(new URLSearchParams('mode=readonly')).toString()).toBe('');
+    expect(dropReadOnlyMode(new URLSearchParams('mode=other&x=1')).toString()).toBe('mode=other&x=1');
+  });
+
+  it('uses the exact unlock, banner and costs-confirm copy (F4)', () => {
+    expect(UNLOCK_DESCRIPTION).toBe(
+      'Unlocking lets you correct the details, issues, mechanics, time and costs. Each change asks for a reason. Saving costs, or Lock ticket, locks it again.',
+    );
+    expect(UNLOCKED_NOTE).toBe("Unlocked for editing. Lock it again when you're done; saving costs also locks it.");
+    expect(SAVE_COSTS_LOCK_DESCRIPTION).toBe('Saving costs locks the ticket again. Make your other changes first.');
   });
 });

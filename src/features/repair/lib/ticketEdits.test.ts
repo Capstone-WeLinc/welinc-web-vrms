@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../../../test/ticketFixture';
 import {
+  seesLockState,
   detailsDefaults,
   detailsPayload,
   detailsSchema,
@@ -225,3 +226,19 @@ describe('issues (AC-14 to AC-17)', () => {
     expect(issueRemovalSummary(issue, 0)).toBe('The activity keeps a record of the issue.');
   });
 });
+
+describe('seesLockState (spec 0004, AC-31)', () => {
+  const none = ticket().can;
+  it('is true for anyone who can still change a finished ticket', () => {
+    expect(seesLockState(ticket({ can: { ...none, unlock: true } }))).toBe(true);
+    expect(seesLockState(ticket({ can: { ...none, edit: true } }))).toBe(true);
+    expect(seesLockState(ticket({ can: { ...none, assign: true } }))).toBe(true);
+    expect(seesLockState(ticket({ can: { ...none, editCosts: true } }))).toBe(true);
+    const timeLog = { asOf: '', entries: [], totals: { allSeconds: 0, perPerson: [] }, mineSeconds: 0, myRunningEntryId: null, can: { clock: false, manage: true } };
+    expect(seesLockState(ticket({ timeLog }))).toBe(true);
+  });
+  it('is false for a plain mechanic', () => {
+    expect(seesLockState(ticket({ can: { ...none, work: true } }))).toBe(false);
+  });
+});
+
