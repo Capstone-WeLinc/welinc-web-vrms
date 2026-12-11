@@ -88,7 +88,7 @@ let reconnectAttempt = 0;
 let lastPingAt = 0;
 let listening = false;
 
-const loginUrl = (reason?: 'idle' | 'maxage' | 'logout') =>
+const loginUrl = (reason?: 'idle' | 'maxage' | 'logout' | 'deleted') =>
   reason ? `${PORTAL_URL}/login?reason=${reason}` : `${PORTAL_URL}/login`;
 /**
  * True when this cutoff is the session's 12 hour end, not its idle one (AC-23): nothing can
@@ -464,6 +464,19 @@ export async function signOut(): Promise<'ok' | 'failed'> {
   channel?.postMessage({ type: 'logout' } satisfies ChannelMessage);
   leave(loginUrl('logout'));
   return 'ok';
+}
+
+/**
+ * The person just deleted their own account: welinc-auth ended every session already, so there is
+ * nothing to log out. Clear their drafts, tell the other tabs, and open the portal, which says
+ * "Your account is deleted".
+ */
+export function leaveDeletedAccount(): void {
+  if (leaving) return;
+  const userId = useAuthStore.getState().user?.id;
+  if (userId) clearUserDrafts(userId);
+  channel?.postMessage({ type: 'logout' } satisfies ChannelMessage);
+  leave(loginUrl('deleted'));
 }
 
 channel?.addEventListener('message', (event: MessageEvent<ChannelMessage>) => {

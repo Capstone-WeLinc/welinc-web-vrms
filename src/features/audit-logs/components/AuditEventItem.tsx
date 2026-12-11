@@ -55,6 +55,9 @@ function Actor({ event, name }: { event: AuditEvent; name: string }) {
       ) : (
         <span className="font-semibold text-foreground">{name}</span>
       )}
+      {event.actorDeleted && (
+        <span className="rounded-sm bg-muted px-1.5 text-caption font-medium text-muted-foreground">Deleted account</span>
+      )}
     </span>
   );
 }

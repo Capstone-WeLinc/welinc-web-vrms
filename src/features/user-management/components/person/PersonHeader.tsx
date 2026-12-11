@@ -8,7 +8,7 @@ import { getAccountStatus } from '../../lib/accountStatus';
 import { manageAccountUrl } from '../../lib/portalLinks';
 import { UserRoleCell } from '../UserCells';
 
-const PORTAL_NOTE = 'Name, email, role, reset codes, sessions and deactivation are in the portal.';
+const PORTAL_NOTE = 'Name, email, role, reset codes and sessions are in the portal.';
 
 interface PersonHeaderProps {
   user: TeamMember;
