@@ -135,3 +135,46 @@ export function canPutOnHold(
   if (ticket.status !== 'IN_PROGRESS' || ticket.hold) return false;
   return options.approver || (options.assignedToMe && ticket.can.work);
 }
+
+/** AC-18: one offered hold part line in the Add parts dialog. */
+export interface HoldPartChoice {
+  id: string;
+  name: string;
+  supplier: string | null;
+  checked: boolean;
+  dismissed: boolean;
+  quantity: string;
+  unitCost: string;
+}
+
+/** AC-18: every line ticked, prefilled with its name and quantity; the unit cost is to fill. */
+export function holdPartChoices(lines: readonly { id: string; name: string; quantity: number; supplier: string | null }[]): HoldPartChoice[] {
+  return lines.map((line) => ({
+    id: line.id,
+    name: line.name,
+    supplier: line.supplier,
+    checked: true,
+    dismissed: false,
+    quantity: String(line.quantity),
+    unitCost: '',
+  }));
+}
+
+/** AC-18: the same limits as the costs form. */
+export function holdPartErrors({ checked, quantity, unitCost }: HoldPartChoice) {
+  if (!checked) return {};
+  return {
+    quantity: /^[1-9]\d*$/.test(quantity.trim()) ? undefined : 'Enter a whole number of 1 or more.',
+    unitCost: /^\d+(\.\d{1,2})?$/.test(unitCost.trim()) ? undefined : 'Enter the unit cost.',
+  };
+}
+
+/** AC-18: ticked lines are added, dismissed ones dropped, the rest stay offered. */
+export function holdPartsBody(choices: readonly HoldPartChoice[]) {
+  return {
+    lines: choices
+      .filter((c) => c.checked)
+      .map((c) => ({ holdPartId: c.id, unitCost: Number(c.unitCost.trim()), quantity: Number(c.quantity.trim()) })),
+    dismiss: choices.filter((c) => !c.checked && c.dismissed).map((c) => c.id),
+  };
+}

@@ -162,3 +162,35 @@ describe('holdDateFrom', () => {
     expect(holdDateFrom({ day: '2026-02-31', time: '08:00' })).toBeNull();
   });
 });
+
+describe('hold parts to add (AC-18)', async () => {
+  const { holdPartChoices, holdPartErrors, holdPartsBody } = await import('./hold');
+  const lines = [
+    { id: 'p1', holdId: 'h1', name: 'Brake pads', quantity: 2, supplier: 'Auto Hub' },
+    { id: 'p2', holdId: 'h1', name: 'Rotor', quantity: 1, supplier: null },
+    { id: 'p3', holdId: 'h1', name: 'Clips', quantity: 4, supplier: null },
+  ];
+
+  it('ticks every line with its quantity and an empty cost', () => {
+    const choices = holdPartChoices(lines);
+    expect(choices.map((c) => [c.checked, c.quantity, c.unitCost])).toEqual([
+      [true, '2', ''],
+      [true, '1', ''],
+      [true, '4', ''],
+    ]);
+    expect(holdPartErrors(choices[0]).unitCost).toBeDefined();
+    expect(holdPartErrors({ ...choices[0], unitCost: '120.50' })).toEqual({ quantity: undefined, unitCost: undefined });
+    expect(holdPartErrors({ ...choices[0], checked: false })).toEqual({});
+  });
+
+  it('adds ticked lines, dismisses only the ones marked, leaves the rest', () => {
+    const [a, b, c] = holdPartChoices(lines);
+    expect(
+      holdPartsBody([
+        { ...a, unitCost: ' 120.5 ' },
+        { ...b, checked: false, dismissed: true },
+        { ...c, checked: false },
+      ]),
+    ).toEqual({ lines: [{ holdPartId: 'p1', unitCost: 120.5, quantity: 2 }], dismiss: ['p2'] });
+  });
+});

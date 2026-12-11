@@ -17,6 +17,7 @@ import type { RepairTicket } from '../../../types';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, STALE_TICKET_MESSAGE } from '../lib/nextAction';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
+import { HoldPartsDialog } from './hold/HoldPartsDialog';
 
 const STALE_COSTS_MESSAGE = 'Costs changed since you opened this. Check the current values before saving again.';
 
@@ -344,7 +345,11 @@ interface CostsSectionProps {
 /** Admins only; the API never sends costs to mechanics (spec 0004, AC-21). */
 export function CostsSection({ ticket, readOnly, onSaved, onReload }: CostsSectionProps) {
   const [editing, setEditing] = useState(false);
+  const [holdParts, setHoldParts] = useState(false);
+  const { showToast } = useToast();
   const editable = !readOnly && canEditCosts(ticket);
+  // Spec 0049, AC-18: the server counts the lines only while the caller may edit unlocked costs
+  const holdPartsCount = editable ? (ticket.holdPartsToAdd ?? 0) : 0;
 
   return (
     <DetailSection
@@ -352,13 +357,31 @@ export function CostsSection({ ticket, readOnly, onSaved, onReload }: CostsSecti
       title="Costs"
       action={
         editable && !editing ? (
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            Edit costs
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {holdPartsCount > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setHoldParts(true)}>
+                Add parts from the hold ({holdPartsCount})
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              Edit costs
+            </Button>
+          </div>
         ) : null
       }
       className={cn(editing && 'ring-1 ring-primary/20')}
     >
+      {holdParts && (
+        <HoldPartsDialog
+          ticket={ticket}
+          onClose={() => setHoldParts(false)}
+          onSaved={onSaved}
+          onStale={() => {
+            showToast(STALE_TICKET_MESSAGE, 'error');
+            void onReload();
+          }}
+        />
+      )}
       {editing && editable ? (
         <CostForm ticket={ticket} onSaved={onSaved} onReload={onReload} onClose={() => setEditing(false)} />
       ) : (
