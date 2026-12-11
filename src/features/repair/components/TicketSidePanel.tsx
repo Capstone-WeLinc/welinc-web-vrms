@@ -24,6 +24,7 @@ import { DetailItem, DetailSection } from '../../../components/shared/DetailSect
 import { useCan } from '../../../lib/permissions/usePermissions';
 import { isFinishedStatus } from '../../../lib/repairStatus';
 import { TruckHistoryLink } from './truck-history/TruckHistoryLink';
+import { seesLockState } from '../lib/ticketEdits';
 
 interface StatusCardProps {
   ticket: RepairTicket;
@@ -179,8 +180,8 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   const { primary, secondary, cancel } = actions;
   const line = variant === 'line';
   const blockedId = line ? 'primary-blocked-line' : 'primary-blocked';
-  // Unlocked shows whenever isUnlocked is true; Locked stays for whoever may unlock (spec 0011, AC-12a).
-  const lockBadge = ticket.isUnlocked ? (
+  // Spec 0004, AC-31: Unlocked for whoever can change the ticket (not plain mechanics); Locked for whoever may unlock.
+  const lockBadge = ticket.isUnlocked && seesLockState(ticket) ? (
     <BadgePill className="bg-priority-high-bg text-highlight-foreground">Unlocked for editing</BadgePill>
   ) : ticket.can.unlock && isClosed(ticket) ? (
     <BadgePill className="bg-status-cancelled-bg text-status-cancelled-fg">Locked</BadgePill>

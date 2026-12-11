@@ -48,12 +48,16 @@ function renderStatusCard(
 }
 
 describe('StatusCard unlocked and readonly states', () => {
-  it('shows the Unlocked for editing badge whenever isUnlocked is true, even without unlock or cost permissions', () => {
+  it('shows the Unlocked for editing badge to whoever can still change the unlocked ticket, not to a plain mechanic', () => {
     const chiefHtml = renderStatusCard(ticket({ status: 'CLOSED', isUnlocked: true, can: CHIEF }));
     expect(chiefHtml).toContain('Unlocked for editing');
 
-    const viewerHtml = renderStatusCard(ticket({ status: 'CLOSED', isUnlocked: true, can: NONE }));
-    expect(viewerHtml).toContain('Unlocked for editing');
+    const costsOnlyHtml = renderStatusCard(ticket({ status: 'CLOSED', isUnlocked: true, can: { ...NONE, editCosts: true } }));
+    expect(costsOnlyHtml).toContain('Unlocked for editing');
+
+    const mechanicHtml = renderStatusCard(ticket({ status: 'CLOSED', isUnlocked: true, can: { ...NONE, work: true } }));
+    expect(mechanicHtml).not.toContain('Unlocked for editing');
+    expect(mechanicHtml).not.toContain('Locked');
   });
 
   it('shows Locked only for someone who may unlock a locked finished ticket', () => {
