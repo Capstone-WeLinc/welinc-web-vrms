@@ -99,11 +99,16 @@ export function primaryTarget(actions: TicketActions) {
 }
 
 /**
- * Matches the server: costs open at For verification, at an outside shop (spec 0038, AC-6b, for
- * in house work done before the send), and on a closed ticket only while unlocked.
+ * Matches the server: costs open while In progress, at For verification, at an outside shop
+ * (spec 0038, AC-6b, for in house work done before the send), and on a closed ticket only while
+ * unlocked.
  */
 export function canEditCosts(ticket: RepairTicket) {
-  const open = ticket.status === 'FOR_VERIFICATION' || ticket.status === 'OUTSOURCED' || ticket.status === 'PENDING_APPROVAL';
+  const open =
+    ticket.status === 'IN_PROGRESS' ||
+    ticket.status === 'FOR_VERIFICATION' ||
+    ticket.status === 'OUTSOURCED' ||
+    ticket.status === 'PENDING_APPROVAL';
   return ticket.can.editCosts && (open || (isClosed(ticket) && !!ticket.isUnlocked));
 }
 
