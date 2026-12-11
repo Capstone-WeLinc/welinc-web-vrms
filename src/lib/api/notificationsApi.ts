@@ -46,30 +46,11 @@ export interface GroupedInbox {
   counts: InboxCounts;
 }
 
-export interface FlatInbox {
-  items: NotificationItem[];
-  nextCursor: string | null;
-  counts: Omit<InboxCounts, 'unreadGroups'>;
-}
-
 const BASE = '/vrms/notifications';
 
 export async function getGroupedInbox(filter: InboxFilter, cursor?: string | null): Promise<GroupedInbox> {
   const response = await api.get<GroupedInbox>(`${BASE}/inbox`, {
     params: { view: 'grouped', filter, ...(cursor ? { cursor } : {}) },
-    quiet: true,
-  });
-  return response.data;
-}
-
-/** One group's items past the first five (Show more inside a group, AC-7). */
-export async function getGroupItems(
-  ticketId: string,
-  filter: InboxFilter,
-  cursor?: string | null,
-): Promise<FlatInbox> {
-  const response = await api.get<FlatInbox>(`${BASE}/inbox`, {
-    params: { view: 'flat', filter, ticketId, limit: 20, ...(cursor ? { cursor } : {}) },
     quiet: true,
   });
   return response.data;

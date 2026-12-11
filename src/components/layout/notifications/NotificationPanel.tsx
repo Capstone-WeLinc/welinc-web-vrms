@@ -64,7 +64,7 @@ function Failed({ onRetry, compact }: { onRetry: () => void; compact?: boolean }
 
 /**
  * Spec 0031, AC-7 to AC-10: the bell's panel, inside a popover from 640px and a sheet below.
- * Unread (the default) and All, groups by ticket, 20 at a time with Show more, Mark all read.
+ * All (the default) and Unread, one row per ticket, 20 at a time, Mark all read.
  */
 export function NotificationPanel({
   panel,

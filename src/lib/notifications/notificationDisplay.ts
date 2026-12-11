@@ -1,4 +1,5 @@
 import type { NotificationItem } from '../api/notificationsApi';
+import { formatClockTime, formatNearDay, formatShortDate } from '../utils/format';
 
 // Spec 0031, pure rules for the bell: where an item goes, how the badge reads, and how a group's
 // line reads. Kept out of the components so they can be tested on their own.
@@ -72,12 +73,45 @@ export function bellLabel(count: number): string {
   return count > 0 ? `Notifications, ${count} unread` : 'Notifications';
 }
 
-/** AC-7: "N updates" when a group holds more than one item. */
-export function updatesText(count: number): string | null {
-  return count > 1 ? `${count} updates` : null;
-}
-
 /** AC-10: what the live region says for a new item. */
 export function announcement(item: Pick<NotificationItem, 'title'>): string {
   return `New notification: ${item.title}`;
+}
+
+/**
+ * The time on the right of a row: the clock today (`10:42`), `Yesterday`, else the short date
+ * (`Dec 9`, with the year outside this one). Manila calendar days, like every date on screen.
+ */
+export function rowTime(createdAt: string, now: Date = new Date()): string {
+  const day = formatNearDay(createdAt, now);
+  if (day === 'Today') return formatClockTime(createdAt);
+  if (day === 'Yesterday') return day;
+  return formatShortDate(createdAt, now);
+}
+
+/** A row's title split around the plate, so the plate can render as plate text. */
+export type TitleParts = { before: string; plate: string | null; after: string };
+
+/**
+ * A row's one plain title with the plate in it: the ticket number (or the plate) the server put
+ * in the title becomes the plate (`R-24-0187 closed` reads `NCV 3390 closed`). A ticket title
+ * that names neither gets the plate in front. Groups that aren't about a ticket keep the title.
+ */
+export function titleParts(title: string, ticket: { repairNumber: string; plate: string } | null): TitleParts {
+  if (!ticket?.plate) return { before: title, plate: null, after: '' };
+  const plate = ticket.plate.toUpperCase();
+  for (const token of [ticket.repairNumber, ticket.plate]) {
+    const at = token ? title.indexOf(token) : -1;
+    if (at >= 0) return { before: title.slice(0, at), plate, after: title.slice(at + token.length) };
+  }
+  return { before: '', plate, after: `: ${title}` };
+}
+
+/**
+ * The muted line under the title: where a non ticket item lives (`Reports`), the newest item's
+ * message, and `, 3 updates` when several updates sit on one ticket. One line; the row cuts it.
+ */
+export function detailText(message: string, context: string | null, itemCount: number): string {
+  const text = [context, message.trim()].filter(Boolean).join(': ');
+  return itemCount > 1 ? `${text}, ${itemCount} updates` : text;
 }

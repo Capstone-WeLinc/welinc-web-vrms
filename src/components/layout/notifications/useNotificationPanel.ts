@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getGroupedInbox,
-  getGroupItems,
   markAllNotificationsRead,
   markNotificationRead,
   markNotificationUnread,
@@ -18,9 +17,6 @@ import { onNotificationEvent, setBadgeCounts } from '../../../lib/notifications/
 // stays (now read) until the panel closes, so nothing jumps away under the pointer.
 
 type Status = 'loading' | 'ready' | 'error';
-
-/** Items loaded past a group's first five, with the cursor for more. */
-type GroupMore = { items: NotificationItem[]; cursor: string | null; loading: boolean; failed: boolean };
 
 function readItem(item: NotificationItem, at: string): NotificationItem {
   return item.isRead ? item : { ...item, isRead: true, readAt: at };
@@ -47,8 +43,6 @@ export function useNotificationPanel(open: boolean) {
   const [status, setStatus] = useState<Status>('loading');
   const [moreFailed, setMoreFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [more, setMore] = useState<Record<string, GroupMore>>({});
   // Groups touched since the panel opened: kept on Unread until it closes (AC-7)
   const touched = useRef(new Set<string>());
   const request = useRef(0);
@@ -85,8 +79,6 @@ export function useNotificationPanel(open: boolean) {
   const onOpen = useCallback(() => {
     touched.current = new Set();
     setFilterState('unread');
-    setExpanded(new Set());
-    setMore({});
     setMoreFailed(false);
     loadFirst('unread', 'replace');
   }, [loadFirst]);
@@ -95,8 +87,6 @@ export function useNotificationPanel(open: boolean) {
     if (next === filter) return;
     touched.current = new Set();
     setFilterState(next);
-    setExpanded(new Set());
-    setMore({});
     setMoreFailed(false);
     loadFirst(next, 'replace');
   };
@@ -181,17 +171,6 @@ export function useNotificationPanel(open: boolean) {
           : g,
       ),
     );
-    setMore((all) => {
-      const extra = all[group.key];
-      if (!extra) return all;
-      return {
-        ...all,
-        [group.key]: {
-          ...extra,
-          items: extra.items.map((i) => (i.id === item.id ? { ...i, isRead: false, readAt: null } : i)),
-        },
-      };
-    });
     markNotificationUnread(item.id)
       .then(applyCounts)
       .catch(() => loadFirst(filter, 'merge'));
@@ -206,50 +185,6 @@ export function useNotificationPanel(open: boolean) {
       .catch(() => loadFirst(filter, 'merge'));
   };
 
-  const toggleGroup = (key: string) => {
-    touched.current.add(key);
-    setExpanded((now) => {
-      const next = new Set(now);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  /** Show more inside a group: its items past the first five (AC-7). */
-  const showMoreInGroup = (group: NotificationGroup) => {
-    if (!group.ticket) return;
-    const ticketId = group.ticket.id;
-    const current = more[group.key];
-    if (current?.loading) return;
-    setMore((all) => ({
-      ...all,
-      [group.key]: { items: current?.items ?? [], cursor: current?.cursor ?? null, loading: true, failed: false },
-    }));
-    getGroupItems(ticketId, filter, current?.cursor)
-      .then((page) => {
-        setMore((all) => {
-          const before = all[group.key]?.items ?? [];
-          const have = new Set([...group.items, ...before].map((i) => i.id));
-          return {
-            ...all,
-            [group.key]: {
-              items: [...before, ...page.items.filter((i) => !have.has(i.id))],
-              cursor: page.nextCursor,
-              loading: false,
-              failed: false,
-            },
-          };
-        });
-      })
-      .catch(() =>
-        setMore((all) => ({
-          ...all,
-          [group.key]: { ...(all[group.key] ?? { items: [], cursor: null }), loading: false, failed: true },
-        })),
-      );
-  };
-
   return {
     filter,
     setFilter,
@@ -258,16 +193,12 @@ export function useNotificationPanel(open: boolean) {
     hasMore: cursor !== null,
     loadingMore,
     moreFailed,
-    expanded,
-    more,
     onOpen,
     retry,
     showMore,
     markGroupRead,
     markUnread,
     markAllRead,
-    toggleGroup,
-    showMoreInGroup,
   };
 }
 
