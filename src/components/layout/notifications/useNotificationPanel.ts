@@ -37,7 +37,7 @@ function byLatest(a: NotificationGroup, b: NotificationGroup) {
 }
 
 export function useNotificationPanel(open: boolean) {
-  const [filter, setFilterState] = useState<InboxFilter>('unread');
+  const [filter, setFilterState] = useState<InboxFilter>('all');
   const [groups, setGroups] = useState<NotificationGroup[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -75,12 +75,12 @@ export function useNotificationPanel(open: boolean) {
       });
   }, []);
 
-  /** Opening the panel starts fresh on Unread (the default tab). */
+  /** Opening the panel starts fresh on All (the default tab). */
   const onOpen = useCallback(() => {
     touched.current = new Set();
-    setFilterState('unread');
+    setFilterState('all');
     setMoreFailed(false);
-    loadFirst('unread', 'replace');
+    loadFirst('all', 'replace');
   }, [loadFirst]);
 
   const setFilter = (next: InboxFilter) => {
@@ -93,8 +93,9 @@ export function useNotificationPanel(open: boolean) {
 
   const retry = () => loadFirst(filter, groups.length ? 'merge' : 'replace');
 
-  const showMore = () => {
-    if (!cursor || loadingMore) return;
+  /** The next page, as the list scrolls to its end; after a failure only Try again asks again. */
+  const showMore = (again = false) => {
+    if (!cursor || loadingMore || (moreFailed && !again)) return;
     setLoadingMore(true);
     setMoreFailed(false);
     const mine = request.current;

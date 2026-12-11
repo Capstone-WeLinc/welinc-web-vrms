@@ -104,7 +104,11 @@ export function NotificationBell() {
         onNavigate={go}
       />
     ) : (
-      <NotificationPanel panel={panel} unread={unread} onNavigate={go} onSettings={() => setView('settings')} className="h-full" />
+      <NotificationPanel
+        panel={panel}
+        unread={unread}
+        unreadGroups={unreadGroups}
+        onNavigate={go} onSettings={() => setView('settings')} className="h-full" />
     );
 
   return (

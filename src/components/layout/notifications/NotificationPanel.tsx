@@ -1,10 +1,12 @@
-import { BellRing, CheckCheck, Settings, TriangleAlert } from 'lucide-react';
+import { BellRing, Loader2, Settings, TriangleAlert } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { SegmentedControl, SegmentedControlItem } from '../../ui/segmented-control';
 import { Skeleton } from '../../ui/skeleton';
 import { cn } from '../../../lib/utils';
 import type { InboxFilter } from '../../../lib/api/notificationsApi';
+import { badgeText } from '../../../lib/notifications/notificationDisplay';
 import { NotificationGroupRow } from './NotificationGroupRow';
+import { useLoadOnScroll } from './useLoadOnScroll';
 import type { NotificationPanelState } from './useNotificationPanel';
 
 function LoadingRows() {
@@ -69,41 +71,51 @@ function Failed({ onRetry, compact }: { onRetry: () => void; compact?: boolean }
 export function NotificationPanel({
   panel,
   unread,
+  unreadGroups,
   onNavigate,
   onSettings,
   className,
 }: {
   panel: NotificationPanelState;
+  /** Unread items: Mark all read is off at 0. */
   unread: number;
+  /** Unread rows (tickets), the count on the Unread switch. */
+  unreadGroups: number;
   onNavigate: (path: string | null) => void;
   /** Opens the gear's settings view (AC-18). */
   onSettings: () => void;
   className?: string;
 }) {
   const { status, groups, filter } = panel;
+  const sentinel = useLoadOnScroll<HTMLDivElement>(
+    panel.hasMore && !panel.loadingMore && !panel.moreFailed && groups.length > 0,
+    () => panel.showMore(),
+  );
 
   return (
     <section aria-label="Notifications" className={cn('flex min-h-0 flex-col', className)}>
-      <header className="flex flex-col gap-3 border-b border-divider px-4 pt-4 pb-3">
-        <div className="flex items-center gap-2 pr-10 sm:pr-0">
-          <h2 className="flex-1 text-subheading text-foreground">Notifications</h2>
-          <Button variant="ghost" size="sm" disabled={unread === 0} onClick={panel.markAllRead}>
-            <CheckCheck aria-hidden="true" />
-            Mark all read
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onSettings} aria-label="Notification settings">
-            <Settings aria-hidden="true" />
-          </Button>
-        </div>
+      <header className="flex items-center gap-2 border-b border-divider py-3 pr-2.5 pl-4">
+        <h2 className="flex-1 truncate text-subheading text-foreground">Notifications</h2>
         <SegmentedControl
           aria-label="Show"
           value={filter}
           onValueChange={(value) => panel.setFilter(value as InboxFilter)}
-          className="self-start"
+          className="h-8"
         >
-          <SegmentedControlItem value="unread">Unread</SegmentedControlItem>
-          <SegmentedControlItem value="all">All</SegmentedControlItem>
+          <SegmentedControlItem value="all" className="px-2.5 text-small">
+            All
+          </SegmentedControlItem>
+          <SegmentedControlItem value="unread" className="px-2.5 text-small">
+            Unread
+            {unreadGroups > 0 && <span className="font-semibold text-primary tabular-nums">{badgeText(unreadGroups)}</span>}
+          </SegmentedControlItem>
         </SegmentedControl>
+        <Button variant="ghost" size="sm" className="px-2" disabled={unread === 0} onClick={panel.markAllRead}>
+          Mark all read
+        </Button>
+        <Button variant="ghost" size="icon" className="size-8" onClick={onSettings} aria-label="Notification settings">
+          <Settings aria-hidden="true" />
+        </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {status === 'loading' && groups.length === 0 ? (
@@ -120,10 +132,18 @@ export function NotificationPanel({
               ))}
             </ul>
             {status === 'error' && <Failed onRetry={panel.retry} compact />}
-            {panel.hasMore && (
-              <div className="flex justify-center border-t border-divider p-3">
-                <Button variant="outline" size="sm" loading={panel.loadingMore} onClick={panel.showMore}>
-                  {panel.moreFailed ? "Couldn't load. Try again" : 'Show more'}
+            <div ref={sentinel} aria-hidden="true" className="h-px" />
+            {panel.loadingMore && (
+              <p role="status" className="flex justify-center py-3 text-caption text-muted-foreground">
+                <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+                <span className="sr-only">Loading older notifications</span>
+              </p>
+            )}
+            {panel.moreFailed && (
+              <div className="flex items-center justify-center gap-2 border-t border-divider px-4 py-3 text-caption text-muted-foreground">
+                Couldn't load older ones.
+                <Button variant="outline" size="sm" onClick={() => panel.showMore(true)}>
+                  Try again
                 </Button>
               </div>
             )}

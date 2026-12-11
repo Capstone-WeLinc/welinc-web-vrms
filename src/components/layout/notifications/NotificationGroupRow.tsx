@@ -1,3 +1,4 @@
+import { Check, Circle } from 'lucide-react';
 import { PlateText } from '../../shared/PlateText';
 import { cn } from '../../../lib/utils';
 import { formatDateTime } from '../../../lib/utils/format';
@@ -16,7 +17,7 @@ import type { NotificationPanelState } from './useNotificationPanel';
  * Spec 0031, AC-7 and AC-8: one ticket's notifications as one row: a tinted type icon, a plain title with the plate,
  * one muted detail line (with "3 updates" when several sit on the ticket) and the time on the
  * right. Unread shows a small dot and a darker title. Clicking opens the target and marks the
- * group read; the ticket page keeps the history.
+ * group read; the ticket page keeps the history. Mark read or unread shows on hover or focus.
  */
 export function NotificationGroupRow({
   group,
@@ -72,12 +73,21 @@ export function NotificationGroupRow({
           dateTime={latest.createdAt}
           title={formatDateTime(latest.createdAt)}
           className={cn(
-            'shrink-0 self-start pt-px text-caption whitespace-nowrap tabular-nums',
+            'shrink-0 self-start pt-px text-caption whitespace-nowrap tabular-nums sm:group-hover/row:invisible sm:group-focus-within/row:invisible',
             unread ? 'font-medium text-foreground' : 'text-muted-foreground',
           )}
         >
           {rowTime(latest.createdAt)}
         </time>
+      </button>
+      <button
+        type="button"
+        aria-label={unread ? 'Mark as read' : 'Mark as unread'}
+        title={unread ? 'Mark as read' : 'Mark as unread'}
+        onClick={() => (unread ? panel.markGroupRead(group) : panel.markUnread(group, latest))}
+        className="pointer-events-none absolute top-3 right-2.5 flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-strong opacity-0 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden sm:group-hover/row:pointer-events-auto sm:group-hover/row:opacity-100 sm:group-focus-within/row:pointer-events-auto sm:group-focus-within/row:opacity-100"
+      >
+        {unread ? <Check aria-hidden="true" className="size-4" /> : <Circle aria-hidden="true" className="size-2.5 fill-current" />}
       </button>
     </li>
   );
