@@ -694,4 +694,6 @@ export interface AuditEvent {
   changes: AuditChange[];
   /** A reason or comment: the cancel reason, the unlock reason, or the remarks sent with a move. */
   note: string | null;
+  /** The ticket timeline only: the actor has deleted their account since (a "Deleted account" tag). */
+  actorDeleted?: true;
 }

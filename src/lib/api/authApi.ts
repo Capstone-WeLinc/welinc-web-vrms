@@ -74,51 +74,13 @@ export async function changeOwnPassword(payload: { currentPassword: string; newP
   return response.data;
 }
 
-// Suite spec 0012: password recheck and account deletion
+// Account deletion: the person deletes their own account at once, with their password
 
-export type DeletionRequestStatus = 'PENDING' | 'CANCELLED' | 'REJECTED' | 'APPROVED' | 'RESTORED' | 'ERASED';
-
-export interface DeletionRequest {
-  id: string;
-  status: DeletionRequestStatus;
-  reason: string | null;
-  requestedAt: string;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  /** When the account's personal data is erased; set once approved. */
-  eraseAfter: string | null;
-  /** Admin routes only. */
-  user?: { id: string; name: string; email: string; systems: SystemType[] };
-}
-
-/** AC-1: the right password answers a 5 minute, one use token for `purpose`. */
-export async function verifyPassword(password: string): Promise<{ reauthToken: string; expiresAt: string }> {
-  const response = await api.post<{ reauthToken: string; expiresAt: string }>(
-    '/auth/profile/verify-password',
-    { password, purpose: 'ACCOUNT_DELETION' },
-    { quiet: true },
-  );
+/**
+ * `POST /auth/profile/delete-account`: soft deletes the account and ends every session. Errors:
+ * WRONG_PASSWORD (attemptsLeft), ACCOUNT_LOCKED, IS_SUITE_ADMIN, LAST_ADMIN, RATE_LIMITED.
+ */
+export async function deleteOwnAccount(password: string): Promise<{ deletedAt: string }> {
+  const response = await api.post<{ deletedAt: string }>('/auth/profile/delete-account', { password }, { quiet: true });
   return response.data;
-}
-
-/** AC-4: uses up the token; the reason is optional (500 characters at most). */
-export async function requestAccountDeletion(reauthToken: string, reason: string): Promise<DeletionRequest> {
-  const trimmed = reason.trim();
-  const response = await api.post<DeletionRequest>(
-    '/auth/profile/deletion-request',
-    { reauthToken, ...(trimmed ? { reason: trimmed } : {}) },
-    { quiet: true },
-  );
-  return response.data;
-}
-
-/** AC-6: your latest request, or null. */
-export async function getOwnDeletionRequest(): Promise<DeletionRequest | null> {
-  const response = await api.get<{ request: DeletionRequest | null }>('/auth/profile/deletion-request');
-  return response.data.request;
-}
-
-/** AC-7: cancels a pending request; fine when there is none. */
-export async function cancelDeletionRequest(): Promise<void> {
-  await api.delete('/auth/profile/deletion-request');
 }
