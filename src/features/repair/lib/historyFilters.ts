@@ -65,3 +65,22 @@ export function withMine(params: RepairHistoryParams | null, mine: boolean): Rep
   if (!params || !mine) return params;
   return { ...params, mechanic: MINE_VALUE };
 }
+
+/** A summary card that filters the list (QA, Dec 2026): Finished is every outcome. */
+export type HistoryTile = 'finished' | 'closed' | 'cancelled';
+
+const TILE_OUTCOME: Record<HistoryTile, Outcome> = { finished: 'all', closed: 'CLOSED', cancelled: 'CANCELLED' };
+
+/** The card shows pressed while its outcome is the one filtering the list. */
+export function tileSelected(tile: HistoryTile, outcome: Outcome) {
+  return TILE_OUTCOME[tile] === outcome;
+}
+
+/** Pressing a card filters to its outcome; pressing the pressed card goes back to every outcome. */
+export function outcomeAfterTile(tile: HistoryTile, outcome: Outcome): Outcome {
+  const target = TILE_OUTCOME[tile];
+  return target === outcome ? 'all' : target;
+}
+
+/** The Closed column keeps its date on one line and never narrower than the date (QA, Dec 2026). */
+export const CLOSED_COLUMN_CLASS = 'min-w-32 whitespace-nowrap';
