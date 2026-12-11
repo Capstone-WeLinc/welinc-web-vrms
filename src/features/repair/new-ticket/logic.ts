@@ -70,12 +70,14 @@ export function createInitialFormState(garageId = ''): NewTicketFormState {
   };
 }
 
-/** Parses BMS serviceDate (YYYY-MM-DD, Asia/Manila) + dispatchTime (HH:MM or null -> 00:00). */
+/** Parses BMS serviceDate (YYYY-MM-DD, Asia/Manila) + dispatchTime (H:MM or HH:MM, null -> 00:00). */
 export function tripDateTime(trip: Pick<UpcomingTrip, 'serviceDate' | 'dispatchTime'> | null | undefined): Date | null {
   if (!trip?.serviceDate) return null;
   const day = trip.serviceDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  const time = trip.dispatchTime && /^\d{2}:\d{2}/.test(trip.dispatchTime) ? trip.dispatchTime.slice(0, 5) : '00:00';
+  // BMS may send "6:30": pad the hour
+  const m = trip.dispatchTime ? /^(\d{1,2}):(\d{2})/.exec(trip.dispatchTime) : null;
+  const time = m ? `${m[1].padStart(2, '0')}:${m[2]}` : '00:00';
   const parsed = new Date(`${day}T${time}:00+08:00`);
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveRefresh } from '../../../hooks/useLiveRefresh';
+import type { BackgroundCall } from '../../../lib/api/background';
 import { getRepairs, type RepairListParams } from '../../../lib/api/repairApi';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { flashRows } from '../../../lib/live/flashRows';
@@ -42,9 +43,8 @@ export function useRepairList(params: RepairListParams) {
   const state: 'loading' | 'error' | 'ready' = current ? current.status : 'loading';
 
   // A refetch for params the user has since changed is dropped, never shown over the new page
-  useLiveRefresh(
-    (call) =>
-      getRepairs(JSON.parse(paramsJson) as RepairListParams, { quiet: true, ...call }).then(({ data, total }) =>
+  const refetch = (call?: BackgroundCall) =>
+    getRepairs(JSON.parse(paramsJson) as RepairListParams, { quiet: true, ...call }).then(({ data, total }) =>
         setLoaded((prev) => {
           if (prev?.key !== key) return prev;
           // Unchanged rows keep the same state, so the table does not redraw every few seconds
@@ -55,9 +55,8 @@ export function useRepairList(params: RepairListParams) {
           );
           return { key, status: 'ready', rows: data, total, fetchedAt: Date.now(), flashIds };
         }),
-      ),
-    { enabled: state === 'ready', mode: 'list', anyTicket: true },
-  );
+    );
+  useLiveRefresh((call) => refetch(call), { enabled: state === 'ready', mode: 'list', anyTicket: true });
 
   return {
     state,
@@ -69,5 +68,9 @@ export function useRepairList(params: RepairListParams) {
     /** Spec 0037, AC-11: ids of rows the last background refetch changed or added. */
     flashIds: current?.status === 'ready' ? current.flashIds : undefined,
     retry: () => setAttempt((n) => n + 1),
+    /** Refetches the shown page and keeps the rows on screen, such as after a row menu save. */
+    refresh: () => {
+      refetch().catch(() => {});
+    },
   };
 }

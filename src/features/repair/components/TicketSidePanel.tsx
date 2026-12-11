@@ -1,5 +1,4 @@
 import { type ReactNode, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowRightLeft, BadgeCheck, Ban, CircleAlert, CirclePause, Copy, Shuffle, Store, Warehouse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,7 +16,7 @@ import { useClamped } from '../../../hooks/useClamped';
 import { dueValue } from '../../../lib/utils/due';
 import { formatDateTime, formatRelativeTime, formatShortDate } from '../../../lib/utils/format';
 import type { RepairTicket, TicketMove } from '../../../types';
-import { hasEditableView, isClosed, type TicketActions } from '../lib/nextAction';
+import { isClosed, type TicketActions } from '../lib/nextAction';
 import { CLOSED_BY_LABEL, closedBy } from '../lib/closedBy';
 import { mechanicLabel } from '../lib/mechanicOrder';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
@@ -246,9 +245,9 @@ export function StatusCard({ ticket, now, readOnly, actions, onPrimary, onSecond
   const body = readOnly ? (
     <div className="flex flex-col items-start gap-1 text-body text-muted-foreground">
       <p>View only</p>
-      {hasEditableView(ticket, actions) && (
-        <Button asChild variant="link" className="h-auto px-0">
-          <Link to={`/repairs/${ticket.id}`}>Open editable view</Link>
+      {primary?.kind === 'unlock' && (
+        <Button size="touch" className="mt-1 w-full lg:h-10 lg:text-body" onClick={onPrimary}>
+          {primary.label}
         </Button>
       )}
     </div>

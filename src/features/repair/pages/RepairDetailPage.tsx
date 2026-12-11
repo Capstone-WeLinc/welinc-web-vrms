@@ -125,7 +125,7 @@ import {
   canWorkTicket,
   dropReadOnlyMode,
   hasCosts,
-  hasEditableView,
+  readOnlyApplies,
   isClosed,
   primaryTarget,
   STALE_TICKET_MESSAGE,
@@ -150,7 +150,7 @@ export function RepairDetailPage() {
   const { repairId = '' } = useParams<{ repairId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const readOnly = searchParams.get('mode') === 'readonly';
+  const readOnlyMode = searchParams.get('mode') === 'readonly';
   // Page level keys; what this caller may do on this ticket comes from ticket.can (spec 0011, AC-22)
   const seesCosts = useCan('ticket.costs.view');
   const holdsVerify = useCan('ticket.verify');
@@ -204,6 +204,12 @@ export function RepairDetailPage() {
       navigate('/repairs', { replace: true });
     },
   });
+  // History's read only mode holds only on a locked finished ticket; an open or unlocked one is the editable view
+  const readOnly = readOnlyMode && (!ticket || readOnlyApplies(ticket));
+  const dropMode = readOnlyMode && !!ticket && !readOnly;
+  useEffect(() => {
+    if (dropMode) setSearchParams((params) => dropReadOnlyMode(params), { replace: true, state: location.state });
+  }, [dropMode, setSearchParams, location.state]);
   // `reload` is a new function each render; the fix note poll needs one that stays
   const reloadRef = useRef(reload);
   useEffect(() => {
@@ -1014,11 +1020,6 @@ export function RepairDetailPage() {
             <TicketActionButtons actions={shown} layout={layout} onPrimary={() => setDialog('primary')} onSecondary={() => setDialog('secondary')} />
           );
           const reason = <BlockedReason id="primary-blocked" actions={shown} onPhotos={goToPhotos} />;
-          const editableViewLink = (
-            <Button asChild variant="link" className="h-auto self-start px-0">
-              <Link to={`/repairs/${ticket.id}`}>Open editable view</Link>
-            </Button>
-          );
           const people = ticket.timeLog ? (
             <TimePeopleCard
               ticket={ticket}
@@ -1131,7 +1132,7 @@ export function RepairDetailPage() {
                     {reviewView ? (
                       <ThingsToLookAt
                         ticket={ticket}
-                        buttons={readOnly ? (hasEditableView(ticket, shown) ? editableViewLink : null) : buttons('equal')}
+                        buttons={readOnly ? (shown.primary?.kind === 'unlock' ? buttons('equal') : null) : buttons('equal')}
                         reason={readOnly ? null : reason}
                       />
                     ) : (
@@ -1470,7 +1471,7 @@ export function RepairDetailPage() {
         />
       )}
 
-      {primary?.kind === 'unlock' && !readOnly && (
+      {primary?.kind === 'unlock' && (
         <TicketNoteDialog
           open={dialog === 'primary'}
           onOpenChange={(open) => setDialog(open ? 'primary' : null)}

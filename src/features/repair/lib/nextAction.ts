@@ -80,13 +80,11 @@ export function usesReviewLayout(
 }
 
 /**
- * Read only mode's "Open editable view" link: shown whenever the editable view offers something,
- * a move, Unlock or Lock, or an edit the ticket's lock state allows.
+ * Read only mode (History's links) applies only to a locked finished ticket. An open or unlocked
+ * ticket shows the normal editable view, and the page drops `?mode=readonly`.
  */
-export function hasEditableView(ticket: RepairTicket, actions: Pick<TicketActions, 'primary' | 'secondary' | 'cancel'>) {
-  if (actions.primary || actions.secondary || actions.cancel || canLockAgain(ticket)) return true;
-  const editable = !isClosed(ticket) || ticket.isUnlocked === true;
-  return editable && (ticket.can.edit || ticket.can.assign || canEditCosts(ticket) || Boolean(ticket.timeLog?.can.manage));
+export function readOnlyApplies(ticket: Pick<RepairTicket, 'status' | 'isUnlocked'>) {
+  return isClosed(ticket) && ticket.isUnlocked !== true;
 }
 
 /** Why there is no forward button on an open ticket. */

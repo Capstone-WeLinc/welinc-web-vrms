@@ -12,12 +12,15 @@ import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrm
 import { Can } from '../../../lib/permissions/Can';
 import { useCan, usePermissions } from '../../../lib/permissions/usePermissions';
 import { RepairListFilters } from '../components/RepairListFilters';
+import { RowActionDialogs, type RowDialog } from '../components/list/RowActionDialogs';
+import { useToast } from '../../../context/toast';
 import type { RepairTicket } from '../../../types';
 import { useRepairList } from '../hooks/useRepairList';
 import { useRepairListFilters } from '../hooks/useRepairListFilters';
 import { RepairViewChips } from '../components/RepairViewChips';
 import { repairListRedirect, REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, repairViewContext, viewAllowed, type RepairView } from '../lib/repairViews';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
+import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
 import { headerSort, ticketSortParams } from '../lib/ticketSort';
 
@@ -38,6 +41,9 @@ function RepairList() {
   const seesAll = useCan('ticket.view_all');
   const seesCosts = useCan('ticket.costs.view');
   const canCreate = useCan('ticket.create');
+  const approvesHolds = useCan('ticket.hold.approve');
+  const { showToast } = useToast();
+  const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { filters: urlFilters, page, sort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters } = useRepairListFilters(seesAll);
@@ -76,10 +82,21 @@ function RepairList() {
   // The detail page's back link returns to this exact view.
   const open = (path: string) => navigate(path, { state: { from: location.pathname + location.search } });
 
+  const copyId = (row: RepairTicket) => {
+    const failed = () => showToast('Couldn’t copy the ticket ID.', 'error');
+    // The clipboard exists only on https or localhost; elsewhere `navigator.clipboard` is undefined.
+    if (!navigator.clipboard?.writeText) return failed();
+    navigator.clipboard.writeText(row.repairNumber).then(() => showToast(`${row.repairNumber} copied`, 'success'), failed);
+  };
+
+  // Ticket list QA (Dec 2026): Open ticket first, then what the row's ticket allows, from its own flags.
+  // Without ticket.view_all the list holds only the viewer's own tickets.
   const rowActions = (row: RepairTicket): RowAction[] => [
-    // QA, Dec 2026: both open the ticket, so the labels say which way (no "Edit" for people who can't)
     { label: 'Open ticket', onSelect: () => open(`/repairs/${row.id}`) },
-    { label: 'Open read only', onSelect: () => open(`/repairs/${row.id}?mode=readonly`) },
+    ...rowMenuItems(row, { approver: approvesHolds, assignedToMe: !seesAll }).map(({ kind, label }) => ({
+      label,
+      onSelect: kind === 'copyId' ? () => copyId(row) : () => setRowDialog({ kind, ticket: row }),
+    })),
   ];
 
   const newTicket = (
@@ -164,6 +181,8 @@ function RepairList() {
           empty={empty}
         />
       )}
+
+      <RowActionDialogs dialog={rowDialog} approver={approvesHolds} onClose={() => setRowDialog(null)} onSaved={list.refresh} />
     </div>
   );
 }

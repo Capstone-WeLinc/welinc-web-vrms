@@ -51,6 +51,12 @@ describe('new-ticket logic (spec 0048)', () => {
     expect(noTime?.toISOString()).toBe('2026-12-10T16:00:00.000Z');
   });
 
+  it('reads an unpadded BMS dispatch time', () => {
+    expect(tripDateTime({ serviceDate: '2026-12-11', dispatchTime: '6:30' })?.toISOString()).toBe('2026-12-10T22:30:00.000Z');
+    expect(tripDateTime({ serviceDate: '2026-12-11', dispatchTime: '06:30' })?.toISOString()).toBe('2026-12-10T22:30:00.000Z');
+    expect(tripDateTime({ serviceDate: '2026-12-11', dispatchTime: '18:05' })?.toISOString()).toBe('2026-12-11T10:05:00.000Z');
+  });
+
   it('picks the lowest priority due before the next BMS trip (AC-10)', () => {
     const settings = {
       priorityHours: { CRITICAL: 8, HIGH: 24, MEDIUM: 72, LOW: 168 },

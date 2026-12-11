@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_HISTORY_FILTERS, HISTORY_PAGE_SIZE, hasActiveFilters, historyParams, MINE_CHIP_LABEL, readMine, withMine } from './historyFilters';
+import {
+  CLOSED_COLUMN_CLASS,
+  DEFAULT_HISTORY_FILTERS,
+  HISTORY_PAGE_SIZE,
+  hasActiveFilters,
+  historyParams,
+  MINE_CHIP_LABEL,
+  outcomeAfterTile,
+  readMine,
+  tileSelected,
+  withMine,
+} from './historyFilters';
 
 // Spec 0010, AC-16: the Outcome filter sends CLOSED or CANCELLED, never a retired status.
 
@@ -90,5 +101,27 @@ describe('the mine filter', () => {
     expect(withMine(params, true)).toMatchObject({ mechanic: 'me', page: 1 });
     expect(withMine(params, false)).not.toHaveProperty('mechanic');
     expect(withMine(null, true)).toBeNull();
+  });
+});
+
+describe('the summary cards', () => {
+  it('filters to a card, and back to every outcome when pressed again', () => {
+    expect(outcomeAfterTile('closed', 'all')).toBe('CLOSED');
+    expect(outcomeAfterTile('cancelled', 'CLOSED')).toBe('CANCELLED');
+    expect(outcomeAfterTile('closed', 'CLOSED')).toBe('all');
+    expect(outcomeAfterTile('finished', 'CANCELLED')).toBe('all');
+    expect(outcomeAfterTile('finished', 'all')).toBe('all');
+  });
+
+  it('marks the card for the current outcome', () => {
+    expect(tileSelected('finished', 'all')).toBe(true);
+    expect(tileSelected('closed', 'all')).toBe(false);
+    expect(tileSelected('closed', 'CLOSED')).toBe(true);
+    expect(tileSelected('cancelled', 'CLOSED')).toBe(false);
+  });
+
+  it('keeps the Closed date on one line at its full width', () => {
+    expect(CLOSED_COLUMN_CLASS).toContain('whitespace-nowrap');
+    expect(CLOSED_COLUMN_CLASS).toMatch(/min-w-\d+/);
   });
 });

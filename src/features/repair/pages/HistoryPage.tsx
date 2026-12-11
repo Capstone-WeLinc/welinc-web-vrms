@@ -24,6 +24,7 @@ import { TruckHistoryLink } from '../components/truck-history/TruckHistoryLink';
 import { useRepairHistory } from '../hooks/useRepairHistory';
 import { LOCK_STATE_KEYS } from '../lib/ticketEdits';
 import {
+  CLOSED_COLUMN_CLASS,
   DEFAULT_HISTORY_FILTERS,
   HISTORY_PAGE_SIZE,
   hasActiveFilters,
@@ -113,6 +114,7 @@ function historyColumns(showCosts: boolean, plateOpensHistory: boolean, showGara
   columns.push({
     id: 'closed',
     header: 'Closed',
+    className: CLOSED_COLUMN_CLASS,
     cell: (row) =>
       row.closedAt ? (
         <div className="flex min-w-0 flex-col items-start gap-0.5">
@@ -209,7 +211,12 @@ export function HistoryPage() {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          <HistorySummary summary={history.state === 'ready' ? history.summary : null} showSpend={seesCosts} />
+          <HistorySummary
+            summary={history.state === 'ready' ? history.summary : null}
+            showSpend={seesCosts}
+            outcome={filters.outcome}
+            onOutcomeChange={(outcome) => changeFilters({ ...filters, outcome })}
+          />
           <DataTable
             columns={historyColumns(seesCosts, readsAll, !picker.single, showLock)}
             rows={history.rows}
