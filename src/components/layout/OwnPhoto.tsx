@@ -18,7 +18,7 @@ export function OwnPhoto({ name, className }: { name: string; className?: string
     <span
       aria-hidden="true"
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full bg-primary text-caption font-semibold text-primary-foreground',
+        'flex shrink-0 items-center justify-center rounded-full bg-primary text-caption leading-none font-semibold text-primary-foreground',
         className,
       )}
     >
