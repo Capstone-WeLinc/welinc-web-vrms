@@ -3,6 +3,11 @@ import { refreshNavCounts } from '../navCounts';
 import type { ClockSwitched, RepairTicket } from '../../types';
 import type { LookupOption } from './vrmsConfigApi';
 
+/** AC-1: a hold reason; the rules read `code` (`parts`, `approval`, `tool`, `other`), never the name. */
+export interface HoldReason extends LookupOption {
+  code?: string | null;
+}
+
 // Spec 0049: holds. A mechanic on the ticket (ticket.work) or an approver (ticket.hold.approve)
 // puts a ticket on hold, resumes it and changes its date; an approver confirms or rejects. Every
 // route answers the ticket detail, and every write sends `lastUpdatedAt`.
@@ -10,8 +15,8 @@ import type { LookupOption } from './vrmsConfigApi';
 const base = (ticketId: string) => `/vrms/repairs/${encodeURIComponent(ticketId)}`;
 
 /** AC-1: the active hold reasons, in their Settings order. */
-export async function getHoldReasons(): Promise<LookupOption[]> {
-  const response = await api.get<LookupOption[]>('/vrms/lookups/hold_reason');
+export async function getHoldReasons(): Promise<HoldReason[]> {
+  const response = await api.get<HoldReason[]>('/vrms/lookups/hold_reason');
   return response.data;
 }
 

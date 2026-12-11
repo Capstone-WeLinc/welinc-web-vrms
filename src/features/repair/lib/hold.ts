@@ -1,5 +1,6 @@
 import type { HoldDetail, HoldShort, RepairTicket } from '../../../types';
 import { formatIsoDate, formatMinutesSpan, formatNearDateTime } from '../../../lib/utils/format';
+import { customDueToDate } from '../new-ticket/logic';
 
 // Spec 0049: pure rules for holds on the web. The server checks every rule again; these only
 // shape the form and the words. Times are Asia/Manila (Manila has no daylight saving).
@@ -47,6 +48,11 @@ export function expectedAtError(expected: Date | null, start: Date): string | nu
     return `Pick a date within ${HOLD_MAX_DAYS} days.`;
   }
   return null;
+}
+
+/** The picked Manila day and time as a date, or null when either is missing or invalid. */
+export function holdDateFrom(value: { day: string; time: string }): Date | null {
+  return customDueToDate(value.day, value.time.trim());
 }
 
 /** AC-5: a parts hold lists the missing parts; any other hold lists none. */

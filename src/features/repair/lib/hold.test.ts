@@ -120,7 +120,7 @@ describe('banner and lateness (AC-14, AC-17)', () => {
     expect(text.title).toBe('On hold, Waiting for parts');
     expect(text.since).toMatch(/^Since .+ \(2 d 5 h\)$/);
     expect(text.back).toBe('Back Tomorrow 22:30');
-    expect(Object.values(text).join(' ')).not.toContain('·');
+    expect(Object.values(text).join(' ')).not.toContain(String.fromCharCode(0xb7));
   });
 
   it('is late once the expected date passes', () => {
@@ -150,5 +150,15 @@ describe('canPutOnHold and detailHold (AC-5, AC-17)', () => {
     expect(detailHold({ hold })).toBe(hold);
     expect(detailHold({ hold: { reasonName: 'x', startedAt: '', expectedAt: '', decision: 'PENDING', late: false } })).toBeNull();
     expect(detailHold({ hold: null })).toBeNull();
+  });
+});
+
+describe('holdDateFrom', () => {
+  it('reads a Manila day and time, null when either is off', async () => {
+    const { holdDateFrom } = await import('./hold');
+    expect(holdDateFrom({ day: '2026-12-11', time: '08:00' })?.toISOString()).toBe('2026-12-11T00:00:00.000Z');
+    expect(holdDateFrom({ day: '', time: '08:00' })).toBeNull();
+    expect(holdDateFrom({ day: '2026-12-11', time: '8' })).toBeNull();
+    expect(holdDateFrom({ day: '2026-02-31', time: '08:00' })).toBeNull();
   });
 });
