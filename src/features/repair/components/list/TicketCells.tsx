@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 import { BadgePill } from '../../../../components/shared/BadgePill';
 import { PlateText } from '../../../../components/shared/PlateText';
 import { PriorityBadge } from '../../../../components/shared/PriorityBadge';
-import { PRIORITY_MAP } from '../../../../components/shared/priorityStyles';
 import { mechanicProblem } from '../../../../lib/mechanicProblem';
 import { formatNearDateTime, formatPeso, formatShortDate } from '../../../../lib/utils/format';
 import type { RepairTicket } from '../../../../types';
@@ -103,9 +102,7 @@ export function IssueCell({ ticket }: { ticket: RepairTicket }) {
 /** Priority as words: only Critical is a pill, so it never reads as a status (list board r2). */
 export function PriorityCell({ ticket }: { ticket: Pick<RepairTicket, 'priority'> }) {
   if (!ticket.priority) return <Empty />;
-  if (ticket.priority === 'CRITICAL') return <PriorityBadge priority="CRITICAL" />;
-  const label = PRIORITY_MAP[ticket.priority]?.label ?? ticket.priority;
-  return <span className={ticket.priority === 'HIGH' ? 'font-semibold text-foreground' : MUTED}>{label}</span>;
+  return <PriorityBadge priority={ticket.priority} />;
 }
 
 /**

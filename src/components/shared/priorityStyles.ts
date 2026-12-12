@@ -1,12 +1,12 @@
-// Priority badge colors (PriorityBadge). A priority picker does not reuse them for its
+// How PriorityBadge writes each priority: Critical is a red pill, the rest are plain words. A priority picker does not reuse them for its
 // selected item: design.md gives every toggle the one navy selected style, and the
 // picker shows the priority color as a dot (PRIORITY_DOT).
 
-const ROUTINE = 'bg-pill-neutral-bg text-muted-strong';
+const ROUTINE = 'text-muted-foreground';
 
 export const PRIORITY_MAP: Record<string, { label: string; className: string }> = {
   CRITICAL: { label: 'Critical', className: 'bg-destructive text-destructive-foreground' },
-  HIGH: { label: 'High', className: 'bg-priority-high-bg text-highlight-foreground' },
+  HIGH: { label: 'High', className: 'font-semibold text-foreground' },
   MEDIUM: { label: 'Medium', className: ROUTINE },
   LOW: { label: 'Low', className: ROUTINE },
 };
