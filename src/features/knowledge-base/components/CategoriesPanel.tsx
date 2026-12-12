@@ -1,36 +1,35 @@
 import { useState } from 'react';
-import { FolderTree, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { FolderTree } from 'lucide-react';
 import { confirm } from '../../../components/shared/confirm/confirm';
-import { DataTable } from '../../../components/shared/data-table/DataTable';
 import type { Column, RowAction } from '../../../components/shared/data-table/types';
-import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getConflictCode } from '../../../lib/api/errors';
 import { updateCategory, type IssueCategory } from '../../../lib/api/knowledgeApi';
-import { DetailSection } from '../../../components/shared/DetailSection';
 import { CategoryDialog } from './CategoryDialog';
-import { useCategories } from '../hooks/useKnowledgeData';
+import { activeColumn } from '../../settings/components/activeColumn';
+import { LookupCard, LookupName, type LookupPanelProps } from '../../settings/components/LookupCard';
+import { categoryDetail } from '../../settings/lib/lookupRows';
 
 const countFormat = new Intl.NumberFormat('en-PH');
 
 const COLUMNS: Column<IssueCategory>[] = [
-  { id: 'name', header: 'Name', mobile: 'title', cell: (c) => <span className="font-medium">{c.name}</span> },
+  { id: 'name', header: 'Name', mobile: 'title', cell: (c) => <LookupName name={c.name} detail={categoryDetail(c)} /> },
   {
     id: 'description',
     header: 'Description',
-    mobile: 'subtitle',
+    mobile: 'hidden',
     cell: (c) => <span className="text-muted-foreground">{c.description ?? '—'}</span>,
   },
   // Spec 0030, AC-4
   {
     id: 'fixHours',
     header: 'Fix time',
+    mobile: 'hidden',
     align: 'end',
     cell: (c) => <span className="tabular-nums">{c.fixHours == null ? '—' : `${countFormat.format(c.fixHours)} h`}</span>,
   },
-  { id: 'entries', header: 'Entries', align: 'end', cell: (c) => <span className="tabular-nums">{countFormat.format(c.entryCount)}</span> },
-  { id: 'status', header: 'Status', mobile: 'badge', cell: (c) => <StatusBadge status={c.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
+  { id: 'entries', header: 'Guides', mobile: 'hidden', align: 'end', cell: (c) => <span className="tabular-nums">{countFormat.format(c.entryCount)}</span> },
+  activeColumn(),
 ];
 
 type DialogState = { category: IssueCategory | null; key: number } | null;
@@ -39,12 +38,12 @@ type DialogState = { category: IssueCategory | null; key: number } | null;
  * Every category in sortOrder, with edit, reorder and deactivate (spec 0007, AC-22, AC-23). Lives in
  * the Settings hub's Lookup lists section since spec 0012 (AC-25).
  */
-export function CategoriesPanel() {
+export function CategoriesPanel(panel: LookupPanelProps<IssueCategory>) {
   const { showToast } = useToast();
-  const categories = useCategories(true);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const rows = categories.data ?? [];
+  // Moving goes by the whole list, also while a search narrows it
+  const all = panel.load.data ?? [];
 
   const openDialog = (category: IssueCategory | null) => {
     setDialog({ category, key: Date.now() });
@@ -63,14 +62,14 @@ export function CategoriesPanel() {
         'error',
       );
     }
-    await categories.refresh();
+    await panel.load.refresh();
   };
 
   const toggleActive = async (category: IssueCategory) => {
     if (category.isActive) {
       const ok = await confirm({
         title: `Deactivate ${category.name}?`,
-        description: 'It leaves the repair form and the library chips. Tickets and entries that use it keep it.',
+        description: 'It leaves the repair form and the library chips. Tickets and guides that use it keep it.',
         confirmText: 'Deactivate',
         tone: 'destructive',
       });
@@ -80,9 +79,9 @@ export function CategoriesPanel() {
   };
 
   const rowActions = (category: IssueCategory): RowAction[] => {
-    const index = rows.findIndex((c) => c.id === category.id);
-    const above = rows[index - 1];
-    const below = rows[index + 1];
+    const index = all.findIndex((c) => c.id === category.id);
+    const above = all[index - 1];
+    const below = all[index + 1];
     return [
       { label: 'Edit', onSelect: () => openDialog(category) },
       ...(above ? [{ label: 'Move up', onSelect: () => void patch(category, { sortOrder: above.sortOrder }, 'Category moved up') }] : []),
@@ -96,37 +95,32 @@ export function CategoriesPanel() {
   };
 
   return (
-    <DetailSection
+    <LookupCard
+      {...panel}
+      id="issue-categories"
       title="Issue categories"
-      action={
-        <Button onClick={() => openDialog(null)}>
-          <Plus aria-hidden="true" />
-          New category
-        </Button>
-      }
+      help="What an issue is filed under. The fix time helps set due dates."
+      noun="category"
+      onNew={() => openDialog(null)}
+      columns={COLUMNS}
+      getRowId={(c) => c.id}
+      rowActions={rowActions}
+      rowActionsLabel={(c) => `Actions for ${c.name}`}
+      empty={{ title: 'No categories yet.', description: 'Add one to start grouping issues and guides.', icon: FolderTree }}
     >
-      <DataTable
-        columns={COLUMNS}
-        rows={rows}
-        getRowId={(c) => c.id}
-        state={categories.state}
-        onRetry={categories.retry}
-        errorMessage={categories.errorMessage}
-        label="Issue categories"
-        rowActions={rowActions}
-        rowActionsLabel={(c) => `Actions for ${c.name}`}
-        empty={{ title: 'No categories yet.', description: 'Add one to start grouping entries.', icon: FolderTree }}
-      />
       {dialog && (
         <CategoryDialog
           key={dialog.key}
           category={dialog.category}
           open={dialogOpen}
           onOpenChange={setDialogOpen}
-          onSaved={() => void categories.refresh()}
-          onReload={categories.retry}
+          onSaved={() => {
+            if (!dialog.category) panel.onExpanded(true);
+            void panel.load.refresh();
+          }}
+          onReload={panel.load.retry}
         />
       )}
-    </DetailSection>
+    </LookupCard>
   );
 }

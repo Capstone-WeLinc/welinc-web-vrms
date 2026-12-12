@@ -38,14 +38,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     path: 'lookups',
     label: 'Lookup lists',
-    description: 'The lists behind dropdowns: issue categories, vehicle types and corporations.',
+    description: 'The choices people pick from in VRMS. Deactivate one to take it out of the lists.',
     icon: ListTree,
     permission: 'lookups.manage',
   },
   {
     path: 'vehicles',
     label: 'Vehicles',
-    description: 'The trucks VMMS manages, and their history.',
+    description: 'The trucks and their history. VMMS Operations adds and changes them.',
     icon: Truck,
     permission: 'vehicle.manage',
   },
