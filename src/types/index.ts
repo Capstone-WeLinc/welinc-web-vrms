@@ -244,6 +244,8 @@ export interface TicketCan {
   outsource?: boolean;
   /** Bring it back in house (ticket.outsource, status Outsourced; spec 0038, 0002 AC-29). */
   bringBack?: boolean;
+  /** Correct the outside shop cost after the shop closed, while unlocked (spec 0038, 0003 AC-39); single ticket answers only. */
+  editShopCost?: boolean;
 }
 
 /** One status move the server lets this caller make now (spec 0014, AC-13). */
@@ -443,6 +445,8 @@ export interface RepairTicket {
   cancellationReason?: string;
   laborCost?: number | null;
   partsCost?: number | null;
+  /** What the outside shops charged, part of the total (spec 0038, AC-6); with the cost record only. */
+  outsourcedCost?: number | null;
   isLumpSum?: boolean;
   isUnlocked?: boolean;
   unlockReason?: string;
