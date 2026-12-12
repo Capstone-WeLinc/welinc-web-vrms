@@ -1046,7 +1046,7 @@ export function RepairDetailPage() {
             <>
               <TicketHeader
                 ticket={ticket}
-                badge={reviewView && ticket.priority ? <PriorityBadge priority={ticket.priority} /> : undefined}
+                badge={reviewView && ticket.priority ? <PriorityBadge priority={ticket.priority} standalone /> : undefined}
                 actions={
                   <>
                     <TicketLinks ticketId={ticket.id} repairNumber={rep} showDocuments={seesCosts} />
