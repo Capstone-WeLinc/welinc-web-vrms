@@ -1,14 +1,23 @@
 import { useToast } from '../../../../context/toast';
-import { getApiErrorMessage, getApiErrorStatus, getInvalidTransition } from '../../../../lib/api/errors';
+import { getApiErrorMessage, getApiErrorStatus, getConflictCode, getInvalidTransition } from '../../../../lib/api/errors';
 import { startHold, type StartHoldBody } from '../../../../lib/api/holdsApi';
-import { changeDueDate, resetDueDate, setMechanics } from '../../../../lib/api/repairApi';
+import { bringBackInHouse, sendToShop } from '../../../../lib/api/outsourceApi';
+import { changeDueDate, moveTicketGarage, overrideRepairStatus, resetDueDate, setMechanics, updateRepairStatus } from '../../../../lib/api/repairApi';
+import { useCan } from '../../../../lib/permissions/usePermissions';
 import type { RepairTicket } from '../../../../types';
 import { AssignMechanicDialog } from '../AssignMechanicDialog';
 import { DueDateDialog } from '../due/DueDateDialog';
 import { PutOnHoldDialog } from '../hold/PutOnHoldDialog';
+import { MoveGarageDialog } from '../MoveGarageDialog';
+import { SendToShopDialog } from '../outsource/SendToShopDialog';
+import { StatusOverrideDialog } from '../StatusOverrideDialog';
+import { TicketNoteDialog } from '../TicketNoteDialog';
 import { localToIso, type DueDateValues } from '../../lib/dueDateEdit';
+import { isCantMoveNow, moveGarageToast } from '../../lib/moveGarage';
 import { STALE_TICKET_MESSAGE } from '../../lib/nextAction';
+import { RETURN_REASON_MIN } from '../../lib/outsource';
 import type { RowDialogKind } from '../../lib/rowActions';
+import { overrideToast } from '../../lib/statusOverride';
 import { editNeedsReason } from '../../lib/ticketEdits';
 
 export type RowDialog = { kind: RowDialogKind; ticket: RepairTicket };
@@ -30,19 +39,22 @@ export function RowActionDialogs({
   onSaved: () => void;
 }) {
   const { showToast } = useToast();
+  const setsShopAmount = useCan('ticket.outsource.costs');
   if (!dialog) return null;
   const { ticket } = dialog;
   const rep = ticket.repairNumber;
   const close = (open: boolean) => !open && onClose();
 
-  const run = async (send: () => Promise<unknown>, done: string) => {
+  /** `stays` marks a refusal the dialog itself shows, such as a shop that left VMMS's list. */
+  const run = async <T,>(send: () => Promise<T>, done: string | ((result: T) => string), stays?: (err: unknown) => boolean) => {
     try {
-      await send();
+      const result = await send();
       onClose();
       onSaved();
-      showToast(done, 'success');
+      showToast(typeof done === 'string' ? done : done(result), 'success');
     } catch (err) {
-      if (getApiErrorStatus(err) === 409 || getInvalidTransition(err)) {
+      if (stays?.(err)) throw err;
+      if (getApiErrorStatus(err) === 422 || getApiErrorStatus(err) === 409 || getInvalidTransition(err)) {
         onClose();
         onSaved();
         showToast(getApiErrorMessage(err, STALE_TICKET_MESSAGE), 'warning');
@@ -78,6 +90,93 @@ export function RowActionDialogs({
       );
     };
     return <DueDateDialog open onOpenChange={close} ticket={ticket} onSave={save} />;
+  }
+
+  if (dialog.kind === 'moveGarage') {
+    return (
+      <MoveGarageDialog
+        open
+        onOpenChange={close}
+        ticket={ticket}
+        onSave={(values) =>
+          run(
+            () => moveTicketGarage(ticket.id, { ...values, reason: values.reason.trim(), lastUpdatedAt: ticket.updatedAt }),
+            (moved) => moveGarageToast(moved.repairNumber, moved.garage.name),
+            isCantMoveNow,
+          )
+        }
+      />
+    );
+  }
+
+  if (dialog.kind === 'outsource') {
+    return (
+      <SendToShopDialog
+        open
+        onOpenChange={close}
+        ticketId={ticket.id}
+        repairNumber={rep}
+        lastUpdatedAt={ticket.updatedAt}
+        canSetAmount={setsShopAmount}
+        onSubmit={(body) =>
+          run(
+            () => sendToShop(ticket.id, body),
+            ({ job }) => `${rep} is at ${job.shopName}. ${job.jobOrderId ? `Job order ${job.jobOrderNumber} is ready.` : 'The job order isn’t ready yet.'}`,
+            (err) => getConflictCode(err) === 'SHOP_NOT_LISTED',
+          )
+        }
+      />
+    );
+  }
+
+  if (dialog.kind === 'bringBack') {
+    return (
+      <TicketNoteDialog
+        open
+        onOpenChange={close}
+        title={`Bring ${rep} back in house?`}
+        description="The shop job ends, the ticket goes back to Open with no shop, and its due date is worked out again."
+        fieldLabel="Why"
+        requiredMessage="Say why it comes back."
+        minLength={RETURN_REASON_MIN}
+        confirmLabel="Bring back"
+        onSubmit={(reason) => run(() => bringBackInHouse(ticket.id, reason.trim(), ticket.updatedAt), `${rep} is back in house.`)}
+      />
+    );
+  }
+
+  if (dialog.kind === 'override') {
+    return (
+      <StatusOverrideDialog
+        open
+        onOpenChange={close}
+        ticket={ticket}
+        onSave={(values) =>
+          run(
+            () => overrideRepairStatus(ticket.id, { ...values, expectedStatus: ticket.status }),
+            (updated) => overrideToast(rep, updated.status),
+          )
+        }
+      />
+    );
+  }
+
+  if (dialog.kind === 'cancel') {
+    return (
+      <TicketNoteDialog
+        open
+        onOpenChange={close}
+        title={`Cancel ${rep}?`}
+        fieldLabel="Cancellation reason"
+        requiredMessage="Enter a reason for cancelling."
+        confirmLabel="Cancel ticket"
+        cancelLabel="Keep ticket"
+        destructive
+        onSubmit={(reason) =>
+          run(() => updateRepairStatus(ticket.id, 'CANCELLED', { cancellationReason: reason.trim(), lastUpdatedAt: ticket.updatedAt }), `${rep} is cancelled.`)
+        }
+      />
+    );
   }
 
   const sendHold = (body: Omit<StartHoldBody, 'lastUpdatedAt'>) =>

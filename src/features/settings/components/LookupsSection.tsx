@@ -87,9 +87,9 @@ export function LookupsSection() {
         {...panels.vehicleTypes}
         list="vehicle_type"
         title="Vehicle types"
-        help="Truck sizes. New ones also come from VMMS by themselves."
+        help="Comes from VMMS with the trucks. Change a truck’s type there."
         noun="vehicle type"
-        deactivateNote="It leaves the Vehicles list choices. Trucks that already have it keep it."
+        readOnly
       />
       <LookupListPanel
         {...panels.corporations}

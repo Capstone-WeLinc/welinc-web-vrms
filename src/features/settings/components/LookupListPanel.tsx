@@ -26,14 +26,16 @@ interface LookupListPanelProps extends LookupPanelProps<LookupValue> {
   /** What one value is called, for buttons and messages: "vehicle type". */
   noun: string;
   /** Said when deactivating: what stays and what leaves. */
-  deactivateNote: string;
+  deactivateNote?: string;
+  /** The list comes from another system: rows only, with no New and no row menu. */
+  readOnly?: boolean;
 }
 
 /**
  * One generic lookup list: every value with add, rename, deactivate and reactivate (spec 0016,
  * AC-20). Values are never deleted. Each change shows in Settings > Change history.
  */
-export function LookupListPanel({ list, title, help, noun, deactivateNote, ...panel }: LookupListPanelProps) {
+export function LookupListPanel({ list, title, help, noun, deactivateNote, readOnly = false, ...panel }: LookupListPanelProps) {
   const { showToast } = useToast();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -84,12 +86,12 @@ export function LookupListPanel({ list, title, help, noun, deactivateNote, ...pa
       title={title}
       help={help}
       noun={noun}
-      onNew={() => openDialog(null)}
+      onNew={readOnly ? undefined : () => openDialog(null)}
       columns={COLUMNS}
       getRowId={(v) => v.id}
-      rowActions={rowActions}
+      rowActions={readOnly ? undefined : rowActions}
       rowActionsLabel={(v) => `Actions for ${v.name}`}
-      empty={{ title: `No ${title.toLowerCase()} yet.`, description: `Add a ${noun} to start the list.`, icon: ListTree }}
+      empty={{ title: `No ${title.toLowerCase()} yet.`, description: readOnly ? help : `Add a ${noun} to start the list.`, icon: ListTree }}
     >
       {dialog && (
         <LookupNameDialog
