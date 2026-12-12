@@ -30,7 +30,7 @@ describe('hasRowMenu', () => {
 describe('MoreMenu', () => {
   it('draws the ⋮ when an item shows', () => {
     const html = renderToStaticMarkup(
-      createElement(TooltipProvider, null, createElement(MoreMenu, { label: 'More actions for A' }, createElement(DropdownMenuItem, null, 'Edit'))),
+      createElement(TooltipProvider, null, createElement(MoreMenu, { label: 'More actions for A', children: createElement(DropdownMenuItem, null, 'Edit') })),
     );
     expect(html).toContain('aria-label="More actions for A"');
   });
@@ -41,7 +41,7 @@ describe('MoreMenu', () => {
       createElement(
         TooltipProvider,
         null,
-        createElement(MoreMenu, { label: 'More actions for A' }, hidden && createElement(DropdownMenuItem, null, 'Edit'), null),
+        createElement(MoreMenu, { label: 'More actions for A', children: [hidden && createElement(DropdownMenuItem, null, 'Edit'), null] }),
       ),
     );
     expect(html).toBe('');
@@ -65,6 +65,7 @@ describe('DataTable row menu', () => {
           ],
           getRowId: (r) => r.id,
           state: 'ready',
+          empty: { title: 'Nothing' },
           rowActions,
           rowActionsLabel: (r) => `Actions for ${r.name}`,
         }),
