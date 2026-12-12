@@ -35,7 +35,7 @@ import { useReportExport } from '../hooks/useReportExport';
 import { useSavedReports } from '../hooks/useSavedReports';
 import { useSubscriptions } from '../hooks/useSubscriptions';
 import { readPanelOpen, writePanelOpen } from '../lib/panelState';
-import { activeCount, addressFromSaved, chooseColumns, clearFilters, nextSort, PAGE_SIZE, parseQuery, sameQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ReportQuery } from '../lib/reportQuery';
+import { activeCount, addressFromSaved, clearFilters, defaultSortOf, differsFromSaved, nextSort, PAGE_SIZE, parseQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ReportQuery } from '../lib/reportQuery';
 import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
 import { monthText } from '../lib/period';
 import { drilledHeadline, drilledTotal, drillOf, rowNoun } from '../lib/reportView';
@@ -119,9 +119,8 @@ export function ReportPage() {
   const foreignNames = foreign.map((id) => choices('garageId').find((option) => option.value === id)?.label ?? 'another garage');
 
   const defaultSort = defaultSortOf(info);
-  // The saved query as the address would hold it: default columns and sort are left out there
-  const savedQuery = savedView ? normalized(parseQuery(addressFromSaved(savedView)), info, defaultSortOf(info)) : null;
-  const dirty = !!savedQuery && !sameQuery(query, savedQuery);
+  // Both sides tidied the same way: opening a saved report writes its default sort and columns into the address
+  const dirty = !!savedView && differsFromSaved(query, savedView, info);
 
   const sort = shown?.sort ?? defaultSort;
   const sortable = new Set(info.columns?.filter((c) => c.sortable).map((c) => c.id));
@@ -336,15 +335,6 @@ export function ReportPage() {
       )}
     </div>
   );
-}
-
-const defaultSortOf = (info: ReportInfo) => info.defaultSort ?? { key: info.columns?.find((c) => c.sortable)?.id ?? '', dir: 'asc' as const };
-
-function normalized(query: ReportQuery, info: ReportInfo, defaultSort: { key: string; dir: 'asc' | 'desc' }): ReportQuery {
-  const defaults = info.columns?.filter((c) => c.default).map((c) => c.id) ?? [];
-  const cols = query.cols ? chooseColumns(query.cols, defaults) : null;
-  const isDefaultSort = query.sort === defaultSort.key && query.dir === defaultSort.dir;
-  return { ...query, cols, sort: isDefaultSort ? null : query.sort, dir: isDefaultSort ? null : query.dir };
 }
 
 function ScheduleButton({ onClick, current }: { onClick: () => void; current?: Frequency }) {

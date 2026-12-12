@@ -1,3 +1,4 @@
+import type { ReportInfo } from '@/lib/api/reportsApi';
 import { DEFAULT_PERIOD, isPreset, type PeriodPreset } from './period';
 
 // Spec 0041, AC-14 to AC-16: the address of /reports/:key and the request to the server are the
@@ -185,4 +186,19 @@ export function sameQuery(a: ReportQuery, b: ReportQuery): boolean {
 /** The filters a schedule of a ready made report keeps: everything shown except the period (AC-35). */
 export function scheduleFilters(filters: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(filters).filter(([name]) => !['period', 'from', 'to'].includes(name)));
+}
+
+export const defaultSortOf = (info: ReportInfo) => info.defaultSort ?? { key: info.columns?.find((c) => c.sortable)?.id ?? '', dir: 'asc' as const };
+
+/** The query with the report's default columns and sort left out, the way a plain address holds it. */
+export function normalized(query: ReportQuery, info: ReportInfo, defaultSort = defaultSortOf(info)): ReportQuery {
+  const defaults = info.columns?.filter((c) => c.default).map((c) => c.id) ?? [];
+  const cols = query.cols ? chooseColumns(query.cols, defaults) : null;
+  const isDefaultSort = query.sort === defaultSort.key && query.dir === defaultSort.dir;
+  return { ...query, cols, sort: isDefaultSort ? null : query.sort, dir: isDefaultSort ? null : query.dir };
+}
+
+/** True when what is on screen differs from the saved report, both sides tidied the same way. */
+export function differsFromSaved(query: ReportQuery, saved: Parameters<typeof addressFromSaved>[0], info: ReportInfo): boolean {
+  return !sameQuery(normalized(query, info), normalized(parseQuery(addressFromSaved(saved)), info));
 }
