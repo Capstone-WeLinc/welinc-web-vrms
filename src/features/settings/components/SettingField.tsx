@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
-import { AlertCircle, ChevronDown, Info, RotateCcw } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { AlertCircle, Info, RotateCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { fieldDisabled, fieldFocusWithin, fieldRest } from '@/components/ui/field-styles';
@@ -11,6 +11,8 @@ import type { Setting } from '../../../lib/api/settingsApi';
 import { detailsFor, helpFor } from '../lib/settingHelp';
 import { duePriority } from '../lib/settingGroups';
 import { defaultText, isCustom, pendingChanges, rangeText, shownText, thresholdError, unitLabel, type ThresholdEdit, type ThresholdEdits } from '../lib/thresholds';
+import { useExpand } from '../hooks/useExpand';
+import { ExpandButton } from './SettingsCard';
 
 type OnEdit = (edit: ThresholdEdit | undefined) => void;
 
@@ -33,22 +35,12 @@ function ResetButton({ setting, onEdit, className }: { setting: Setting; onEdit:
 
 /** The Example button and what it opens. */
 function Example({ name, children }: { name: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
+  const { open, id, toggle } = useExpand();
   return (
     <div className="mt-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen((was) => !was)}
-        className="h-11 gap-1 px-2.5 text-caption md:h-7"
-      >
+      <ExpandButton open={open} onToggle={toggle} controls={id}>
         Example<span className="sr-only">{` for ${name}`}</span>
-        <ChevronDown aria-hidden="true" className={cn('size-3.5 transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-      </Button>
+      </ExpandButton>
       {open && (
         <div id={id} className="mt-2 flex max-w-prose flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-small text-pretty text-foreground">
           {children}

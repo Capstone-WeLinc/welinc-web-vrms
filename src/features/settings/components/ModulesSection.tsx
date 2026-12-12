@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { DetailSection } from '../../../components/shared/DetailSection';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { showToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
@@ -12,26 +12,29 @@ import { dependentsTurningOff, missingRequirements } from '../lib/modules';
 import { STALE_SETTINGS_TOAST } from '../lib/sections';
 import { ModuleConfirmDialog } from './ModuleConfirmDialog';
 import { RecentChanges } from './RecentChanges';
+import { SettingsCard } from './SettingsCard';
 
-function ModuleRow({ module, onFlip }: { module: Setting; onFlip: () => void }) {
-  const labelId = useId();
-  const descriptionId = useId();
+/** One module: its name, what it is, and its switch. */
+export function ModuleRow({ module, needs, onFlip }: { module: Setting; needs: Setting[]; onFlip: () => void }) {
+  const switchId = useId();
+  const helpId = useId();
   const on = module.value === true;
   return (
-    <div className="flex items-start justify-between gap-4 border-t border-border py-4 first:border-t-0 first:pt-0">
-      <div className="min-w-0">
-        <p id={labelId} className="text-body font-medium text-foreground">
+    <div className="flex items-start justify-between gap-x-6 border-t border-divider px-4 py-3.5 md:px-5">
+      <div className="min-w-0 flex-1">
+        <Label htmlFor={switchId} className="leading-normal">
           {module.label}
-        </p>
-        <p id={descriptionId} className="mt-1 text-body text-pretty text-muted-foreground">
+        </Label>
+        <p id={helpId} className="mt-0.5 text-small text-pretty text-muted-foreground">
           {module.description}
+          {needs.length > 0 && ` Needs ${needs.map((m) => m.label).join(', ')}.`}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2 pt-0.5">
-        <span className="text-body text-muted-foreground" aria-hidden="true">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="text-small text-muted-foreground" aria-hidden="true">
           {on ? 'On' : 'Off'}
         </span>
-        <Switch checked={on} onCheckedChange={onFlip} aria-labelledby={labelId} aria-describedby={descriptionId} />
+        <Switch id={switchId} size="touch" checked={on} onCheckedChange={onFlip} aria-describedby={helpId} />
       </div>
     </div>
   );
@@ -103,16 +106,11 @@ export function ModulesSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <DetailSection title="Module switches">
-        <p className="-mt-2 text-body text-pretty text-muted-foreground">
-          A module that is off disappears for everyone and its background work stops. Its data stays for when it comes back.
-        </p>
-        <div>
-          {modules.map((module) => (
-            <ModuleRow key={module.key} module={module} onFlip={() => flip(module)} />
-          ))}
-        </div>
-      </DetailSection>
+      <SettingsCard title="Module switches" help="Off hides a module for everyone and stops its background work. Its data is kept.">
+        {modules.map((module) => (
+          <ModuleRow key={module.key} module={module} needs={settings.filter((s) => module.requires.includes(s.key))} onFlip={() => flip(module)} />
+        ))}
+      </SettingsCard>
       <RecentChanges keys={new Set(modules.map((m) => m.key))} refreshToken={data.version} />
       <ModuleConfirmDialog
         module={pending}

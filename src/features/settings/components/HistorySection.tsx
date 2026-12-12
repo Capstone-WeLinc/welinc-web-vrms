@@ -3,14 +3,14 @@ import { History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { DetailSection } from '../../../components/shared/DetailSection';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getSettingChanges, type HistoryChange, type HistoryKind } from '../../../lib/api/settingsApi';
 import { useSettings } from '../hooks/useSettings';
-import { HISTORY_PAGE_SIZE, timeKeysOf, unitsByKey } from '../lib/changes';
+import { changesByDay, HISTORY_PAGE_SIZE, timeKeysOf, unitsByKey } from '../lib/changes';
 import { ChangeList } from './ChangeList';
+import { SettingsCard } from './SettingsCard';
 
 const FILTERS: { value: HistoryKind; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -75,40 +75,66 @@ export function HistorySection() {
   let body;
   if (!current) {
     body = (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading change history">
+      <div className="flex flex-col gap-3 border-t border-divider p-4 md:px-5" aria-busy="true" aria-label="Loading change history">
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-14 w-full" />
+          <Skeleton key={i} className="h-11 w-full" />
         ))}
       </div>
     );
   } else if ('error' in current) {
-    body = <ErrorState kind="page" title="Couldn’t load the change history." message={current.error} onRetry={() => setAttempt((n) => n + 1)} retryText="Retry" />;
+    return (
+      <div className="flex flex-col gap-4">
+        <KindFilter kind={kind} onKind={setKind} />
+        <ErrorState kind="page" title="Couldn’t load the change history." message={current.error} onRetry={() => setAttempt((n) => n + 1)} retryText="Retry" />
+      </div>
+    );
   } else if (current.rows.length === 0) {
     body = <EmptyState title="No changes yet." description="Setting and lookup list changes show here." icon={History} />;
   } else {
     body = (
       <>
-        <ChangeList changes={current.rows} units={units} timeKeys={timeKeys} />
-        {currentMore?.error && <p className="text-body text-destructive">{currentMore.error}</p>}
-        {current.next && (
-          <Button type="button" variant="outline" className="self-start" onClick={loadMore} loading={currentMore?.loading === true}>
-            Load more
-          </Button>
+        {changesByDay(current.rows).map((day) => (
+          <section key={day.key} aria-label={day.label}>
+            <h4 className="border-t border-divider bg-table-head px-4 py-2 text-label text-muted-strong md:px-5">{day.label}</h4>
+            <ChangeList changes={day.changes} units={units} timeKeys={timeKeys} timeOnly />
+          </section>
+        ))}
+        {(current.next || currentMore?.error) && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-divider px-4 py-3 md:px-5">
+            {current.next && (
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={loadMore} loading={currentMore?.loading === true}>
+                Load more
+              </Button>
+            )}
+            {currentMore?.error && (
+              <p role="alert" className="text-small text-destructive">
+                {currentMore.error}
+              </p>
+            )}
+          </div>
         )}
       </>
     );
   }
 
   return (
-    <DetailSection title="All changes">
-      <SegmentedControl value={kind} onValueChange={(v) => setKind(v as HistoryKind)} aria-label="Show changes of">
-        {FILTERS.map((f) => (
-          <SegmentedControlItem key={f.value} value={f.value}>
-            {f.label}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
-      {body}
-    </DetailSection>
+    <div className="flex flex-col gap-4">
+      <KindFilter kind={kind} onKind={setKind} />
+      <SettingsCard title="All changes" help="Newest first, with who made each change and their note.">
+        {body}
+      </SettingsCard>
+    </div>
+  );
+}
+
+function KindFilter({ kind, onKind }: { kind: HistoryKind; onKind: (kind: HistoryKind) => void }) {
+  return (
+    <SegmentedControl value={kind} onValueChange={(v) => onKind(v as HistoryKind)} aria-label="Show changes of" className="h-11 self-start md:h-10">
+      {FILTERS.map((f) => (
+        <SegmentedControlItem key={f.value} value={f.value}>
+          {f.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }

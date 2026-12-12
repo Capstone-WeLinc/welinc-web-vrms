@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryChange } from '../../../lib/api/settingsApi';
 import type { Setting } from '../../../lib/api/settingsApi';
-import { actorLabel, changeSides, changeWhat, isLongNote, timeKeysOf, unitsByKey } from './changes';
+import { actorLabel, changesByDay, changeSides, changeWhat, isLongNote, timeKeysOf, unitsByKey } from './changes';
 import { formatAmount } from './thresholds';
 
 // Spec 0012, AC-26. Permission rows left this history with suite spec 0013 (AC-30).
@@ -107,5 +107,23 @@ describe('lookup rows', () => {
     expect(changeSides(lookup({ action: 'DEACTIVATE' }))).toEqual({ before: 'Active', after: 'Inactive' });
     expect(changeSides(lookup({ action: 'REACTIVATE' }))).toEqual({ before: 'Inactive', after: 'Active' });
     expect(changeWhat(lookup({ action: 'CREATE' }))).toBe('Vehicle types: Reefer (Added)');
+  });
+});
+
+describe('changesByDay', () => {
+  it('puts rows under one heading per Manila day, newest first', () => {
+    const now = new Date('2026-12-12T02:00:00Z');
+    // 17:00 UTC is already the next day in Manila
+    const days = changesByDay(
+      [row({ id: 'a', createdAt: '2026-12-11T17:00:00Z' }), row({ id: 'b', createdAt: '2026-12-11T15:00:00Z' }), row({ id: 'c', createdAt: '2026-12-11T01:00:00Z' })],
+      now,
+    );
+    expect(days.map((d) => [d.label, d.changes.map((c) => c.id)])).toEqual([
+      ['Today', ['a']],
+      ['Yesterday', ['b', 'c']],
+    ]);
+  });
+  it('is empty without rows', () => {
+    expect(changesByDay([])).toEqual([]);
   });
 });

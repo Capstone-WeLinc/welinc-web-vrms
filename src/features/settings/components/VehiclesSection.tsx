@@ -1,9 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Search, Truck } from 'lucide-react';
+import { Truck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { DataTable } from '../../../components/shared/data-table/DataTable';
 import type { Column, RowAction } from '../../../components/shared/data-table/types';
 import { PlateText } from '../../../components/shared/PlateText';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
@@ -12,20 +10,37 @@ import { getManagedVehicles, type ManagedVehicle } from '../../../lib/api/vehicl
 import { formatDateTime, formatRelativeTime } from '../../../lib/utils/format';
 import { useLoad } from '../../knowledge-base/hooks/useLoad';
 import { TruckHistoryDialog } from '../../repair/components/truck-history/TruckHistoryDialog';
-import { chipCounts, filterVehicles, lastSynced, makeAndModel, readStatusChip, STATUS_CHIPS, type StatusChip } from '../lib/vehicleStatus';
+import { inSlot, useSettingsSlots } from '../hooks/useSettingsSlots';
+import { chipCounts, filterVehicles, lastSynced, makeAndModel, pageRange, readStatusChip, STATUS_CHIPS, type StatusChip } from '../lib/vehicleStatus';
+import { FindInput } from './FindInput';
+import { SettingsTable } from './SettingsTable';
 
 const PAGE_SIZE = 25;
 const NONE = <span className="text-muted-foreground">—</span>;
 
 const fetchVehicles = () => getManagedVehicles();
 
+/** Stays its own link in a row that opens the truck's history. */
+function TicketLink({ ticket }: { ticket: NonNullable<ManagedVehicle['openTicket']> }) {
+  return (
+    <Link
+      to={`/repairs/${ticket.id}`}
+      onClick={(event) => event.stopPropagation()}
+      className="relative rounded-sm font-mono text-small font-medium whitespace-nowrap text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:-my-2.5 max-md:py-2.5"
+    >
+      {ticket.repairNumber}
+    </Link>
+  );
+}
+
 /**
  * Spec 0016, AC-21, read only since spec 0029 (AC-4): VMMS owns the trucks and VRMS keeps a copy,
  * so this list shows them with no edits. Status chips (kept in ?status=) and the search narrow it;
- * each row keeps its History, now fed by the fleet sync.
+ * a row opens its History, now fed by the fleet sync.
  */
 export function VehiclesSection() {
   const vehicles = useLoad('vehicles', fetchVehicles, 'Vehicles didn’t load.');
+  const slots = useSettingsSlots();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -76,26 +91,27 @@ export function VehiclesSection() {
         header: 'Truck',
         mobile: 'title',
         cell: (v) => (
-          <div className="flex flex-col items-start gap-1">
+          <span className="flex flex-wrap items-baseline gap-x-2.5">
             <PlateText plate={v.plateNumber} />
-            <span className="text-caption text-muted-foreground">{makeAndModel(v)}</span>
-          </div>
+            <span className="text-small font-normal text-muted-foreground">{makeAndModel(v)}</span>
+          </span>
+        ),
+        // On its own line, so it clears the status and the menu
+        mobileCell: (v) => (
+          <span className="flex min-h-11 flex-col justify-center">
+            <PlateText plate={v.plateNumber} className="text-body" />
+            <span className="text-small font-normal text-muted-foreground">{makeAndModel(v)}</span>
+          </span>
         ),
       },
-      { id: 'size', header: 'Size', cell: (v) => v.truckSizeCategory ?? NONE },
-      { id: 'garage', header: 'Garage', mobile: 'subtitle', cell: (v) => v.garage?.name ?? NONE },
+      { id: 'size', header: 'Size', className: 'whitespace-nowrap', cell: (v) => v.truckSizeCategory ?? NONE, mobileCell: (v) => v.truckSizeCategory },
+      { id: 'garage', header: 'Garage', cell: (v) => v.garage?.name ?? NONE, mobileCell: (v) => v.garage?.name },
       { id: 'status', header: 'Status', mobile: 'badge', cell: (v) => <StatusBadge status={v.status} /> },
       {
         id: 'ticket',
         header: 'Open ticket',
-        cell: (v) =>
-          v.openTicket ? (
-            <Link to={`/repairs/${v.openTicket.id}`} className="font-mono text-caption whitespace-nowrap text-primary underline-offset-4 hover:underline">
-              {v.openTicket.repairNumber}
-            </Link>
-          ) : (
-            NONE
-          ),
+        cell: (v) => (v.openTicket ? <TicketLink ticket={v.openTicket} /> : NONE),
+        mobileCell: (v) => v.openTicket && <TicketLink ticket={v.openTicket} />,
       },
     ],
     [],
@@ -103,33 +119,19 @@ export function VehiclesSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Spec 0029, AC-4: say who owns these rows and how fresh the copy is */}
-      <p className="text-small text-muted-foreground">
-        Managed in VMMS. To add or change a truck, ask VMMS Operations.
-        {synced && (
-          <>
-            {' '}
-            Last update from VMMS <time dateTime={synced} title={formatDateTime(synced)}>{formatRelativeTime(synced)}</time>.
-          </>
-        )}
-      </p>
-      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-sm">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search vehicles"
-            name="vehicle-search"
-            autoComplete="off"
-            placeholder="Search plate, model, size or garage"
-            className="pl-9"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
+      {inSlot(
+        slots.search,
+        <FindInput
+          label="Find a truck"
+          placeholder="Plate, model or garage"
+          value={query}
+          onChange={(next) => {
+            setQuery(next);
+            setPage(1);
+          }}
+        />,
+      )}
+      <div className="flex flex-col gap-x-4 gap-y-3 xl:flex-row xl:items-center xl:justify-between">
         {/* Scrolls sideways on a phone instead of wrapping */}
         {/* Vertical padding keeps the focus ring of the first and last chip from being clipped; the right fade (phones only) says more chips are off screen */}
         <div className="-mx-4 -my-1 overflow-x-auto mask-r-from-95% px-4 py-1 md:mx-0 md:px-0 md:mask-none">
@@ -142,8 +144,17 @@ export function VehiclesSection() {
             ))}
           </SegmentedControl>
         </div>
+        {/* Spec 0029, AC-4: how fresh the copy is */}
+        {synced && (
+          <p className="text-small text-muted-foreground">
+            Updated from VMMS{' '}
+            <time dateTime={synced} title={formatDateTime(synced)}>
+              {formatRelativeTime(synced)}
+            </time>
+          </p>
+        )}
       </div>
-      <DataTable
+      <SettingsTable
         errorKind="page"
         columns={columns}
         rows={shown}
@@ -152,9 +163,11 @@ export function VehiclesSection() {
         onRetry={vehicles.retry}
         errorMessage={vehicles.errorMessage}
         label="Vehicles"
+        onRowClick={openHistory}
+        rowNavigation
         rowActions={rowActions}
         rowActionsLabel={(v) => `Actions for ${v.plateNumber}`}
-        pagination={{ page: currentPage, pageSize: PAGE_SIZE, total: matching.length, onPageChange: setPage }}
+        pagination={{ page: currentPage, pageSize: PAGE_SIZE, total: matching.length, onPageChange: setPage, hideGoTo: true, hideWhenSingle: true, pageInfo: (at) => pageRange(at, PAGE_SIZE, matching.length) }}
         empty={{
           title: filtered ? 'No vehicle matches.' : 'No trucks from VMMS yet.',
           description: filtered ? 'Try another search or status.' : 'Trucks appear here once VMMS Operations adds them.',

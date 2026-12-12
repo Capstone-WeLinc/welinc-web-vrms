@@ -1,40 +1,35 @@
 import { useId, useState } from 'react';
-import { Plus, Wrench } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Wrench } from 'lucide-react';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { confirm } from '../../../components/shared/confirm/confirm';
-import { DataTable } from '../../../components/shared/data-table/DataTable';
 import type { Column, RowAction } from '../../../components/shared/data-table/types';
-import { DetailSection } from '../../../components/shared/DetailSection';
-import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage } from '../../../lib/api/errors';
-import { createComponent, getComponents, updateComponent, type KnowledgeComponent } from '../../../lib/api/knowledgeLookupsApi';
+import { createComponent, updateComponent, type KnowledgeComponent } from '../../../lib/api/knowledgeLookupsApi';
 import { useCategories } from '../../knowledge-base/hooks/useKnowledgeData';
-import { useLoad } from '../../knowledge-base/hooks/useLoad';
+import { activeColumn } from './activeColumn';
+import { LookupCard, LookupName, type LookupPanelProps } from './LookupCard';
 import { LookupNameDialog } from './LookupNameDialog';
+import { guidesText } from '../lib/lookupRows';
 
 const COLUMNS: Column<KnowledgeComponent>[] = [
-  { id: 'name', header: 'Name', mobile: 'title', cell: (c) => <span className="font-medium wrap-anywhere">{c.name}</span> },
-  { id: 'system', header: 'System', mobile: 'subtitle', cell: (c) => <span className="text-muted-foreground">{c.categoryName}</span> },
-  { id: 'entries', header: 'Guides', align: 'end', cell: (c) => <span className="tabular-nums">{c.entryCount}</span> },
-  { id: 'status', header: 'Status', mobile: 'badge', cell: (c) => <StatusBadge status={c.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
+  { id: 'name', header: 'Name', mobile: 'title', cell: (c) => <LookupName name={c.name} detail={`${c.categoryName} · ${guidesText(c.entryCount)}`} /> },
+  { id: 'system', header: 'System', mobile: 'hidden', cell: (c) => <span className="text-muted-foreground">{c.categoryName}</span> },
+  { id: 'entries', header: 'Guides', mobile: 'hidden', align: 'end', cell: (c) => <span className="tabular-nums">{c.entryCount}</span> },
+  activeColumn(),
 ];
 
 type DialogState = { component: KnowledgeComponent | null; key: number } | null;
 
 /** Components within each system (spec 0044, AC-42). Only the knowledge base uses them. */
-export function ComponentsPanel() {
+export function ComponentsPanel(panel: LookupPanelProps<KnowledgeComponent>) {
   const { showToast } = useToast();
-  const components = useLoad('components', getComponents, 'Components didn’t load.');
   const systems = useCategories();
   const [dialog, setDialog] = useState<DialogState>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [systemId, setSystemId] = useState('');
   const systemFieldId = useId();
-  // Grouped by system, keeping the server's order inside each.
-  const rows = [...(components.data ?? [])].sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.sortOrder - b.sortOrder);
 
   const openDialog = (component: KnowledgeComponent | null) => {
     setSystemId('');
@@ -47,12 +42,14 @@ export function ComponentsPanel() {
       if (component) await updateComponent(component.id, { name }, component.updatedAt);
       else await createComponent(systemId, name);
     } catch (err) {
-      await components.refresh();
+      await panel.load.refresh();
       throw err;
     }
     setDialogOpen(false);
+    // So a folded list doesn't hide it
+    if (!component) panel.onExpanded(true);
     showToast(component ? `Renamed to ${name}.` : `${name} added.`, 'success');
-    await components.refresh();
+    await panel.load.refresh();
   };
 
   const patch = async (component: KnowledgeComponent, change: Parameters<typeof updateComponent>[1], done: string) => {
@@ -63,7 +60,7 @@ export function ComponentsPanel() {
       // Also how "Move or clear its N guides first." reaches the user.
       showToast(getApiErrorMessage(err, 'Couldn’t update the component.'), 'error');
     }
-    await components.refresh();
+    await panel.load.refresh();
   };
 
   const toggleActive = async (component: KnowledgeComponent) => {
@@ -80,7 +77,7 @@ export function ComponentsPanel() {
   };
 
   const rowActions = (component: KnowledgeComponent): RowAction[] => {
-    const siblings = rows.filter((c) => c.categoryId === component.categoryId);
+    const siblings = (panel.load.data ?? []).filter((c) => c.categoryId === component.categoryId);
     const index = siblings.findIndex((c) => c.id === component.id);
     const above = siblings[index - 1];
     const below = siblings[index + 1];
@@ -93,28 +90,19 @@ export function ComponentsPanel() {
   };
 
   return (
-    <DetailSection
+    <LookupCard
+      {...panel}
+      id="components"
       title="Components"
-      action={
-        <Button onClick={() => openDialog(null)}>
-          <Plus aria-hidden="true" />
-          New component
-        </Button>
-      }
+      help="The parts of each system, for knowledge base guides."
+      noun="component"
+      onNew={() => openDialog(null)}
+      columns={COLUMNS}
+      getRowId={(c) => c.id}
+      rowActions={rowActions}
+      rowActionsLabel={(c) => `Actions for ${c.name}`}
+      empty={{ title: 'No components yet.', description: 'Add parts of a system, like Brake pads under Brakes.', icon: Wrench }}
     >
-      <DataTable
-        errorKind="page"
-        columns={COLUMNS}
-        rows={rows}
-        getRowId={(c) => c.id}
-        state={components.state}
-        onRetry={components.retry}
-        errorMessage={components.errorMessage}
-        label="Components"
-        rowActions={rowActions}
-        rowActionsLabel={(c) => `Actions for ${c.name}`}
-        empty={{ title: 'No components yet.', description: 'Add parts of a system, like Brake pads under Brakes.', icon: Wrench }}
-      />
       {dialog && (
         <LookupNameDialog
           key={dialog.key}
@@ -148,6 +136,6 @@ export function ComponentsPanel() {
           )}
         </LookupNameDialog>
       )}
-    </DetailSection>
+    </LookupCard>
   );
 }

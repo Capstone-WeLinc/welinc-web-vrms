@@ -1,10 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Info, Search } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { showToast } from '../../../context/toast';
@@ -15,7 +12,7 @@ import { MODULE_LABELS } from '../../../lib/permissions/keys';
 import { usePermissions } from '../../../lib/permissions/usePermissions';
 import { useSettingAnchor } from '../hooks/useSettingAnchor';
 import { useSettings } from '../hooks/useSettings';
-import { useSettingsSlots } from '../hooks/useSettingsSlots';
+import { inSlot, useSettingsSlots } from '../hooks/useSettingsSlots';
 import { timeKeysOf, unitsByKey } from '../lib/changes';
 import { STALE_SETTINGS_TOAST } from '../lib/sections';
 import { arrangeGroups, countSettings, duePriority, findSettings, splitDueTimes, type SettingGroup } from '../lib/settingGroups';
@@ -30,8 +27,10 @@ import {
   type ThresholdEdits,
   type ValuesScope,
 } from '../lib/thresholds';
+import { FindInput } from './FindInput';
 import { RecentChanges } from './RecentChanges';
 import { DueTimesRow, SettingRow } from './SettingField';
+import { SettingsCard } from './SettingsCard';
 import { SettingsJumpLinks } from './SettingsJumpLinks';
 import { UnsavedBar } from './UnsavedBar';
 
@@ -132,7 +131,7 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
 
   return (
     <div className="flex flex-col gap-4">
-      {inSlot(slots.search, <FindSetting value={query} onChange={setQuery} />)}
+      {inSlot(slots.search, <FindInput label="Find a setting" value={query} onChange={setQuery} />)}
       <SettingsJumpLinks groups={found} />
 
       <p className="sr-only" role="status">
@@ -192,40 +191,26 @@ function shortName(setting: Setting): string {
   return priority ? `${priority} due within` : setting.label;
 }
 
-/** In its place on the Settings page, or right here when the section stands alone. */
-function inSlot(slot: HTMLElement | null, content: ReactNode): ReactNode {
-  return slot ? createPortal(content, slot) : content;
-}
-
-function FindSetting({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <div className="relative">
-      <Search aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 my-auto size-4 text-muted-foreground" />
-      <Input type="search" aria-label="Find a setting" placeholder="Find a setting" value={value} onChange={(event) => onChange(event.target.value)} className="pl-9" />
-    </div>
-  );
-}
-
 function GroupCard({ group, children }: { group: SettingGroup; children: ReactNode }) {
   const { modules } = usePermissions();
   const module = group.settings.find((s) => s.module)?.module ?? null;
-  const headingId = `${group.id}-title`;
   return (
-    <Card id={group.id} role="region" aria-labelledby={headingId} className="@container scroll-mt-20 gap-0 overflow-hidden py-0 md:gap-0 md:py-0">
-      <div className="px-4 pt-3.5 pb-2.5 md:px-5">
-        <h3 id={headingId} tabIndex={-1} data-anchor-focus className="text-group text-foreground outline-none">
-          {group.title}
-        </h3>
-        {group.help && <p className="mt-0.5 text-small text-pretty text-muted-foreground">{group.help}</p>}
-        {module && !modules[module] && (
+    <SettingsCard
+      id={group.id}
+      title={group.title}
+      help={group.help}
+      note={
+        module &&
+        !modules[module] && (
           <p className="my-2 flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-body text-muted-foreground">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {MODULE_LABELS[module]} is off. These apply when it is turned back on.
           </p>
-        )}
-      </div>
+        )
+      }
+    >
       {children}
-    </Card>
+    </SettingsCard>
   );
 }
 
