@@ -80,7 +80,9 @@ describe('ReferralsView', () => {
 
     expect(html).toMatch(/bg-destructive[^>]*>4</);
     expect(html).toMatch(/text-muted-foreground[^>]*>12</);
-    expect(html).toMatch(/text-muted-foreground[^>]*>0</);
+    // A 0 shows nothing (Samuel, Dec 2026: calmer tabs); a screen reader still hears it
+    expect(html).not.toMatch(/text-muted-foreground[^>]*>0</);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Declined</);
     for (const name of ['4 referrals waiting', '12 referrals accepted', '0 referrals declined']) {
       expect(html.replace(/<!-- -->/g, '')).toContain(name);
     }

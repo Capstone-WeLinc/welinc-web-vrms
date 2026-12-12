@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { Check, ChevronRight, Inbox, SearchX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/utils';
 import { BadgePill } from '../../../../components/shared/BadgePill';
 import { DataTable } from '../../../../components/shared/data-table/DataTable';
 import type { Column } from '../../../../components/shared/data-table/types';
 import { PlateText } from '../../../../components/shared/PlateText';
 import { referralLabel, type ReferralRow } from '../../../../lib/api/referralsApi';
-import { countText } from '../../../../components/layout/navItems';
+import { ViewTabs } from '../../../../components/shared/ViewTabs';
 import type { TabCounts } from '../../lib/referralFeeds';
 import { REFERRAL_TAB_LABEL, REFERRAL_TABS, type ReferralTab } from '../../lib/referrals';
 import {
@@ -142,29 +141,6 @@ function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean, 
   return columns.filter((column): column is Column<ReferralRow> => column !== false);
 }
 
-/** Waiting is red while any wait, as in the sidebar; the answered tabs are plain numbers. */
-function TabCount({ tab, count }: { tab: ReferralTab; count: number | null }) {
-  if (count === null) return null;
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'text-caption tabular-nums',
-          tab === 'WAITING' && count > 0
-            ? 'rounded-full bg-destructive px-1.5 font-semibold text-destructive-foreground'
-            : 'font-medium text-muted-foreground',
-        )}
-      >
-        {countText(count)}
-      </span>
-      <span className="sr-only">
-        , {count} referrals {REFERRAL_TAB_LABEL[tab].toLowerCase()}
-      </span>
-    </>
-  );
-}
-
 type Props = {
   tab: ReferralTab;
   onTabChange: (tab: ReferralTab) => void;
@@ -201,14 +177,22 @@ export function ReferralsView({ tab, onTabChange, openId, onOpenChange, showGara
 
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl aria-label="Referrals" className="self-start" value={tab} onValueChange={(next) => onTabChange(next as ReferralTab)}>
-        {REFERRAL_TABS.map((value) => (
-          <SegmentedControlItem key={value} value={value}>
-            {REFERRAL_TAB_LABEL[value]}
-            <TabCount tab={value} count={list.counts?.[value] ?? null} />
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      {/* Samuel, Dec 2026: underline tabs like the ticket list; Waiting's count is red while any wait */}
+      <ViewTabs
+        aria-label="Referrals"
+        value={tab}
+        onChange={(next) => onTabChange(next as ReferralTab)}
+        tabs={REFERRAL_TABS.map((value) => {
+          const count = list.counts?.[value] ?? null;
+          return {
+            value,
+            label: REFERRAL_TAB_LABEL[value],
+            count: count ?? undefined,
+            hot: value === 'WAITING',
+            countLabel: count == null ? undefined : `${count} referrals ${REFERRAL_TAB_LABEL[value].toLowerCase()}`,
+          };
+        })}
+      />
 
       <DataTable
         errorKind="page"
