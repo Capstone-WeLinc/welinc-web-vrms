@@ -21,7 +21,7 @@ import {
   type SeverityTone,
 } from '../../lib/referralRow';
 import { DeclineReferralDialog } from './DeclineReferralDialog';
-import { ReferralSheet } from './ReferralSheet';
+import { ReferralDialog } from './ReferralDialog';
 import { ReferralSteps } from './ReferralSteps';
 
 const SEVERITY_CLASS: Record<SeverityTone, string> = {
@@ -93,7 +93,7 @@ function TicketCell({ row }: { row: ReferralRow }) {
   );
 }
 
-/** Accept opens the sheet, where the ticket is opened prefilled or the findings join an open one. */
+/** Accept opens the referral popup, where the ticket is opened prefilled or the findings join an open one. */
 function AnswerCell({ row, onAccept, onDecline }: { row: ReferralRow; onAccept: (row: ReferralRow) => void; onDecline: (row: ReferralRow) => void }) {
   const name = `${referralLabel(row)}, ${row.vehiclePlate}`;
   return (
@@ -144,7 +144,7 @@ function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean, 
 type Props = {
   tab: ReferralTab;
   onTabChange: (tab: ReferralTab) => void;
-  /** The referral whose sheet is open, from the address (`?referral=`). */
+  /** The referral whose popup is open, from the address (`?referral=`). */
   openId: string | null;
   onOpenChange: (id: string | null) => void;
   /** With one garage picked every row would repeat it. */
@@ -246,7 +246,7 @@ export function ReferralsView({ tab, onTabChange, openId, onOpenChange, showGara
         </div>
       )}
 
-      <ReferralSheet
+      <ReferralDialog
         referralId={openId}
         onClose={() => onOpenChange(null)}
         onDecided={() => {
