@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { Children, type ReactNode, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -10,19 +10,24 @@ interface MoreMenuProps {
   label: string;
   /** Size and spacing for the ⋮ button where it sits. */
   triggerClassName?: string;
-  /** The menu's items. */
+  /**
+   * The menu's items, each one written as `{allowed && <DropdownMenuItem …/>}` so a hidden item is
+   * `false`. With no item left the ⋮ is not drawn at all.
+   */
   children: ReactNode;
 }
 
 /**
  * A ⋮ button with a "More actions" tooltip and a dropdown menu. When the menu closes, focus returns to
  * the button; that focus must not reopen the tooltip, so it stays quiet until the pointer moves over the
- * button again or focus leaves it.
+ * button again or focus leaves it. When every item is hidden there is no button: never an empty menu.
  */
 export function MoreMenu({ label, triggerClassName, children }: MoreMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
   const quiet = useRef(false);
+  // Children.toArray drops false, null and undefined, so this counts only the items that show
+  if (Children.toArray(children).length === 0) return null;
   return (
     <DropdownMenu
       open={menuOpen}
