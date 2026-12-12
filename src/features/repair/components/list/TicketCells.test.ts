@@ -100,13 +100,23 @@ describe('ticket columns', () => {
   const ids = (view: Parameters<typeof ticketColumns>[0]['view'], seesAll = true) =>
     ticketColumns({ view, now: 0, seesAll, showGarage: false }).map((c) => c.id);
 
-  it('runs Issue, Truck, Priority, Status, Mechanic, Due, with no ID and no In for', () => {
-    expect(ids('open')).toEqual(['issue', 'truck', 'priority', 'status', 'mechanic', 'due']);
-    expect(ids('active', false)).toEqual(['issue', 'truck', 'priority', 'status', 'due']);
+  it('runs Issue, Priority, Truck, Mechanic, Status, Due, with no ID and no In for', () => {
+    expect(ids('open')).toEqual(['issue', 'priority', 'truck', 'mechanic', 'status', 'due']);
+    expect(ids('active', false)).toEqual(['issue', 'priority', 'truck', 'status', 'due']);
+  });
+
+  it('never puts Priority beside Status, and keeps Status right before Due', () => {
+    for (const view of ['open', 'mine', 'atShop', 'active'] as const) {
+      const list = ids(view);
+      expect(Math.abs(list.indexOf('priority') - list.indexOf('status'))).toBeGreaterThan(1);
+      expect(list.indexOf('due') - list.indexOf('status')).toBe(1);
+    }
+    const withGarage = ticketColumns({ view: 'open', now: 0, seesAll: true, showGarage: true }).map((c) => c.id);
+    expect(withGarage.slice(-3)).toEqual(['garage', 'status', 'due']);
   });
 
   it('keeps each view its own columns, and swaps Due for Back by on hold', () => {
-    expect(ids('onhold')).toEqual(['issue', 'truck', 'priority', 'mechanic', 'holdReason', 'backBy']);
+    expect(ids('onhold')).toEqual(['issue', 'priority', 'truck', 'mechanic', 'holdReason', 'backBy']);
     expect(ids('signoff')).toContain('waitingSince');
     expect(ids('atShop')).toContain('shop');
   });
