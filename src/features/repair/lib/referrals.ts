@@ -13,7 +13,7 @@ export const REFERRAL_TAB_LABEL: Record<ReferralTab, string> = {
   DECLINED: 'Declined',
 };
 
-/** The server statuses each tab reads; `GET /vrms/referrals` takes one per call. */
+/** The server statuses each tab reads. */
 export const REFERRAL_TAB_STATUSES: Record<ReferralTab, ReferralStatus[]> = {
   WAITING: ['WAITING'],
   ACCEPTED: ['OPENED_TICKET', 'ADDED_TO_TICKET'],

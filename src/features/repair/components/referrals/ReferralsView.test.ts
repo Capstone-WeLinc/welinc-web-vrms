@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { ReferralRow } from '../../../../lib/api/referralsApi';
+import type { TabCounts } from '../../lib/referralFeeds';
 import type { ReferralTab } from '../../lib/referrals';
 import { ReferralsView } from './ReferralsView';
 
@@ -23,7 +24,7 @@ const row = (patch: Partial<ReferralRow> = {}): ReferralRow => ({
   garage: { id: 'g1', name: 'Marikina' },
   ...patch,
 });
-const render = (rows: ReferralRow[], tab: ReferralTab = 'WAITING', waitingCount = rows.length) =>
+const render = (rows: ReferralRow[], tab: ReferralTab = 'WAITING', counts: TabCounts | null = { WAITING: rows.length, ACCEPTED: 12, DECLINED: 0 }) =>
   renderToStaticMarkup(
     createElement(
       AbilityProvider,
@@ -43,7 +44,7 @@ const render = (rows: ReferralRow[], tab: ReferralTab = 'WAITING', waitingCount 
           state: 'ready',
           rows,
           oldestFirst: true,
-          waitingCount,
+          counts,
           retry: () => {},
           hasMore: false,
           loadingMore: false,
@@ -74,8 +75,23 @@ describe('ReferralsView', () => {
     expect(render([row({ topSeverity: 'CRITICAL' })])).toContain('Severity');
   });
 
-  it('counts only Waiting: the server counts no other tab', () => {
-    const html = render([], 'ACCEPTED', 4);
+  it('counts all three tabs, red only for Waiting', () => {
+    const html = render([], 'DECLINED', { WAITING: 4, ACCEPTED: 12, DECLINED: 0 });
+
+    expect(html).toMatch(/bg-destructive[^>]*>4</);
+    expect(html).toMatch(/text-muted-foreground[^>]*>12</);
+    expect(html).toMatch(/text-muted-foreground[^>]*>0</);
+    for (const name of ['4 referrals waiting', '12 referrals accepted', '0 referrals declined']) {
+      expect(html.replace(/<!-- -->/g, '')).toContain(name);
+    }
+  });
+
+  it('shows no count before the first answer', () => {
+    expect(render([], 'WAITING', null)).not.toContain('sr-only');
+  });
+
+  it('counts only Waiting when the server counts no other tab', () => {
+    const html = render([], 'ACCEPTED', { WAITING: 4, ACCEPTED: null, DECLINED: null });
 
     expect(html).toMatch(/bg-destructive[^>]*>4</);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Accepted<\/button>/);
@@ -92,7 +108,7 @@ describe('ReferralsView', () => {
   });
 
   it('links an accepted referral to its ticket, with nothing left to answer', () => {
-    const html = render([row({ status: 'OPENED_TICKET', repairTicket: { id: 't1', repairNumber: 'REP-1' } })], 'ACCEPTED', 0);
+    const html = render([row({ status: 'OPENED_TICKET', repairTicket: { id: 't1', repairNumber: 'REP-1' } })], 'ACCEPTED');
 
     expect(html).toContain('href="/repairs/t1"');
     expect(html).not.toContain('Accept WO');

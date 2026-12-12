@@ -9,7 +9,8 @@ import { DataTable } from '../../../../components/shared/data-table/DataTable';
 import type { Column } from '../../../../components/shared/data-table/types';
 import { PlateText } from '../../../../components/shared/PlateText';
 import { referralLabel, type ReferralRow } from '../../../../lib/api/referralsApi';
-import { countName, countText } from '../../../../components/layout/navItems';
+import { countText } from '../../../../components/layout/navItems';
+import type { TabCounts } from '../../lib/referralFeeds';
 import { REFERRAL_TAB_LABEL, REFERRAL_TABS, type ReferralTab } from '../../lib/referrals';
 import {
   referralFinding,
@@ -141,6 +142,29 @@ function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean, 
   return columns.filter((column): column is Column<ReferralRow> => column !== false);
 }
 
+/** Waiting is red while any wait, as in the sidebar; the answered tabs are plain numbers. */
+function TabCount({ tab, count }: { tab: ReferralTab; count: number | null }) {
+  if (count === null) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'text-caption tabular-nums',
+          tab === 'WAITING' && count > 0
+            ? 'rounded-full bg-destructive px-1.5 font-semibold text-destructive-foreground'
+            : 'font-medium text-muted-foreground',
+        )}
+      >
+        {countText(count)}
+      </span>
+      <span className="sr-only">
+        , {count} referrals {REFERRAL_TAB_LABEL[tab].toLowerCase()}
+      </span>
+    </>
+  );
+}
+
 type Props = {
   tab: ReferralTab;
   onTabChange: (tab: ReferralTab) => void;
@@ -155,8 +179,8 @@ type Props = {
     rows: ReferralRow[];
     /** Waiting only: the rows run oldest first. */
     oldestFirst: boolean;
-    /** Null until a list has loaded. The server counts no other tab. */
-    waitingCount: number | null;
+    /** Null until a list has loaded; a tab's own is null when the server doesn't count it. */
+    counts: TabCounts | null;
     errorMessage?: string;
     retry: () => void;
     hasMore: boolean;
@@ -181,22 +205,7 @@ export function ReferralsView({ tab, onTabChange, openId, onOpenChange, showGara
         {REFERRAL_TABS.map((value) => (
           <SegmentedControlItem key={value} value={value}>
             {REFERRAL_TAB_LABEL[value]}
-            {value === 'WAITING' && list.waitingCount !== null && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'text-caption tabular-nums',
-                    list.waitingCount > 0
-                      ? 'rounded-full bg-destructive px-1.5 font-semibold text-destructive-foreground'
-                      : 'font-medium text-muted-foreground',
-                  )}
-                >
-                  {countText(list.waitingCount)}
-                </span>
-                <span className="sr-only">, {countName('referrals', list.waitingCount)}</span>
-              </>
-            )}
+            <TabCount tab={value} count={list.counts?.[value] ?? null} />
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
