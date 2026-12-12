@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cancelledShare,
   CLOSED_COLUMN_CLASS,
   DEFAULT_HISTORY_FILTERS,
   HISTORY_PAGE_SIZE,
   hasActiveFilters,
+  historyPageInfo,
   historyParams,
   MINE_CHIP_LABEL,
   outcomeAfterTile,
   readMine,
   tileSelected,
+  totalsParams,
   withMine,
 } from './historyFilters';
 
@@ -118,6 +121,25 @@ describe('the summary cards', () => {
     expect(tileSelected('closed', 'all')).toBe(false);
     expect(tileSelected('closed', 'CLOSED')).toBe(true);
     expect(tileSelected('cancelled', 'CLOSED')).toBe(false);
+  });
+
+  it('reads the totals with every outcome, so the other cards never fall to 0', () => {
+    const params = historyParams({ ...DEFAULT_HISTORY_FILTERS, outcome: 'CLOSED', verifierId: 'u1' }, 'brake', ready, 3);
+    expect(totalsParams(params)).toMatchObject({ status: undefined, verifiedBy: 'u1', search: 'brake', page: 1, limit: 1 });
+    expect(totalsParams(null)).toBeNull();
+  });
+
+  it('says what share was cancelled', () => {
+    expect(cancelledShare({ finished: 128, cancelled: 8 })).toBe('6% of finished');
+    expect(cancelledShare({ finished: 1000, cancelled: 2 })).toBe('Under 1% of finished');
+    expect(cancelledShare({ finished: 5, cancelled: 0 })).toBe('0% of finished');
+    expect(cancelledShare({ finished: 0, cancelled: 0 })).toBeNull();
+    expect(cancelledShare(null)).toBeNull();
+  });
+
+  it('names what the table counts', () => {
+    expect(historyPageInfo('CLOSED', 120, 1, 6)).toBe('120 closed repairs, page 1 of 6');
+    expect(historyPageInfo('all', 1, 1, 1)).toBe('1 finished repair, page 1 of 1');
   });
 
   it('keeps the Closed date on one line at its full width', () => {

@@ -21,5 +21,16 @@ describe('HistorySummary', () => {
     expect(pressed(render('all'))).toEqual(['Finished']);
     expect(pressed(render('CLOSED'))).toEqual(['Closed']);
     expect(pressed(render('CANCELLED'))).toEqual(['Cancelled']);
+    expect(render('CLOSED').match(/Showing/g)).toHaveLength(1);
+    expect(render('CLOSED')).toContain('Click again to show all');
+    expect(render('CLOSED')).toContain('border-primary');
+  });
+
+  it('keeps every card and its filter while the totals load or after they fail', () => {
+    const without = (failed: boolean) =>
+      renderToStaticMarkup(createElement(HistorySummary, { summary: null, failed, showSpend: true, outcome: 'CLOSED', onOutcomeChange: () => {} }));
+    expect(without(false).match(/<button/g)).toHaveLength(3);
+    expect(without(true).match(/<button/g)).toHaveLength(3);
+    expect(without(true)).toContain('—');
   });
 });

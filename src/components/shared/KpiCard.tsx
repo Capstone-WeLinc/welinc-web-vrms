@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Check, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface KpiCardProps {
@@ -8,7 +9,7 @@ interface KpiCardProps {
   context?: ReactNode;
   /** Makes the whole card one toggle button, such as a filter tile. Its name is "{caption}, {value}". */
   onSelect?: () => void;
-  /** The pressed state of a card with onSelect. */
+  /** The pressed state of a card with onSelect: a navy edge, a tint and "Showing". */
   selected?: boolean;
 }
 
@@ -23,7 +24,18 @@ const SURFACE =
 export function KpiCard({ caption, value, context, onSelect, selected = false }: KpiCardProps) {
   const body = (
     <>
-      <span className="text-label text-muted-strong">{caption}</span>
+      <span className="flex items-center justify-between gap-2">
+        <span className={cn('text-label', selected ? 'font-semibold text-primary' : 'text-muted-strong')}>{caption}</span>
+        {onSelect &&
+          (selected ? (
+            <span className="inline-flex items-center gap-1 text-caption font-semibold text-primary">
+              <Check className="size-3.5" />
+              Showing
+            </span>
+          ) : (
+            <ChevronRight className="size-4 text-muted-foreground" />
+          ))}
+      </span>
       <span className="text-stat tabular-nums text-foreground">{value}</span>
       {context && <span className="text-small text-muted-foreground">{context}</span>}
     </>
@@ -41,7 +53,7 @@ export function KpiCard({ caption, value, context, onSelect, selected = false }:
         SURFACE,
         'min-h-11 w-full transition-shadow duration-(--duration-menu) ease-enter outline-none hover:shadow-pop motion-reduce:transition-none',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        selected && 'ring-2 ring-primary',
+        selected && 'border-primary bg-info-bg/50 ring-1 ring-primary ring-inset',
       )}
     >
       {/* The name is "{caption}, {value}" from text, not aria-label, so it never mismatches what is shown. */}

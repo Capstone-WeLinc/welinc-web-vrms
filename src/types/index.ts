@@ -657,7 +657,9 @@ export type RepairHistoryRow = Pick<
   | 'cancellationReason'
   | 'isUnlocked'
   | 'totalCost'
-> & {
+> &
+  // List board r1: the history table names the issue and who did it, like the repair list
+  Partial<Pick<RepairTicket, 'issueDescription' | 'mechanics'>> & {
   closedAt: string | null;
   /** Feature 23: who verified and when; null on a cancelled ticket. */
   verifiedByName: string | null;

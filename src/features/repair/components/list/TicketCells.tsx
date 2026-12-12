@@ -127,7 +127,7 @@ export function IssueCell({ ticket }: { ticket: RepairTicket }) {
 }
 
 /** Initials, at most 2 then "+N", with every full name in the tooltip. One mechanic shows the name too. */
-export function MechanicCell({ ticket }: { ticket: RepairTicket }) {
+export function MechanicCell({ ticket }: { ticket: Pick<RepairTicket, 'mechanics'> }) {
   const names = (ticket.mechanics ?? []).map((m) => m.name);
   if (names.length === 0) return <span className={MUTED}>Unassigned</span>;
   if (names.length === 1) {
