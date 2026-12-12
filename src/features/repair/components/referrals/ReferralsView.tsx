@@ -99,13 +99,13 @@ function AnswerCell({ row, onAccept, onDecline }: { row: ReferralRow; onAccept: 
   return (
     // Above the phone card's stretched button, and never the row's own click
     <span className="relative flex gap-1.5 md:justify-end" onClick={(event) => event.stopPropagation()}>
-      <Button variant="outline" size="sm" className="max-md:h-11" aria-label={`Decline ${name}`} onClick={() => onDecline(row)}>
+      <Button variant="outline" size="sm" className="max-md:h-11 max-md:flex-1" aria-label={`Decline ${name}`} onClick={() => onDecline(row)}>
         Decline
       </Button>
       <Button
         variant="ghost"
         size="sm"
-        className="bg-info-bg text-primary hover:bg-accent max-md:h-11"
+        className="bg-info-bg text-primary hover:bg-accent max-md:h-11 max-md:flex-1"
         aria-label={`Accept ${name}`}
         onClick={() => onAccept(row)}
       >
@@ -133,6 +133,7 @@ function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean, 
       header: 'Answer',
       align: 'end',
       mobile: 'field',
+      mobileWide: true,
       className: 'w-52',
       cell: (r) => (r.status === 'WAITING' ? <AnswerCell row={r} {...answers} /> : null),
     },

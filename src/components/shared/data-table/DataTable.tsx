@@ -321,7 +321,7 @@ function MobileCards<T>({
           {fields.length > 0 && (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
               {fields.map((column) => (
-                <div key={column.id} className="flex min-w-0 flex-col gap-0.5">
+                <div key={column.id} className={cn('flex min-w-0 flex-col gap-0.5', column.mobileWide && 'col-span-2')}>
                   <dt className="text-caption font-medium text-muted-foreground">{column.header}</dt>
                   <dd className={cn('text-body wrap-anywhere text-foreground', column.align === 'end' && 'tabular-nums')}>{phoneCell(column, row)}</dd>
                 </div>

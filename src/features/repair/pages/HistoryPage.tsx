@@ -46,7 +46,7 @@ const DASH = <span className="text-muted-foreground">—</span>;
 /** The repair list's Truck cell: plate, model, the ticket ID below, and the lock for whoever can change it. */
 function TruckCell({ row, plateOpensHistory, showLock }: { row: RepairHistoryRow; plateOpensHistory: boolean; showLock: boolean }) {
   return (
-    <span className="flex min-w-0 flex-col items-start gap-0.5">
+    <span className="md:max-w-52 flex min-w-0 flex-col items-start gap-0.5">
       <span className="flex max-w-full min-w-0 items-baseline gap-2">
         {/* Spec 0036, AC-8 and AC-12: the plate opens the truck history, for ticket.view_all only.
             Above the phone card's stretched button, so the plate takes its own tap. */}
@@ -281,6 +281,7 @@ export function HistoryPage() {
             pageSize: HISTORY_PAGE_SIZE,
             total: history.total,
             onPageChange: setPage,
+            hideWhenSingle: true,
             pageInfo: (current, last) => historyPageInfo(filters.outcome, history.total, current, last),
           }}
             empty={

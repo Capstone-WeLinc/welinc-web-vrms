@@ -12,6 +12,8 @@ export type Column<T> = {
    * line (such as an ID); on cards it reads as a field.
    */
   mobile?: 'title' | 'subtitle' | 'badge' | 'field' | 'meta' | 'hidden';
+  /** On a phone card the field takes the full width, for a row of buttons. */
+  mobileWide?: boolean;
   /** What the column shows on phones, when it differs from `cell` (such as a shorter title). */
   mobileCell?: (row: T) => ReactNode;
   /** 'hidden' keeps the column off the desktop table (a phone only line). */
