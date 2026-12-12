@@ -29,7 +29,14 @@ export function actorLabel(actor: HistoryChange['actor']): string {
   return actor?.name ?? actor?.email ?? 'System';
 }
 
-const LOOKUP_ACTION_WORD = { CREATE: 'Added', RENAME: 'Renamed', DEACTIVATE: 'Deactivated', REACTIVATE: 'Reactivated' } as const;
+const LOOKUP_ACTION_WORD: Partial<Record<NonNullable<HistoryChange['action']>, string>> = {
+  CREATE: 'Added',
+  RENAME: 'Renamed',
+  DEACTIVATE: 'Deactivated',
+  REACTIVATE: 'Reactivated',
+  UPDATE: 'Changed',
+  DELETE: 'Removed',
+};
 
 /** A lookup row: a rename shows the old and new name, anything else the state before and after (spec 0016, AC-20). */
 function lookupSides(change: HistoryChange): { before: string; after: string } {
@@ -41,6 +48,12 @@ function lookupSides(change: HistoryChange): { before: string; after: string } {
       return { before: 'Active', after: 'Inactive' };
     case 'REACTIVATE':
       return { before: 'Inactive', after: 'Active' };
+    case 'DELETE':
+      return { before: 'In the list', after: 'Removed' };
+    case 'UPDATE': {
+      // The fields show as their own lines (changeFields); this is for a row that sent none
+      return { before: 'Before', after: 'After' };
+    }
     default:
       return { before: 'Not in the list', after: 'Active' };
   }
@@ -70,10 +83,17 @@ export function changeSides(change: HistoryChange, unit?: string, isTime = false
  */
 export function changeWhat(change: HistoryChange): string {
   const label = change.label === change.key ? `Removed setting (${change.key})` : change.label;
-  if (change.kind === 'lookup' && change.action && change.action !== 'SET' && change.action !== 'RESET') {
-    return `${label} (${LOOKUP_ACTION_WORD[change.action]})`;
-  }
-  return label;
+  const word = change.kind === 'lookup' && change.action ? LOOKUP_ACTION_WORD[change.action] : undefined;
+  return word ? `${label} (${word})` : label;
+}
+
+/**
+ * An issue category, component or search word edit: one line per field that changed ("Fix time
+ * (hours): 4 → 8"), shown in place of the single before and after. Null for every other row.
+ */
+export function changeFields(change: HistoryChange): { label: string; before: string; after: string }[] | null {
+  if (change.kind !== 'lookup' || change.action !== 'UPDATE' || !change.changes?.length) return null;
+  return change.changes.map((c) => ({ label: c.label, before: c.before ?? 'None', after: c.after ?? 'None' }));
 }
 
 export type ChangeDay = { key: string; label: string; changes: HistoryChange[] };

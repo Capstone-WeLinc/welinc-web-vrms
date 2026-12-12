@@ -116,8 +116,13 @@ export async function uploadAttachment(
   return response.data;
 }
 
-export async function removeAttachment(ticketId: string, attachmentId: string): Promise<void> {
-  await api.delete(`/vrms/repairs/${ticketId}/attachments/${attachmentId}`);
+/**
+ * Removes a file. `reason` (5 to 500 characters) is needed for an After photo on an unlocked closed
+ * ticket and becomes its audit note; every other remove sends no body. A server from before that
+ * rule ignores the body.
+ */
+export async function removeAttachment(ticketId: string, attachmentId: string, reason?: string): Promise<void> {
+  await api.delete(`/vrms/repairs/${ticketId}/attachments/${attachmentId}`, reason === undefined ? undefined : { data: { reason } });
 }
 
 /** Spec 0018, AC-9: moves a photo to Before (VEHICLE_PHOTO) or After (PROOF). */

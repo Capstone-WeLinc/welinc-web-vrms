@@ -45,9 +45,11 @@ import {
   photoRoomLeft,
   PHOTOS_SECTION_ID,
   queuedFor,
+  removeNeedsReason,
   uploadGroup,
 } from '../lib/photoUpload';
 import { PhotoThumb } from './PhotoThumb';
+import { RemovePhotoReasonDialog } from './RemovePhotoReasonDialog';
 import { UploadQueueRow } from './UploadQueueRow';
 
 // Spec 0017, AC-24: the viewer and its library load on first open only
@@ -119,6 +121,8 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
   const [viewerLoaded, setViewerLoaded] = useState(false);
   /** The photo whose move is in flight (spec 0018, AC-9). */
   const [movingId, setMovingId] = useState<string | null>(null);
+  /** The After photo whose remove is asking for a reason. */
+  const [reasonPhoto, setReasonPhoto] = useState<Attachment | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   /** The group the next file pick names: set by Before's late tile, else the server picks (spec 0018). */
   const pickGroup = useRef<PhotoGroupKind | undefined>(undefined);
@@ -202,8 +206,23 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
     if (taken.length) queue.add(taken, photoKind, list.limits.maxFileMb, placement);
   };
 
-  /** Spec 0017, AC-25: ask first, then the photo leaves the card and the viewer. */
+  /** After a remove: the photo leaves the card and the viewer. */
+  const afterRemove = async () => {
+    const fresh = await attachments.reload();
+    const left = fresh?.items.filter(isPhoto).length ?? 0;
+    setViewerIndex((i) => (i >= left ? left - 1 : i));
+    showToast('Photo removed', 'success');
+  };
+
+  /**
+   * Spec 0017, AC-25: ask first, then the photo leaves the card and the viewer. An After photo on an
+   * unlocked closed ticket asks for a reason instead (RemovePhotoReasonDialog).
+   */
   const removePhoto = async (photo: Attachment) => {
+    if (removeNeedsReason(ticket, photo)) {
+      setReasonPhoto(photo);
+      return;
+    }
     const ok = await confirm({
       title: 'Remove this photo?',
       description: 'It disappears from the ticket for everyone.',
@@ -213,13 +232,26 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
     if (!ok) return;
     try {
       await removeAttachment(ticket.id, photo.id);
-      const fresh = await attachments.reload();
-      const left = fresh?.items.filter(isPhoto).length ?? 0;
-      setViewerIndex((i) => (i >= left ? left - 1 : i));
-      showToast('Photo removed', 'success');
+      await afterRemove();
     } catch (err) {
       // A 403 already showed the fixed denied toast
       if (getApiErrorStatus(err) !== 403) showToast(getApiErrorMessage(err, 'Couldn’t remove the photo. Try again.'), 'error');
+    }
+  };
+
+  /** The reason dialog's remove: an error stays in the dialog, a 403 closes it (its toast showed). */
+  const removeWithReason = async (photo: Attachment, reason: string): Promise<string | null> => {
+    try {
+      await removeAttachment(ticket.id, photo.id, reason);
+      setReasonPhoto(null);
+      await afterRemove();
+      return null;
+    } catch (err) {
+      if (getApiErrorStatus(err) === 403) {
+        setReasonPhoto(null);
+        return null;
+      }
+      return getApiErrorMessage(err, 'Couldn’t remove the photo. Try again.');
     }
   };
 
@@ -451,6 +483,16 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
       action={hint ? <span className="text-body font-medium text-warning-text">{hint}</span> : null}
       {...dropHandlers}
     >
+      {reasonPhoto && (
+        <RemovePhotoReasonDialog
+          key={reasonPhoto.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setReasonPhoto(null);
+          }}
+          onRemove={(reason) => removeWithReason(reasonPhoto, reason)}
+        />
+      )}
       {viewerLoaded && (
         <Suspense fallback={null}>
           <PhotoViewer

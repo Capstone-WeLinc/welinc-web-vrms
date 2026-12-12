@@ -62,13 +62,27 @@ export interface HistoryChange {
   label: string;
   /** Always null since permission rows left this history. */
   roleLabel: string | null;
-  /** The value on each side. */
-  before: number | boolean | string | { name: string; isActive: boolean } | null;
-  after: number | boolean | string | { name: string; isActive: boolean } | null;
-  action: 'SET' | 'RESET' | 'CREATE' | 'RENAME' | 'DEACTIVATE' | 'REACTIVATE' | null;
+  /** The value on each side. A lookup row's `isActive` is absent when the change did not touch it. */
+  before: number | boolean | string | { name: string; isActive?: boolean } | null;
+  after: number | boolean | string | { name: string; isActive?: boolean } | null;
+  /** UPDATE and DELETE come with issue category, component and search word rows only. */
+  action: 'SET' | 'RESET' | 'CREATE' | 'RENAME' | 'DEACTIVATE' | 'REACTIVATE' | 'UPDATE' | 'DELETE' | null;
+  /**
+   * Issue category, component and search word rows: each field that changed, its values as people
+   * read them. Null on other rows, and absent from servers before these rows were added.
+   */
+  changes?: HistoryFieldChange[] | null;
   actor: { name: string | null; email: string | null } | null;
   note: string | null;
   createdAt: string;
+}
+
+/** One field of an issue category, component or search word change. */
+export interface HistoryFieldChange {
+  field: string;
+  label: string;
+  before: string | null;
+  after: string | null;
 }
 
 export type HistoryKind = 'all' | 'setting' | 'lookup';
