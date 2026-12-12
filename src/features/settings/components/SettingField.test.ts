@@ -28,14 +28,17 @@ describe('SettingRow', () => {
   it('marks a value off its default and offers the way back', () => {
     const html = row(settingFixture({ value: 36, isDefault: false }));
     expect(html).toContain('Changed');
-    expect(html).toContain('Reset to 24');
+    expect(html).toContain('Reset<span class="sr-only"> ');
+    expect(html).toContain(' to 24</span>');
     expect(row(settingFixture({ value: 36, isDefault: false }), { kind: 'reset' })).not.toContain('Changed');
   });
 
   it('says what is wrong with a value', () => {
     const html = row(settingFixture(), { kind: 'value', text: '900' });
     expect(html).toContain('aria-invalid="true"');
-    expect(html).toContain('Enter a number from 1 to 168.');
+    expect(html).toContain('Enter 1 to 168');
+    // The error takes the caption's place, so the range is said once
+    expect(html).not.toContain('Default 24');
   });
 
   it('shows a switch with its default, without the help its group already gives', () => {
