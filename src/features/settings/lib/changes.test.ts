@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryChange } from '../../../lib/api/settingsApi';
 import type { Setting } from '../../../lib/api/settingsApi';
-import { actorLabel, changesByDay, changeSides, changeWhat, isLongNote, timeKeysOf, unitsByKey } from './changes';
+import { actorLabel, changeFields, changesByDay, changeSides, changeWhat, isLongNote, timeKeysOf, unitsByKey } from './changes';
 import { formatAmount } from './thresholds';
 
 // Spec 0012, AC-26. Permission rows left this history with suite spec 0013 (AC-30).
@@ -107,6 +107,54 @@ describe('lookup rows', () => {
     expect(changeSides(lookup({ action: 'DEACTIVATE' }))).toEqual({ before: 'Active', after: 'Inactive' });
     expect(changeSides(lookup({ action: 'REACTIVATE' }))).toEqual({ before: 'Inactive', after: 'Active' });
     expect(changeWhat(lookup({ action: 'CREATE' }))).toBe('Vehicle types: Reefer (Added)');
+  });
+});
+
+// Issue categories, components and search words, from the knowledge log
+describe('issue category, component and search word rows', () => {
+  const knowledge = (over: Partial<HistoryChange>) =>
+    row({ kind: 'lookup', key: 'lookup.issue_category', label: 'Issue categories: Brakes', ...over });
+
+  it('lists each changed field of an edit, and names the action', () => {
+    const change = knowledge({
+      action: 'UPDATE',
+      before: { name: 'Brakes' },
+      after: { name: 'Brakes' },
+      changes: [
+        { field: 'fixHours', label: 'Fix time (hours)', before: '4', after: '8' },
+        { field: 'description', label: 'Description', before: null, after: 'Pads and drums' },
+      ],
+    });
+    expect(changeWhat(change)).toBe('Issue categories: Brakes (Changed)');
+    expect(changeFields(change)).toEqual([
+      { label: 'Fix time (hours)', before: '4', after: '8' },
+      { label: 'Description', before: 'None', after: 'Pads and drums' },
+    ]);
+  });
+
+  it('shows a removed search word group as removed', () => {
+    const change = knowledge({ key: 'lookup.search_words', label: 'Search words: brake, brakes', action: 'DELETE', after: null });
+    expect(changeWhat(change)).toBe('Search words: brake, brakes (Removed)');
+    expect(changeSides(change)).toEqual({ before: 'In the list', after: 'Removed' });
+    expect(changeFields(change)).toBeNull();
+  });
+
+  it('keeps the lookup wording for a rename or a status change', () => {
+    const change = knowledge({
+      key: 'lookup.knowledge_component',
+      label: 'Components: Air dryer in Brakes',
+      action: 'DEACTIVATE',
+      changes: [{ field: 'isActive', label: 'Status', before: 'Active', after: 'Inactive' }],
+    });
+    expect(changeFields(change)).toBeNull();
+    expect(changeSides(change)).toEqual({ before: 'Active', after: 'Inactive' });
+    expect(changeWhat(change)).toBe('Components: Air dryer in Brakes (Deactivated)');
+  });
+
+  it('reads rows from a server without field lists, and an action it does not know, without breaking', () => {
+    expect(changeFields(knowledge({ action: 'UPDATE' }))).toBeNull();
+    expect(changeSides(knowledge({ action: 'UPDATE' }))).toEqual({ before: 'Before', after: 'After' });
+    expect(changeWhat(knowledge({ action: 'MERGE' as HistoryChange['action'] }))).toBe('Issue categories: Brakes');
   });
 });
 
