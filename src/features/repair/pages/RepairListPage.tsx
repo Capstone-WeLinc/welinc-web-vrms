@@ -25,9 +25,10 @@ import { useNavCounts } from '../../../lib/navCounts';
 import { useAuthStore } from '../../../store/authStore';
 import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams, ticketPageInfo } from '../lib/repairListFilters';
+import { mechanicFilterOptions } from '../lib/mechanicFilter';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
-import { headerSort, isDueFirst, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
+import { headerSort, isDueFirst, nextTicketSort, shownTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
 
 const OWN_WORK_VIEWS: RepairView[] = ['mine', 'active', 'sentBack', 'done'];
 
@@ -67,10 +68,14 @@ function RepairList() {
   const viewTabs = repairViewTabs({ seesAll, inRoster, verifies });
   const params = { ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true };
   const list = useRepairList(params);
+  // The server's own order (no sort in the address) is Due first in most views: the Due header shows it
+  const shownSort = shownTicketSort(preset, filters.status, sort);
   const isMobile = useIsMobile();
   // Only the desktop's Overdue button shows the count
   const overdueCount = useOverdueCount(params, isMobile ? 0 : list.fetchedAt);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
+  // Spec 0040: the Mechanic filter lists the picked garage's mechanics first; with none picked, one list
+  const filterGarage = picker.single ? { id: picker.garageId ?? picker.garages[0]?.id, name: picker.label } : undefined;
 
   useEffect(() => {
     let cancelled = false;
@@ -177,7 +182,7 @@ function RepairList() {
         <RepairListFilters
           value={filters}
           searchText={searchText}
-          mechanics={seesAll ? mechanics : null}
+          mechanics={seesAll ? mechanicFilterOptions(mechanics, filterGarage) : null}
           sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
           onSortChange={(value) => setSort(sortFromValue(value))}
           overdueCount={overdueCount}
@@ -209,7 +214,7 @@ function RepairList() {
       ) : (
         <DataTable
           columns={ticketColumns({ view: preset, now: list.fetchedAt, seesAll, showGarage: ownView || !picker.single, seesCosts })}
-          sort={headerSort(sort, toggleSort)}
+          sort={headerSort(shownSort, (key) => (sort ? toggleSort(key) : setSort(nextTicketSort(shownSort, key))))}
           rows={list.rows}
           compact
           flashIds={list.flashIds}

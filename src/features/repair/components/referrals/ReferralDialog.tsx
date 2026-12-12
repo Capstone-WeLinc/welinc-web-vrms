@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ListPlus, Plus, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '../../../../components/shared/ErrorState';
+import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog';
 import { PlateText } from '../../../../components/shared/PlateText';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
@@ -17,64 +17,57 @@ import { referralBlocker } from '../../lib/referralPrefill';
 import { REFERRAL_STATUS_LABEL } from '../../lib/referrals';
 
 /**
- * Spec 0029, AC-7 to AC-11: one VMMS referral in a side sheet: the work order, the truck, the
- * odometer, every finding and the Chief Mechanic's remarks, with "Open a ticket" or "Add to
- * REP-…" (by whether the truck has an open ticket) and "Decline", for `integration.respond`.
+ * Spec 0029, AC-7 to AC-11: one VMMS referral in a popup (Samuel, Dec 2026: a dialog instead of
+ * the side panel; a bottom sheet on phones, like every `ResponsiveDialog`): the work order, the
+ * truck, the odometer, every finding and the Chief Mechanic's remarks, with "Open a ticket" or
+ * "Add to REP-…" (by whether the truck has an open ticket) and "Decline", for `integration.respond`.
  */
-export function ReferralSheet({
+export function ReferralDialog({
   referralId,
   onClose,
   onDecided,
 }: {
   referralId: string | null;
   onClose: () => void;
-  /** After Add or Decline: the list refreshes and the sheet closes. */
+  /** After Add or Decline: the list refreshes and the popup closes. */
   onDecided: () => void;
 }) {
   const referral = useReferral(referralId);
   const canCreate = useCan('ticket.create');
   const canRespond = useCan('integration.respond');
+  const ready = referral.state === 'ready' ? referral.referral : null;
+  const answers = !!ready && ready.status === 'WAITING' && canRespond;
 
   return (
-    <Sheet open={!!referralId} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
-        <SheetHeader className="border-b border-divider px-5 pt-5 pb-4">
-          <SheetTitle className="text-subheading">VMMS referral</SheetTitle>
-          <SheetDescription className="text-small">
-            {referral.state === 'ready' ? (
-              <span translate="no" className="font-mono">{referralLabel(referral.referral)}</span>
-            ) : (
-              'A truck a VMMS inspection sent for repair.'
-            )}
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {referral.state === 'loading' && (
-            <div className="flex flex-col gap-3" aria-busy="true">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="h-16 w-full" />
-            </div>
-          )}
-          {referral.state === 'error' && (
-            <ErrorState kind="tile" subject="trucks" title="We couldn’t load this referral" message={referral.message} onRetry={referral.retry} />
-          )}
-          {referral.state === 'ready' && <ReferralBody referral={referral.referral} />}
-        </div>
-
-        {referral.state === 'ready' && (
+    <ResponsiveDialog
+      open={!!referralId}
+      onOpenChange={(open) => !open && onClose()}
+      title="VMMS referral"
+      description={ready ? referralLabel(ready) : 'A truck a VMMS inspection sent for repair.'}
+      footer={
+        answers ? (
           <ReferralActions
             // A fresh dialog state per referral
-            key={referral.referral.id}
-            referral={referral.referral}
+            key={ready.id}
+            referral={ready}
             canCreate={canCreate}
-            canRespond={canRespond}
             onDecided={onDecided}
           />
-        )}
-      </SheetContent>
-    </Sheet>
+        ) : undefined
+      }
+    >
+      {referral.state === 'loading' && (
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      )}
+      {referral.state === 'error' && (
+        <ErrorState kind="tile" subject="trucks" title="We couldn’t load this referral" message={referral.message} onRetry={referral.retry} />
+      )}
+      {ready && <ReferralBody referral={ready} />}
+    </ResponsiveDialog>
   );
 }
 
@@ -147,21 +140,11 @@ function ReferralBody({ referral }: { referral: Ready }) {
   );
 }
 
-function ReferralActions({
-  referral,
-  canCreate,
-  canRespond,
-  onDecided,
-}: {
-  referral: Ready;
-  canCreate: boolean;
-  canRespond: boolean;
-  onDecided: () => void;
-}) {
+/** The popup's footer: only for a waiting referral and someone with `integration.respond`. */
+export function ReferralActions({ referral, canCreate, onDecided }: { referral: Ready; canCreate: boolean; onDecided: () => void }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<'add' | 'decline' | null>(null);
-  if (referral.status !== 'WAITING' || !canRespond) return null;
   const open = referral.vehicle.openTicket;
   const blocker = referralBlocker(referral);
 
@@ -176,26 +159,31 @@ function ReferralActions({
     onDecided();
   };
 
+  // The footer stacks the last child on top on phones and puts it rightmost from 768px up
   return (
-    <div className="flex flex-col gap-2 border-t border-border p-4 md:px-5">
+    <>
+      <Button variant="destructive" className="max-md:h-11 md:mr-auto" onClick={() => setDialog('decline')}>
+        <Undo2 aria-hidden="true" />
+        Decline
+      </Button>
       {open ? (
         <>
-          <Button onClick={() => setDialog('add')}>
-            <ListPlus aria-hidden="true" />
-            Add to {open.repairNumber}
-          </Button>
-          <Button asChild variant="ghost">
+          <Button asChild variant="ghost" className="max-md:h-11">
             <Link to={`/repairs/${open.id}`}>
               Open {open.repairNumber}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
+          <Button className="max-md:h-11" onClick={() => setDialog('add')}>
+            <ListPlus aria-hidden="true" />
+            Add to {open.repairNumber}
+          </Button>
         </>
       ) : blocker ? (
-        <p className="text-small text-muted-foreground">{blocker}</p>
+        <p className="self-center text-small text-muted-foreground">{blocker}</p>
       ) : (
         canCreate && (
-          <Button asChild>
+          <Button asChild className="max-md:h-11">
             <Link to={`/repairs/new?referral=${encodeURIComponent(referral.id)}`}>
               <Plus aria-hidden="true" />
               Open a ticket
@@ -203,10 +191,6 @@ function ReferralActions({
           </Button>
         )
       )}
-      <Button variant="destructive" onClick={() => setDialog('decline')}>
-        <Undo2 aria-hidden="true" />
-        Decline
-      </Button>
 
       {open && dialog === 'add' && (
         <AddReferralDialog
@@ -223,6 +207,6 @@ function ReferralActions({
         onOpenChange={(next) => !next && setDialog(null)}
         onDeclined={onDecided}
       />
-    </div>
+    </>
   );
 }

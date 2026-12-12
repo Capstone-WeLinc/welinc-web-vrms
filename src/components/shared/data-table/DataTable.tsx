@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronDown, ChevronRight, ChevronUp, MoreVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, MoreVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,10 +19,13 @@ import { ErrorState } from '../ErrorState';
 import { Pagination } from './Pagination';
 import { groupRows, phoneCell, phoneSlots, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
 
-/** Opt in sort header: a button that flips the column, with aria-sort on its th. */
+/**
+ * Opt in sort header: a button that flips the column, with aria-sort on its th. Samuel, Dec 2026:
+ * a sortable column shows it, with a quiet up/down chevron; the active one an arrow its way.
+ */
 function SortHeader<T>({ column, sort }: { column: Column<T>; sort: TableSort }) {
   const active = sort.key === column.id;
-  const Icon = sort.dir === 'asc' ? ChevronUp : ChevronDown;
+  const Icon = sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
     <button
       type="button"
@@ -34,7 +37,11 @@ function SortHeader<T>({ column, sort }: { column: Column<T>; sort: TableSort })
       )}
     >
       {column.header}
-      {active && <Icon aria-hidden="true" className="size-3.5" />}
+      {active ? (
+        <Icon aria-hidden="true" data-sort-icon="active" className="size-3.5" />
+      ) : (
+        <ChevronsUpDown aria-hidden="true" data-sort-icon="idle" className="size-3.5 text-muted-foreground" />
+      )}
     </button>
   );
 }
