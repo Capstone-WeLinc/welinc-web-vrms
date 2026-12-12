@@ -1,4 +1,5 @@
 import type { HistoryChange, Setting } from '../../../lib/api/settingsApi';
+import { dayKey, formatDayHeading } from '../../../lib/utils/format';
 import { formatAmount, minutesToClock } from './thresholds';
 
 // Spec 0012, AC-26: how a change row reads. Permission changes left this history with the
@@ -73,4 +74,18 @@ export function changeWhat(change: HistoryChange): string {
     return `${label} (${LOOKUP_ACTION_WORD[change.action]})`;
   }
   return label;
+}
+
+export type ChangeDay = { key: string; label: string; changes: HistoryChange[] };
+
+/** Rows (already newest first) under one heading per Manila day. */
+export function changesByDay(changes: HistoryChange[], now: Date = new Date()): ChangeDay[] {
+  const days: ChangeDay[] = [];
+  for (const change of changes) {
+    const key = dayKey(change.createdAt);
+    const last = days[days.length - 1];
+    if (last?.key === key) last.changes.push(change);
+    else days.push({ key, label: formatDayHeading(change.createdAt, now), changes: [change] });
+  }
+  return days;
 }
