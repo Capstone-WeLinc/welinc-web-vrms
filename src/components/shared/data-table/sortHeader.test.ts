@@ -18,6 +18,7 @@ const render = (sort: Omit<TableSort, 'onSort'>) =>
         getRowId: (row) => row.id,
         state: 'ready',
         label: 'Open repair tickets',
+        empty: { title: 'No tickets' },
         sort: { ...sort, onSort: () => {} },
       }),
     ),
