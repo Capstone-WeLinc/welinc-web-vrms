@@ -1,4 +1,5 @@
-import { Inbox, SearchX } from 'lucide-react';
+import { useState } from 'react';
+import { Check, ChevronRight, Inbox, SearchX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
@@ -7,8 +8,9 @@ import { BadgePill } from '../../../../components/shared/BadgePill';
 import { DataTable } from '../../../../components/shared/data-table/DataTable';
 import type { Column } from '../../../../components/shared/data-table/types';
 import { PlateText } from '../../../../components/shared/PlateText';
-import { referralLabel, type ReferralRow, type ReferralStatus } from '../../../../lib/api/referralsApi';
-import { REFERRAL_STATUS_LABEL, REFERRAL_STATUSES } from '../../lib/referrals';
+import { referralLabel, type ReferralRow } from '../../../../lib/api/referralsApi';
+import { countName, countText } from '../../../../components/layout/navItems';
+import { REFERRAL_TAB_LABEL, REFERRAL_TABS, type ReferralTab } from '../../lib/referrals';
 import {
   referralFinding,
   referralGarage,
@@ -18,7 +20,9 @@ import {
   referralWaiting,
   type SeverityTone,
 } from '../../lib/referralRow';
+import { DeclineReferralDialog } from './DeclineReferralDialog';
 import { ReferralSheet } from './ReferralSheet';
+import { ReferralSteps } from './ReferralSteps';
 
 const SEVERITY_CLASS: Record<SeverityTone, string> = {
   critical: 'bg-destructive text-destructive-foreground',
@@ -49,7 +53,7 @@ function FindingCell({ row }: { row: ReferralRow }) {
   if (!finding.text && !finding.more) return none;
   return (
     <span className="flex flex-col gap-0.5">
-      {finding.text && <span className="line-clamp-2 min-w-48 text-foreground">{finding.text}</span>}
+      {finding.text && <span className="line-clamp-2 font-medium text-foreground md:min-w-48">{finding.text}</span>}
       {finding.more && <span className="text-caption text-muted-foreground tabular-nums">{finding.more}</span>}
     </span>
   );
@@ -82,14 +86,39 @@ function TicketCell({ row }: { row: ReferralRow }) {
       to={`/repairs/${encodeURIComponent(row.repairTicket.id)}`}
       onClick={(event) => event.stopPropagation()}
       translate="no"
-      className="rounded-md font-mono whitespace-nowrap text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative rounded-md font-mono whitespace-nowrap text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {row.repairTicket.repairNumber}
     </Link>
   );
 }
 
-function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean): Column<ReferralRow>[] {
+/** Accept opens the sheet, where the ticket is opened prefilled or the findings join an open one. */
+function AnswerCell({ row, onAccept, onDecline }: { row: ReferralRow; onAccept: (row: ReferralRow) => void; onDecline: (row: ReferralRow) => void }) {
+  const name = `${referralLabel(row)}, ${row.vehiclePlate}`;
+  return (
+    // Above the phone card's stretched button, and never the row's own click
+    <span className="relative flex gap-1.5 md:justify-end" onClick={(event) => event.stopPropagation()}>
+      <Button variant="outline" size="sm" className="max-md:h-11 max-md:flex-1" aria-label={`Decline ${name}`} onClick={() => onDecline(row)}>
+        Decline
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="bg-info-bg text-primary hover:bg-accent max-md:h-11 max-md:flex-1"
+        aria-label={`Accept ${name}`}
+        onClick={() => onAccept(row)}
+      >
+        <Check aria-hidden="true" />
+        Accept
+      </Button>
+    </span>
+  );
+}
+
+type Answers = { onAccept: (row: ReferralRow) => void; onDecline: (row: ReferralRow) => void };
+
+function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean, answers: Answers): Column<ReferralRow>[] {
   const columns: (Column<ReferralRow> | false)[] = [
     { id: 'truck', header: 'Truck', mobile: 'title', cell: (r) => <TruckCell row={r} /> },
     { id: 'finding', header: 'Findings', mobile: 'subtitle', cell: (r) => <FindingCell row={r} /> },
@@ -99,13 +128,22 @@ function referralColumns(rows: ReferralRow[], now: number, showGarage: boolean):
     { id: 'received', header: 'Received', mobile: 'field', cell: (r) => <ReceivedCell row={r} now={now} /> },
     // design.md "Tables": a column empty for every row hides (waiting referrals have no ticket yet)
     rows.some((r) => r.repairTicket) && { id: 'ticket', header: 'Ticket', mobile: 'field', cell: (r) => <TicketCell row={r} /> },
+    rows.some((r) => r.status === 'WAITING') && {
+      id: 'answer',
+      header: 'Answer',
+      align: 'end',
+      mobile: 'field',
+      mobileWide: true,
+      className: 'w-52',
+      cell: (r) => (r.status === 'WAITING' ? <AnswerCell row={r} {...answers} /> : null),
+    },
   ];
   return columns.filter((column): column is Column<ReferralRow> => column !== false);
 }
 
 type Props = {
-  status: ReferralStatus;
-  onStatusChange: (status: ReferralStatus) => void;
+  tab: ReferralTab;
+  onTabChange: (tab: ReferralTab) => void;
   /** The referral whose sheet is open, from the address (`?referral=`). */
   openId: string | null;
   onOpenChange: (id: string | null) => void;
@@ -115,6 +153,10 @@ type Props = {
   list: {
     state: 'loading' | 'error' | 'ready';
     rows: ReferralRow[];
+    /** Waiting only: the rows run oldest first. */
+    oldestFirst: boolean;
+    /** Null until a list has loaded. The server counts no other tab. */
+    waitingCount: number | null;
     errorMessage?: string;
     retry: () => void;
     hasMore: boolean;
@@ -124,46 +166,77 @@ type Props = {
   };
 };
 
-/** Spec 0029, AC-7: Referrals from VMMS, one row per referral with what a chief triages on. */
-export function ReferralsView({ status, onStatusChange, openId, onOpenChange, showGarage, now, list }: Props) {
+/**
+ * Spec 0029, AC-7 and list board r1, Referrals A: one row per referral with what a chief triages
+ * on, Accept and Decline on the row, and what happens next when the page is nearly empty.
+ */
+export function ReferralsView({ tab, onTabChange, openId, onOpenChange, showGarage, now, list }: Props) {
+  const [declining, setDeclining] = useState<ReferralRow | null>(null);
+  const answers: Answers = { onAccept: (row) => onOpenChange(row.id), onDecline: setDeclining };
+  const ready = list.state === 'ready';
+
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        aria-label="Referral status"
-        className="self-start"
-        value={status}
-        onValueChange={(next) => onStatusChange(next as ReferralStatus)}
-      >
-        {REFERRAL_STATUSES.map((value) => (
+      <SegmentedControl aria-label="Referrals" className="self-start" value={tab} onValueChange={(next) => onTabChange(next as ReferralTab)}>
+        {REFERRAL_TABS.map((value) => (
           <SegmentedControlItem key={value} value={value}>
-            {REFERRAL_STATUS_LABEL[value]}
+            {REFERRAL_TAB_LABEL[value]}
+            {value === 'WAITING' && list.waitingCount !== null && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'text-caption tabular-nums',
+                    list.waitingCount > 0
+                      ? 'rounded-full bg-destructive px-1.5 font-semibold text-destructive-foreground'
+                      : 'font-medium text-muted-foreground',
+                  )}
+                >
+                  {countText(list.waitingCount)}
+                </span>
+                <span className="sr-only">, {countName('referrals', list.waitingCount)}</span>
+              </>
+            )}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
 
       <DataTable
         errorKind="page"
-        columns={referralColumns(list.rows, now, showGarage)}
+        columns={referralColumns(list.rows, now, showGarage, answers)}
         rows={list.rows}
         getRowId={(row) => row.id}
         state={list.state}
         onRetry={list.retry}
         errorMessage={list.errorMessage}
-        label="Referrals from VMMS"
+        label="Referrals"
         onRowClick={(row) => onOpenChange(row.id)}
         empty={
-          status === 'WAITING'
+          tab === 'WAITING'
             ? {
                 title: 'No referrals waiting',
                 description: 'When a VMMS inspection sends a truck for repair, it shows up here.',
                 icon: Inbox,
+                action: (
+                  <Button variant="link" onClick={() => onTabChange('ACCEPTED')}>
+                    See accepted referrals
+                    <ChevronRight aria-hidden="true" />
+                  </Button>
+                ),
               }
             : {
-                title: `No referrals ${REFERRAL_STATUS_LABEL[status].toLowerCase()}`,
+                title: `No referrals ${REFERRAL_TAB_LABEL[tab].toLowerCase()}`,
                 icon: SearchX,
               }
         }
       />
+
+      {ready && tab === 'WAITING' && list.rows.length > 1 && (
+        <p className="text-small text-muted-foreground">
+          {list.oldestFirst ? 'Sorted oldest first.' : 'Sorted newest first.'} Past a day a referral turns red.
+        </p>
+      )}
+      {ready && tab === 'WAITING' && list.rows.length <= 1 && <ReferralSteps />}
 
       {list.state === 'ready' && (list.hasMore || list.moreError) && (
         <div className="flex flex-col items-center gap-2">
@@ -188,6 +261,16 @@ export function ReferralsView({ status, onStatusChange, openId, onOpenChange, sh
           list.retry();
         }}
       />
+      {declining && (
+        // A fresh reason per referral
+        <DeclineReferralDialog
+          key={declining.id}
+          referral={declining}
+          open
+          onOpenChange={(open) => !open && setDeclining(null)}
+          onDeclined={list.retry}
+        />
+      )}
     </div>
   );
 }

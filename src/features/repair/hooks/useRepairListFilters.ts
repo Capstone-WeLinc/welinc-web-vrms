@@ -7,7 +7,7 @@ import {
   writeListState,
   type RepairListFilterValues,
 } from '../lib/repairListFilters';
-import { nextTicketSort, readTicketSort, writeTicketSort, type TicketSortKey } from '../lib/ticketSort';
+import { nextTicketSort, readTicketSort, writeTicketSort, type TicketSort, type TicketSortKey } from '../lib/ticketSort';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -51,6 +51,10 @@ export function useRepairListFilters(seesAll: boolean) {
       { replace: true },
     );
 
+  /** The Sort select; a new order starts again at page 1. */
+  const setSort = (next: TicketSort | null) =>
+    setSearchParams((current) => writeTicketSort(writeListState(readListState(current, seesAll).filters, 1), next), { replace: true });
+
   const setSearchText = (text: string) => {
     setSearchTextState(text);
     window.clearTimeout(timer.current);
@@ -67,5 +71,5 @@ export function useRepairListFilters(seesAll: boolean) {
     );
   };
 
-  return { filters, page, sort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters };
+  return { filters, page, sort, setSort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters };
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ticket } from '../../../../test/ticketFixture';
 import { ticketColumns } from '../../lib/ticketColumns';
-import { FlagPills, InForCell, MechanicCell, QuoteCell, SentByCell } from './TicketCells';
+import { DueCell, IssueCell, MechanicCell, MechanicNameCell, PriorityCell, QuoteCell, SentByCell } from './TicketCells';
 
 const html = (node: ReactElement) => renderToStaticMarkup(createElement(TooltipProvider, null, node));
 const mechanic = (name: string, i: number) => ({ id: `m${i}`, name });
@@ -31,35 +31,68 @@ describe('Mechanic cell', () => {
   });
 });
 
-describe('Flag pills', () => {
-  it('shows 2 pills and "+N"', () => {
-    const t = ticket({ truckRemoved: true, transferPending: true, changedSinceSeen: true, fromVmmsWorkOrder: 'WO-9' });
-    const out = html(createElement(FlagPills, { ticket: t }));
-    expect(out).toContain('Truck removed in VMMS');
-    expect(out).toContain('Transfer requested');
-    expect(out).not.toContain('>Changed<');
-    expect(out).toContain('+2');
+// covers: list board r2, rows B
+describe('Issue cell', () => {
+  it('names the root cause on one line and keeps the full text', () => {
+    const out = html(createElement(IssueCell, { ticket: ticket({ issueDescription: '[Clutch] Clutch disc worn: slips on climbs, [Brakes] Pads worn: 2 mm' }) }));
+    expect(out).toMatch(/truncate[^>]*>Clutch disc worn</);
+    expect(out).toContain('+1 more');
+    expect(out).not.toContain('slips on climbs');
   });
 
-  it('renders nothing without flags', () => {
-    expect(html(createElement(FlagPills, { ticket: ticket() }))).toBe('');
+  it('marks a changed ticket with a dot that says so, and none otherwise', () => {
+    const changed = html(createElement(IssueCell, { ticket: ticket({ changedSinceSeen: true }) }));
+    expect(changed).toContain('bg-primary');
+    expect(changed).toContain('Changed since you last opened it.');
+    expect(html(createElement(IssueCell, { ticket: ticket() }))).not.toContain('bg-primary');
+  });
+
+  it('writes the flags as text, the bad ones red', () => {
+    const out = html(createElement(IssueCell, { ticket: ticket({ transferPending: true, isRepeatRepair: true, fromVmmsWorkOrder: 'WO-9' }) }));
+    expect(out).toContain('Transfer requested');
+    expect(out).toMatch(/text-destructive[^>]*>Came back</);
+    expect(out).toContain('>From VMMS<');
+    expect(out).toContain('From VMMS work order WO-9');
   });
 });
 
-describe('In for cell', () => {
-  const now = Date.parse('2026-12-04T00:00:00.000Z');
+describe('Priority cell', () => {
+  const priority = (value: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW') => html(createElement(PriorityCell, { ticket: { priority: value } }));
 
-  it('turns red once the ticket is late', () => {
-    const late = ticket({ createdAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-02T00:00:00.000Z' });
-    const out = html(createElement(InForCell, { ticket: late, now }));
-    expect(out).toContain('3 d');
-    expect(out).toContain('text-destructive');
-    expect(out).toContain(', late');
+  it('is a pill only for Critical; High is bold, the rest grey, with no tint', () => {
+    expect(priority('CRITICAL')).toContain('bg-destructive');
+    expect(priority('HIGH')).toContain('font-semibold text-foreground');
+    for (const value of ['HIGH', 'MEDIUM', 'LOW'] as const) expect(priority(value)).not.toContain('bg-');
+    expect(priority('MEDIUM')).toContain('text-muted-foreground');
+  });
+});
+
+describe('Mechanic name cell', () => {
+  it('shows the first name and how many more, every name for screen readers', () => {
+    const out = html(createElement(MechanicNameCell, { ticket: ticket({ mechanics: ['Ana Reyes', 'Ben Santos', 'Carl Lim'].map(mechanic) }) }));
+    expect(out).toContain('>Ana Reyes<');
+    expect(out).toContain('+2');
+    expect(out).toContain(', Ben Santos, Carl Lim');
   });
 
-  it('stays plain before the due date', () => {
-    const fine = ticket({ createdAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-09T00:00:00.000Z' });
-    expect(html(createElement(InForCell, { ticket: fine, now }))).not.toContain('text-destructive');
+  it('says Unassigned, or the staffing problem when there is one', () => {
+    expect(html(createElement(MechanicNameCell, { ticket: ticket({ status: 'OPEN', mechanics: [] }) }))).toContain('Unassigned');
+    const stuck = html(createElement(MechanicNameCell, { ticket: ticket({ status: 'IN_PROGRESS', mechanics: [], mechanicCount: 0 }) }));
+    expect(stuck).toContain('No mechanic');
+    expect(stuck).toContain('text-warning');
+  });
+});
+
+describe('Due cell', () => {
+  const now = Date.parse('2026-12-04T00:00:00.000Z');
+
+  it('says late and soon in words with an icon', () => {
+    const late = html(createElement(DueCell, { ticket: ticket({ dueAt: '2026-12-03T04:00:00.000Z' }), now }));
+    expect(late).toContain('20 h overdue');
+    expect(late).toContain('aria-label="Late"');
+    const soon = html(createElement(DueCell, { ticket: ticket({ dueAt: '2026-12-04T09:00:00.000Z', dueSoonAt: '2026-12-03T09:00:00.000Z' }), now }));
+    expect(soon).toContain('Due in 9 h');
+    expect(soon).toContain('aria-label="Due soon"');
   });
 });
 
@@ -67,18 +100,21 @@ describe('ticket columns', () => {
   const ids = (view: Parameters<typeof ticketColumns>[0]['view'], seesAll = true) =>
     ticketColumns({ view, now: 0, seesAll, showGarage: false }).map((c) => c.id);
 
-  it('keeps the same columns per view, and swaps Due for Back by on hold', () => {
-    expect(ids('open')).toEqual(['truck', 'issue', 'priority', 'status', 'mechanic', 'due', 'opened', 'id']);
-    expect(ids('onhold')).toEqual(['truck', 'issue', 'priority', 'status', 'mechanic', 'holdReason', 'backBy', 'opened', 'id']);
-    expect(ids('signoff')).toContain('waitingSince');
-    expect(ids('atShop')).toContain('shop');
-    expect(ids('active', false)).not.toContain('mechanic');
+  it('runs Issue, Truck, Priority, Status, Mechanic, Due, with no ID and no In for', () => {
+    expect(ids('open')).toEqual(['issue', 'truck', 'priority', 'status', 'mechanic', 'due']);
+    expect(ids('active', false)).toEqual(['issue', 'truck', 'priority', 'status', 'due']);
   });
 
-  it('makes In for, Due and Priority sortable, and the ID a phone only last line', () => {
+  it('keeps each view its own columns, and swaps Due for Back by on hold', () => {
+    expect(ids('onhold')).toEqual(['issue', 'truck', 'priority', 'mechanic', 'holdReason', 'backBy']);
+    expect(ids('signoff')).toContain('waitingSince');
+    expect(ids('atShop')).toContain('shop');
+  });
+
+  it('makes Due and Priority sortable', () => {
     const columns = ticketColumns({ view: 'open', now: 0, seesAll: true, showGarage: true });
-    expect(columns.filter((c) => c.sortable).map((c) => c.id)).toEqual(['priority', 'due', 'opened']);
-    expect(columns.find((c) => c.id === 'id')).toMatchObject({ mobile: 'meta', desktop: 'hidden' });
+    expect(columns.filter((c) => c.sortable).map((c) => c.id)).toEqual(['priority', 'due']);
+    expect(columns.map((c) => c.id)).toContain('garage');
   });
 });
 
@@ -86,25 +122,21 @@ describe('Sent by and Quote cells', () => {
   const column = (view: 'signoff' | 'atShop', id: string, seesCosts = true) =>
     ticketColumns({ view, now: 0, seesAll: true, showGarage: false, seesCosts }).find((c) => c.id === id);
 
-  it('shows who sent it for sign off, and a dash or nothing when null', () => {
+  it('shows who sent it for sign off, and a dash when null', () => {
     const sent = ticket({ status: 'FOR_VERIFICATION', sentForSignOffByName: 'Ana Reyes' });
     expect(html(createElement(SentByCell, { ticket: sent }))).toContain('Ana Reyes');
-    expect(html(column('signoff', 'sentBy')!.mobileCell!(sent) as ReactElement)).toContain('Sent by Ana Reyes');
     for (const name of [null, undefined, '  ']) {
       const none = ticket({ status: 'FOR_VERIFICATION', sentForSignOffByName: name });
       expect(html(createElement(SentByCell, { ticket: none }))).toContain('—');
-      expect(column('signoff', 'sentBy')!.mobileCell!(none)).toBeNull();
     }
   });
 
-  it('shows the quote in pesos, and a dash or nothing when null', () => {
+  it('shows the quote in pesos, and a dash when null', () => {
     const quoted = ticket({ outsideQuote: 12500 });
     expect(html(createElement(QuoteCell, { ticket: quoted }))).toContain('₱12,500');
-    expect(html(column('atShop', 'quote')!.mobileCell!(quoted) as ReactElement)).toContain('Quote ₱12,500');
     for (const amount of [null, undefined, Number.NaN]) {
       const none = ticket({ outsideQuote: amount });
       expect(html(createElement(QuoteCell, { ticket: none }))).toContain('—');
-      expect(column('atShop', 'quote')!.mobileCell!(none)).toBeNull();
     }
   });
 

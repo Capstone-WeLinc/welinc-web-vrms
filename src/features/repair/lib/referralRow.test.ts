@@ -41,8 +41,9 @@ describe('the referral triage row', () => {
   });
 
   it('shows the first finding and how many more', () => {
-    expect(referralFinding(row())).toEqual({ text: 'Brake pads worn', more: '+2 more' });
-    expect(referralFinding(row({ findingsCount: 1 }))).toEqual({ text: 'Brake pads worn', more: null });
+    expect(referralFinding(row())).toEqual({ text: 'Brake pads worn', more: '+2 more findings' });
+    expect(referralFinding(row({ findingsCount: 2 })).more).toBe('+1 more finding');
+    expect(referralFinding(row({ findingsCount: 1 }))).toEqual({ text: 'Brake pads worn', more: '1 finding' });
   });
 
   it('falls back to the findings count when the server sends no first finding', () => {
@@ -67,9 +68,10 @@ describe('the referral triage row', () => {
     expect(referralGarage(row({ garage: undefined }))).toBeNull();
   });
 
-  it('says how long a waiting referral has waited, in its largest unit', () => {
+  it('says how long a waiting referral has waited, in hours up to two days', () => {
     expect(referralWaiting(row({ receivedAt: new Date(NOW - 5 * 60_000).toISOString() }), NOW)).toEqual({ text: 'Waiting 5 min', late: false });
     expect(referralWaiting(row({ receivedAt: new Date(NOW - 3.5 * HOUR).toISOString() }), NOW)).toEqual({ text: 'Waiting 3 h', late: false });
+    expect(referralWaiting(row({ receivedAt: new Date(NOW - 26 * HOUR).toISOString() }), NOW)).toEqual({ text: 'Waiting 26 h', late: true });
     expect(referralWaiting(row({ receivedAt: new Date(NOW - 50 * HOUR).toISOString() }), NOW)).toEqual({ text: 'Waiting 2 d', late: true });
   });
 

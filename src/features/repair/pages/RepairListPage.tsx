@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardList, Plus, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
 import { lastPage, type RowAction } from '../../../components/shared/data-table/types';
@@ -12,17 +13,21 @@ import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrm
 import { Can } from '../../../lib/permissions/Can';
 import { useCan, usePermissions } from '../../../lib/permissions/usePermissions';
 import { RepairListFilters } from '../components/RepairListFilters';
+import { TicketCards } from '../components/list/TicketCards';
 import { RowActionDialogs, type RowDialog } from '../components/list/RowActionDialogs';
 import { useToast } from '../../../context/toast';
 import type { RepairTicket } from '../../../types';
+import { useOverdueCount } from '../hooks/useOverdueCount';
 import { useRepairList } from '../hooks/useRepairList';
 import { useRepairListFilters } from '../hooks/useRepairListFilters';
-import { RepairViewChips } from '../components/RepairViewChips';
-import { repairListRedirect, REPAIR_VIEW_EMPTY, REPAIR_VIEW_TITLES, repairViewContext, viewAllowed, type RepairView } from '../lib/repairViews';
-import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
+import { RepairViewSwitcher } from '../components/RepairViewSwitcher';
+import { useNavCounts } from '../../../lib/navCounts';
+import { useAuthStore } from '../../../store/authStore';
+import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
+import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams, ticketPageInfo } from '../lib/repairListFilters';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
-import { headerSort, ticketSortParams } from '../lib/ticketSort';
+import { headerSort, isDueFirst, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
 
 const OWN_WORK_VIEWS: RepairView[] = ['mine', 'active', 'sentBack', 'done'];
 
@@ -42,11 +47,12 @@ function RepairList() {
   const seesCosts = useCan('ticket.costs.view');
   const canCreate = useCan('ticket.create');
   const approvesHolds = useCan('ticket.hold.approve');
+  const verifies = useCan('ticket.verify');
   const { showToast } = useToast();
   const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { filters: urlFilters, page, sort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters } = useRepairListFilters(seesAll);
+  const { filters: urlFilters, page, sort, setSort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters } = useRepairListFilters(seesAll);
   const { inRoster } = usePermissions();
   // Spec 0027, AC-4: a preset this viewer's sidebar doesn't offer (an old link) reads as none.
   const preset = urlFilters.view && viewAllowed(urlFilters.view, { seesAll, inRoster }) ? urlFilters.view : null;
@@ -55,7 +61,15 @@ function RepairList() {
   // Spec 0046, AC-12: the picked garage narrows every view except the person's own work
   const ownView = !!preset && OWN_WORK_VIEWS.includes(preset);
   const garageId = ownView ? undefined : picker.garageId;
-  const list = useRepairList({ ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true });
+  // List board r1: the view switcher's counts are the sidebar's (`/vrms/nav/counts`, one shared read)
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const counts = useNavCounts(userId, picker.garageId);
+  const viewTabs = repairViewTabs({ seesAll, inRoster, verifies });
+  const params = { ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true };
+  const list = useRepairList(params);
+  const isMobile = useIsMobile();
+  // Only the desktop's Overdue button shows the count
+  const overdueCount = useOverdueCount(params, isMobile ? 0 : list.fetchedAt);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 
   useEffect(() => {
@@ -110,6 +124,15 @@ function RepairList() {
     </Can>
   );
 
+  const pagination = {
+    page,
+    pageSize: REPAIR_LIST_PAGE_SIZE,
+    total: list.total,
+    onPageChange: setPage,
+    hideWhenSingle: true,
+    pageInfo: (current: number, last: number) => ticketPageInfo(list.total, current, last),
+  };
+
   const empty = hasActiveFilters(filters)
     ? {
         title: 'No tickets match these filters',
@@ -134,29 +157,35 @@ function RepairList() {
   return (
     <div>
       <PageHeader
-        title={preset ? REPAIR_VIEW_TITLES[preset] : seesAll ? 'Repair tickets' : 'My repairs'}
-        context={
-          preset
-            ? repairViewContext(preset, !ownView && picker.single ? picker.label : null)
-            : seesAll
-              ? !ownView && picker.single
-                ? `Open repair tickets at ${picker.label}.`
-                : 'Open repair tickets across every garage.'
-              : 'Open repair tickets assigned to you.'
-        }
+        title={seesAll ? 'Repair tickets' : 'My repairs'}
         action={canCreate ? newTicket : undefined}
       />
 
       <NoGarageNotice />
-      <RepairViewChips />
-      <RepairListFilters
-        value={filters}
-        searchText={searchText}
-        mechanics={seesAll ? mechanics : null}
-        onSearchTextChange={setSearchText}
-        onChange={setFilters}
-        onClear={clearFilters}
-      />
+      <RepairViewSwitcher tabs={viewTabs} value={preset} counts={counts} onChange={(view) => setFilters({ view })} />
+      {isMobile && !seesAll ? (
+        // List board r2, phone B: a mechanic's list is short, so it has no search or filters. A link can still set some
+        hasActiveFilters(filters) && (
+          <div className="mb-4 flex items-center justify-between gap-3 text-body text-muted-strong">
+            Showing some of your tickets
+            <Button variant="outline" size="touch" onClick={clearFilters}>
+              Show all
+            </Button>
+          </div>
+        )
+      ) : (
+        <RepairListFilters
+          value={filters}
+          searchText={searchText}
+          mechanics={seesAll ? mechanics : null}
+          sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
+          onSortChange={(value) => setSort(sortFromValue(value))}
+          overdueCount={overdueCount}
+          onSearchTextChange={setSearchText}
+          onChange={setFilters}
+          onClear={clearFilters}
+        />
+      )}
 
       {list.state === 'error' ? (
         <ErrorState
@@ -165,19 +194,31 @@ function RepairList() {
           message={list.errorMessage ?? 'Repair tickets didn’t load.'}
           onRetry={list.retry}
         />
+      ) : isMobile ? (
+        <TicketCards
+          state={pastEnd ? 'loading' : list.state}
+          rows={list.rows}
+          now={list.fetchedAt}
+          grouped={!seesAll || isDueFirst(preset, filters.status, sort)}
+          showMechanic={seesAll}
+          from={location.pathname + location.search}
+          flashIds={list.flashIds}
+          empty={empty}
+          pagination={pagination}
+        />
       ) : (
         <DataTable
           columns={ticketColumns({ view: preset, now: list.fetchedAt, seesAll, showGarage: ownView || !picker.single, seesCosts })}
           sort={headerSort(sort, toggleSort)}
-          variant="rows"
           rows={list.rows}
+          compact
           flashIds={list.flashIds}
           getRowId={(row) => row.id}
           state={pastEnd ? 'loading' : list.state}
           label="Open repair tickets"
           onRowClick={(row) => open(`/repairs/${row.id}`)}
           rowActions={rowActions}
-          pagination={{ page, pageSize: REPAIR_LIST_PAGE_SIZE, total: list.total, onPageChange: setPage }}
+          pagination={pagination}
           empty={empty}
         />
       )}

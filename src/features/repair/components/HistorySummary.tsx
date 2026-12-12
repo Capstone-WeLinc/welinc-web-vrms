@@ -1,14 +1,15 @@
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { KpiCard } from '../../../components/shared/KpiCard';
 import { formatPesoCompact } from '../../../lib/utils/format';
 import type { RepairHistorySummary } from '../../../types';
-import { outcomeAfterTile, tileSelected, type HistoryTile, type Outcome } from '../lib/historyFilters';
+import { cancelledShare, outcomeAfterTile, tileSelected, type HistoryTile, type Outcome } from '../lib/historyFilters';
 
 interface HistorySummaryProps {
-  /** Null while loading. */
+  /** The totals for the filters whatever the outcome; null until they load, or when they can't. */
   summary: RepairHistorySummary | null;
+  /** The totals didn't load: the cards still filter, with no number. */
+  failed?: boolean;
   /** Admins see Total spend; mechanics never get it from the API. */
   showSpend: boolean;
   /** The outcome filtering the list; the matching card shows pressed. */
@@ -17,38 +18,37 @@ interface HistorySummaryProps {
   onOutcomeChange: (outcome: Outcome) => void;
 }
 
-// Totals cover every row that matches the filters, not just the page on screen.
-export function HistorySummary({ summary, showSpend, outcome, onOutcomeChange }: HistorySummaryProps) {
-  const tile = (id: HistoryTile) => ({ selected: tileSelected(id, outcome), onSelect: () => onOutcomeChange(outcomeAfterTile(id, outcome)) });
-  const count = showSpend ? 4 : 3;
-  const grid = cn('grid grid-cols-2 gap-4', showSpend ? 'lg:grid-cols-4' : 'lg:grid-cols-3');
-
-  if (!summary) {
-    return (
-      <div className={grid} aria-hidden="true">
-        {Array.from({ length: count }, (_, index) => (
-          <Card key={index} className="gap-3 p-5">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-7 w-16" />
-          </Card>
-        ))}
-      </div>
-    );
-  }
+/**
+ * The outcome filter and the totals in one (list board r1, Repair history A): Finished, Closed and
+ * Cancelled filter the list, Total spend is a plain number. The cards stay mounted while the
+ * numbers load, so a pressed card keeps the keyboard focus.
+ */
+export function HistorySummary({ summary, failed = false, showSpend, outcome, onOutcomeChange }: HistorySummaryProps) {
+  const number = (value: number | undefined) =>
+    value !== undefined ? value.toLocaleString('en-US') : failed ? '—' : <Skeleton className="my-1 h-7 w-16" />;
+  const tile = (id: HistoryTile, context: string) => ({
+    selected: tileSelected(id, outcome),
+    onSelect: () => onOutcomeChange(outcomeAfterTile(id, outcome)),
+    context: id !== 'finished' && tileSelected(id, outcome) ? 'Click again to show all' : context,
+  });
 
   // On phones a peso total can't fit a half width tile, so Finished and Total spend take
   // the full row with Closed and Cancelled paired between them. Mechanics (three
   // tiles) keep that shape until the row of three fits at 1024px.
   return (
-    <section aria-label="Totals for these filters" className={grid}>
+    <section aria-label="Totals for these filters" className={cn('grid grid-cols-2 gap-3.5', showSpend ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
       <div className={cn('col-span-2 *:h-full', showSpend ? 'sm:col-span-1' : 'lg:col-span-1')}>
-        <KpiCard caption="Finished" value={summary.finished.toLocaleString('en-US')} {...tile('finished')} />
+        <KpiCard caption="Finished" value={number(summary?.finished)} {...tile('finished', 'All outcomes')} />
       </div>
-      <KpiCard caption="Closed" value={summary.closed.toLocaleString('en-US')} {...tile('closed')} />
-      <KpiCard caption="Cancelled" value={summary.cancelled.toLocaleString('en-US')} {...tile('cancelled')} />
-      {showSpend && summary.spend !== null && (
+      <KpiCard caption="Closed" value={number(summary?.closed)} {...tile('closed', 'Repaired and checked')} />
+      <KpiCard caption="Cancelled" value={number(summary?.cancelled)} {...tile('cancelled', cancelledShare(summary) ?? 'Not repaired')} />
+      {showSpend && (
         <div className="col-span-2 *:h-full sm:col-span-1">
-          <KpiCard caption="Total spend" value={formatPesoCompact(summary.spend)} />
+          <KpiCard
+            caption="Total spend"
+            value={summary ? (summary.spend === null ? '—' : formatPesoCompact(summary.spend)) : number(undefined)}
+            context="Closed repairs, these filters"
+          />
         </div>
       )}
     </section>

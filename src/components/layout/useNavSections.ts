@@ -1,7 +1,6 @@
 import { useGaragePicker } from '../../features/garages/useGaragePicker';
 import { useAbility } from '@casl/react';
 import type { AppAbility } from '../../lib/permissions/keys';
-import { usePermissions } from '../../lib/permissions/usePermissions';
 import { useNavCounts } from '../../lib/navCounts';
 import { useAuthStore } from '../../store/authStore';
 import { getNavSections, usesTabBar, withCounts } from './navItems';
@@ -12,11 +11,10 @@ import { getNavSections, usesTabBar, withCounts } from './navItems';
  */
 export function useNavSections() {
   const ability = useAbility<AppAbility>();
-  const { inRoster } = usePermissions();
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const { garageId } = useGaragePicker();
   const counts = useNavCounts(userId, garageId);
-  return withCounts(getNavSections((key) => ability.can(key, 'Permission'), { inRoster }), counts);
+  return withCounts(getNavSections((key) => ability.can(key, 'Permission')), counts);
 }
 
 /** True when phones show the bottom tab bar, so fixed bottom bars sit above it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { headerSort, nextTicketSort, readTicketSort, ticketSortParams, writeTicketSort } from './ticketSort';
+import { headerSort, isDueFirst, nextTicketSort, readTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams, writeTicketSort } from './ticketSort';
 
 describe('ticket list sort in the URL', () => {
   it('reads no sort when the key is missing or unknown', () => {
@@ -36,15 +36,54 @@ describe('ticket list sort in the URL', () => {
     expect(ticketSortParams(null)).toEqual({});
   });
 
-  it('shows oldest first as a descending In for column, and passes header clicks through', () => {
+  it('puts the arrow on the sorted column, and passes header clicks through', () => {
     const onSort = vi.fn();
-    expect(headerSort({ key: 'opened', dir: 'asc' }, onSort)).toMatchObject({ key: 'opened', dir: 'desc' });
+    expect(headerSort({ key: 'opened', dir: 'asc' }, onSort)).toMatchObject({ key: 'opened', dir: 'asc' });
     expect(headerSort({ key: 'due', dir: 'asc' }, onSort)).toMatchObject({ key: 'due', dir: 'asc' });
-    const none = headerSort(null, onSort)!;
+    const none = headerSort(null, onSort);
     expect(none.key).toBe('');
     none.onSort('due');
     none.onSort('truck');
     expect(onSort).toHaveBeenCalledTimes(1);
     expect(onSort).toHaveBeenCalledWith('due');
+  });
+});
+
+// covers: list board r2, the Sort select (Oldest first stands in for the In for column)
+describe('the Sort select', () => {
+  const labels = (...args: Parameters<typeof sortOptions>) => sortOptions(...args).map((option) => option.label);
+
+  it('starts with the view\u2019s own order, then Oldest first and Highest priority', () => {
+    expect(labels('open', 'all', null)).toEqual(['Due first', 'Oldest first', 'Highest priority']);
+    expect(labels('signoff', 'all', null)).toEqual(['Longest wait', 'Due first', 'Oldest first', 'Highest priority']);
+    expect(labels('onhold', 'all', null)[0]).toBe('Late first');
+    expect(labels(null, 'FOR_VERIFICATION', null)[0]).toBe('Longest wait');
+  });
+
+  it('turns an option into the sort and back', () => {
+    expect(sortFromValue('opened:asc')).toEqual({ key: 'opened', dir: 'asc' });
+    expect(sortFromValue('default')).toBeNull();
+    expect(sortValue('open', 'all', { key: 'opened', dir: 'asc' })).toBe('opened:asc');
+    expect(sortValue('open', 'all', null)).toBe('default');
+  });
+
+  it('knows when the list is due first, for the phone groups', () => {
+    expect(isDueFirst('open', 'all', null)).toBe(true);
+    expect(isDueFirst('signoff', 'all', null)).toBe(false);
+    expect(isDueFirst('signoff', 'all', { key: 'due', dir: 'asc' })).toBe(true);
+    expect(isDueFirst('open', 'all', { key: 'opened', dir: 'asc' })).toBe(false);
+  });
+
+  it('always has an option for an order a header set', () => {
+    for (const sort of [
+      { key: 'due', dir: 'asc' },
+      { key: 'due', dir: 'desc' },
+      { key: 'priority', dir: 'asc' },
+      { key: 'opened', dir: 'desc' },
+    ] as const) {
+      for (const view of ['open', 'signoff'] as const) {
+        expect(sortOptions(view, 'all', sort).map((option) => option.value)).toContain(sortValue(view, 'all', sort));
+      }
+    }
   });
 });

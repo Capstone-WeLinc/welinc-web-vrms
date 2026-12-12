@@ -104,6 +104,15 @@
   --status-completed-fg: #05603a;
   --status-cancelled-bg: #f1f3f6;
   --status-cancelled-fg: #475569;
+  /* List board r1 (Dec 2026): each open ticket status its own calm hue, text AA on its tint */
+  --status-open-bg: #f1f3f6;
+  --status-open-fg: #334155;
+  --status-assigned-bg: #e2f3f5;
+  --status-assigned-fg: #0e5761;
+  --status-on-hold-bg: #fcecf3;
+  --status-on-hold-fg: #9d1c5a;
+  --status-outsourced-bg: #f2ece5;
+  --status-outsourced-fg: #6b4423;
 
 }
 
@@ -152,6 +161,12 @@
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.4;
   --text-caption--font-weight: 500;
+  /* The repair list's phone cards (list board r2): read at arm's length in the garage */
+  --text-card-title: 1.0625rem;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--font-weight: 600;
+  --text-card-body: 0.9375rem;
+  --text-card-body--line-height: 1.4;
   --text-base-input: 1rem;
   --text-base-input--line-height: 1.5;
 
@@ -272,6 +287,14 @@
   --color-status-completed-fg: var(--status-completed-fg);
   --color-status-cancelled-bg: var(--status-cancelled-bg);
   --color-status-cancelled-fg: var(--status-cancelled-fg);
+  --color-status-open-bg: var(--status-open-bg);
+  --color-status-open-fg: var(--status-open-fg);
+  --color-status-assigned-bg: var(--status-assigned-bg);
+  --color-status-assigned-fg: var(--status-assigned-fg);
+  --color-status-on-hold-bg: var(--status-on-hold-bg);
+  --color-status-on-hold-fg: var(--status-on-hold-fg);
+  --color-status-outsourced-bg: var(--status-outsourced-bg);
+  --color-status-outsourced-fg: var(--status-outsourced-fg);
 
 }
 

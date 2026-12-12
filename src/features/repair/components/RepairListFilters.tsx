@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { countText } from '../../../components/layout/navItems';
+import { FilterSelect } from '../../../components/shared/FilterSelect';
 import { RemovableChips } from '../../../components/shared/RemovableChips';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
@@ -20,6 +21,8 @@ import {
   type RepairListFilterValues,
 } from '../lib/repairListFilters';
 
+type Choice = { value: string; label: string };
+
 interface RepairListFiltersProps {
   value: RepairListFilterValues;
   searchText: string;
@@ -27,13 +30,14 @@ interface RepairListFiltersProps {
   mechanics: MechanicOption[] | null;
   onSearchTextChange: (text: string) => void;
   onChange: (patch: Partial<RepairListFilterValues>) => void;
+  /** The Sort select (`sortOptions`), kept in the URL beside the filters. */
+  sort: { value: string; options: Choice[] };
+  onSortChange: (value: string) => void;
+  /** How many tickets the Overdue button leaves; null until known. */
+  overdueCount: number | null;
   /** Clear all in the phone sheet. */
   onClear: () => void;
 }
-
-const LABEL = 'text-label text-muted-foreground';
-
-type Choice = { value: string; label: string };
 
 /** One tap row group in the phone sheet: a single pick, no dropdown inside a sheet. */
 function ChoiceGroup({ title, choices, picked, onPick }: { title: string; choices: Choice[]; picked: string; onPick: (value: string) => void }) {
@@ -61,10 +65,10 @@ function ChoiceGroup({ title, choices, picked, onPick }: { title: string; choice
   );
 }
 
-/** A switch with its label, shared by the desktop row and the phone sheet. */
+/** A switch with its label, in the phone sheet. */
 function SwitchRow({ id, checked, label, onCheckedChange }: { id: string; checked: boolean; label: string; onCheckedChange: (on: boolean) => void }) {
   return (
-    <div className="flex min-h-10 items-center gap-2 sm:self-end">
+    <div className="flex min-h-10 items-center gap-2">
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
       <Label htmlFor={id} className="text-body font-medium text-foreground">
         {label}
@@ -73,13 +77,15 @@ function SwitchRow({ id, checked, label, onCheckedChange }: { id: string; checke
   );
 }
 
-const statusChoices: Choice[] = [{ value: 'all', label: 'All open' }, ...OPEN_STATUS_FILTERS.map((status) => ({ value: status, label: statusLabel(status) }))];
+const statusChoices: Choice[] = [{ value: 'all', label: 'All' }, ...OPEN_STATUS_FILTERS.map((status) => ({ value: status, label: statusLabel(status) }))];
+
+const mechanicChoices = (mechanics: MechanicOption[]): Choice[] => [{ value: 'all', label: 'All' }, ...mechanics.map((mechanic) => ({ value: mechanic.id, label: mechanic.name }))];
 
 /**
  * design.md "Filters on phones": search stays visible and the other filters fold into one
  * Filters button with a count, so the first ticket shows in the first screen.
  */
-function FiltersSheet({ value, mechanics, onChange, onClear }: Omit<RepairListFiltersProps, 'searchText' | 'onSearchTextChange'>) {
+function FiltersSheet({ value, mechanics, sort, onSortChange, onChange, onClear }: Omit<RepairListFiltersProps, 'searchText' | 'onSearchTextChange' | 'overdueCount'>) {
   const [open, setOpen] = useState(false);
   const inUse = activeFilterCount(value);
   return (
@@ -105,10 +111,11 @@ function FiltersSheet({ value, mechanics, onChange, onClear }: Omit<RepairListFi
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
             <ChoiceGroup title="Status" choices={statusChoices} picked={value.status} onPick={(status) => onChange({ status: status as OpenStatusFilter })} />
             <SwitchRow id="repairs-overdue-sheet" checked={value.overdue} label="Overdue only" onCheckedChange={(overdue) => onChange({ overdue })} />
+            <ChoiceGroup title="Sort" choices={sort.options} picked={sort.value} onPick={onSortChange} />
             {mechanics && (
               <ChoiceGroup
                 title="Mechanic"
-                choices={[{ value: 'all', label: 'All mechanics' }, ...mechanics.map((mechanic) => ({ value: mechanic.id, label: mechanic.name }))]}
+                choices={mechanicChoices(mechanics)}
                 picked={value.mechanicId}
                 onPick={(mechanicId) => onChange({ mechanicId })}
               />
@@ -128,37 +135,35 @@ function FiltersSheet({ value, mechanics, onChange, onClear }: Omit<RepairListFi
   );
 }
 
-function SearchField({ searchText, onSearchTextChange, labelled }: { searchText: string; onSearchTextChange: (text: string) => void; labelled: boolean }) {
+function SearchField({ searchText, onSearchTextChange }: { searchText: string; onSearchTextChange: (text: string) => void }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:col-span-2 lg:min-w-64">
-      <Label htmlFor="repairs-search" className={labelled ? LABEL : 'sr-only'}>
+    <div className="relative col-span-2 min-w-0 flex-1 lg:min-w-48">
+      <Label htmlFor="repairs-search" className="sr-only">
         Search
       </Label>
-      <div className="relative">
-        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          id="repairs-search"
-          type="search"
-          className="pl-9 max-md:h-11"
-          placeholder="Plate, ticket ID or driver"
-          maxLength={SEARCH_MAX_LENGTH}
-          value={searchText}
-          onChange={(e) => onSearchTextChange(e.target.value)}
-        />
-      </div>
+      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        id="repairs-search"
+        type="search"
+        className="pl-9 max-md:h-11"
+        placeholder="Plate, ticket ID or driver"
+        maxLength={SEARCH_MAX_LENGTH}
+        value={searchText}
+        onChange={(e) => onSearchTextChange(e.target.value)}
+      />
     </div>
   );
 }
 
 export function RepairListFilters(props: RepairListFiltersProps) {
-  const { value, searchText, mechanics, onSearchTextChange, onChange } = props;
+  const { value, searchText, mechanics, sort, onSortChange, overdueCount, onSearchTextChange, onChange } = props;
   const isMobile = useIsMobile();
 
   if (isMobile) {
     return (
       <div role="search" aria-label="Filter repair tickets" className="mb-4 flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} labelled={false} />
+          <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} />
           <FiltersSheet {...props} />
         </div>
         <LinkFilterChips value={value} onChange={onChange} />
@@ -167,56 +172,32 @@ export function RepairListFilters(props: RepairListFiltersProps) {
   }
 
   return (
-    <div role="search" aria-label="Filter repair tickets" className="mb-4 grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
-      <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} labelled />
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="repairs-status" className={LABEL}>
-          Status
-        </Label>
-        <Select value={value.status} onValueChange={(status) => onChange({ status: status as OpenStatusFilter })}>
-          <SelectTrigger id="repairs-status" className="w-full lg:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All open</SelectItem>
-              {OPEN_STATUS_FILTERS.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {statusLabel(status)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-
+    <div role="search" aria-label="Filter repair tickets" className="mb-4 grid grid-cols-2 gap-2.5 lg:flex lg:flex-wrap lg:items-center">
+      <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} />
+      <FilterSelect label="Status" className="lg:w-44" value={value.status} options={statusChoices} onValueChange={(status) => onChange({ status: status as OpenStatusFilter })} />
       {mechanics && (
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="repairs-mechanic" className={LABEL}>
-            Mechanic
-          </Label>
-          <Select value={value.mechanicId} onValueChange={(mechanicId) => onChange({ mechanicId })}>
-            <SelectTrigger id="repairs-mechanic" className="w-full lg:w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All mechanics</SelectItem>
-                {mechanics.map((mechanic) => (
-                  <SelectItem key={mechanic.id} value={mechanic.id}>
-                    {mechanic.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+        <FilterSelect label="Mechanic" className="lg:w-48" value={value.mechanicId} options={mechanicChoices(mechanics)} onValueChange={(mechanicId) => onChange({ mechanicId })} />
       )}
-
-      <SwitchRow id="repairs-overdue" checked={value.overdue} label="Overdue only" onCheckedChange={(overdue) => onChange({ overdue })} />
-      <LinkFilterChips value={value} onChange={onChange} className="sm:col-span-2 lg:basis-full" />
+      <FilterSelect label="Sort" className="lg:w-48" value={sort.value} options={sort.options} onValueChange={onSortChange} />
+      <OverdueButton on={value.overdue} count={overdueCount} onToggle={() => onChange({ overdue: !value.overdue })} />
+      <LinkFilterChips value={value} onChange={onChange} className="col-span-2 lg:basis-full" />
     </div>
+  );
+}
+
+/** A filter with its count, not a setting: pressed, it turns red and the list holds only late tickets. */
+function OverdueButton({ on, count, onToggle }: { on: boolean; count: number | null; onToggle: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      aria-pressed={on}
+      onClick={onToggle}
+      className={cn('justify-self-start', on && 'border-destructive bg-error-bg text-destructive hover:bg-error-bg hover:text-destructive')}
+    >
+      <AlertTriangle aria-hidden="true" className="text-destructive" />
+      Overdue
+      {count !== null && <span className={cn('tabular-nums', count > 0 || on ? 'text-destructive' : 'font-medium text-muted-foreground')}>{countText(count)}</span>}
+    </Button>
   );
 }
 

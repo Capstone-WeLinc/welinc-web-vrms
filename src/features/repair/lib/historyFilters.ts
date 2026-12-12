@@ -1,5 +1,6 @@
 import { ALL_TIME, type DateRangeValue, type ResolvedRange } from '../../../components/shared/date-range/dateRange';
 import type { RepairHistoryParams } from '../../../lib/api/repairApi';
+import type { RepairHistorySummary } from '../../../types';
 
 export type Outcome = 'all' | 'CLOSED' | 'CANCELLED';
 
@@ -82,5 +83,26 @@ export function outcomeAfterTile(tile: HistoryTile, outcome: Outcome): Outcome {
   return target === outcome ? 'all' : target;
 }
 
+/** "6% of finished" under Cancelled; null with nothing finished. */
+export function cancelledShare(summary: Pick<RepairHistorySummary, 'finished' | 'cancelled'> | null): string | null {
+  if (!summary || summary.finished === 0) return null;
+  const share = (summary.cancelled / summary.finished) * 100;
+  return `${share > 0 && share < 1 ? 'Under 1' : Math.round(share)}% of finished`;
+}
+
+/**
+ * The same filters with every outcome, one row: the server's summary follows `status`, so the cards
+ * would read 0 for the outcomes not picked. Null (an unfinished range) stays null.
+ */
+export function totalsParams(params: RepairHistoryParams | null): RepairHistoryParams | null {
+  return params && { ...params, status: undefined, page: 1, limit: 1 };
+}
+
+/** "120 closed repairs, page 1 of 6" under the table. */
+export function historyPageInfo(outcome: Outcome, total: number, page: number, last: number) {
+  const kind = outcome === 'CLOSED' ? 'closed' : outcome === 'CANCELLED' ? 'cancelled' : 'finished';
+  return `${total.toLocaleString('en-US')} ${kind} ${total === 1 ? 'repair' : 'repairs'}, page ${page} of ${last}`;
+}
+
 /** The Closed column keeps its date on one line and never narrower than the date (QA, Dec 2026). */
-export const CLOSED_COLUMN_CLASS = 'min-w-32 whitespace-nowrap';
+export const CLOSED_COLUMN_CLASS = 'w-28 min-w-28 whitespace-nowrap';

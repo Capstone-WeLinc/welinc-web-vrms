@@ -12,6 +12,8 @@ export type Column<T> = {
    * line (such as an ID); on cards it reads as a field.
    */
   mobile?: 'title' | 'subtitle' | 'badge' | 'field' | 'meta' | 'hidden';
+  /** On a phone card the field takes the full width, for a row of buttons. */
+  mobileWide?: boolean;
   /** What the column shows on phones, when it differs from `cell` (such as a shorter title). */
   mobileCell?: (row: T) => ReactNode;
   /** 'hidden' keeps the column off the desktop table (a phone only line). */
@@ -48,6 +50,8 @@ export type PaginationState = {
   pageInfo?: (page: number, last: number) => string;
   /** Leaves out the Go to page field. */
   hideGoTo?: boolean;
+  /** With one page, only the text: no field and no Previous and Next. */
+  hideWhenSingle?: boolean;
   /** Shown after the page text, such as a keyboard hint. */
   note?: ReactNode;
 };
@@ -106,6 +110,8 @@ export type DataTableProps<T> = {
    * subtitles on line 2, fields on one muted line 3, and `meta` columns last.
    */
   variant?: 'cards' | 'rows';
+  /** Opt in (desktop): 52px rows, for a table whose every cell is one line. */
+  compact?: boolean;
   /** Opt in: from 768px up the card fills its parent's height and the rows scroll inside it. */
   fill?: boolean;
 };

@@ -3,6 +3,7 @@ import {
   BookOpen,
   FileText,
   History,
+  Inbox,
   LayoutDashboard,
   ScrollText,
   Settings,
@@ -52,11 +53,6 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** What the nav needs beyond the keys (spec 0027): `inRoster` from `/vrms/permissions/me`. */
-export interface NavContext {
-  inRoster: boolean;
-}
-
 type NavEntry = NavItem | false;
 
 const present = (entries: NavEntry[]) => entries.filter((entry): entry is NavItem => entry !== false);
@@ -70,45 +66,20 @@ const present = (entries: NavEntry[]) => entries.filter((entry): entry is NavIte
 /** The mechanic's Finished sub page: Repair history with only their own tickets. */
 export const MY_FINISHED_PATH = '/history?mechanic=me';
 
-export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavContext = { inRoster: false }): NavSection[] {
+export function getNavSections(can: (key: PermissionKey) => boolean): NavSection[] {
   const seesAll = can('ticket.view_all');
   const seesTickets = seesAll || can('ticket.view');
   const editsKnowledge = can('knowledge.edit');
 
-  // Spec 0029, AC-7: VMMS referrals wait on whoever answers them, so the count is hot for them
+  // Spec 0029, AC-7: VMMS referrals wait on whoever answers them, so the count is hot for them.
+  // List board r1, sidebar A (Dec 2026): Referrals is its own page, under Repair tickets.
   const referrals: NavEntry = can('integration.respond') && {
     to: '/repairs/referrals',
-    label: 'Referrals from VMMS',
-    icon: Wrench,
+    label: 'Referrals',
+    icon: Inbox,
     countKey: 'referrals',
     hot: true,
   };
-
-  // AC-2: presets of the repair list, in the order of the work (ticket list QA, Dec 2026): every
-  // open ticket, then what waits on sign off, is paused, or is out of the garage, then what comes in
-  const ticketPages: NavItem[] = seesAll
-    ? present([
-        { to: '/repairs?view=open', label: 'All open', icon: Wrench, countKey: 'open' },
-        {
-          to: '/repairs?view=signoff',
-          label: 'Waiting for sign off',
-          icon: Wrench,
-          countKey: 'signoff',
-          hot: can('ticket.verify'),
-        },
-        { to: '/repairs?view=onhold', label: 'On hold', icon: Wrench, countKey: 'onhold' },
-        { to: '/repairs?view=atShop', label: 'At outside shops', icon: Wrench, countKey: 'atShop' },
-        referrals,
-        ctx.inRoster && { to: '/repairs?view=mine', label: 'Assigned to me', icon: Wrench, countKey: 'mine' },
-      ])
-    : present([
-        // The phone's "To do": assigned, in progress and on hold
-        { to: '/repairs?view=active', label: 'To do', icon: Wrench, countKey: 'active' },
-        { to: '/repairs?view=sentBack', label: 'Sent back to me', icon: Wrench, countKey: 'sentBack', hot: true },
-        // Closed work has one place: Repair history, narrowed to the signed in mechanic
-        { to: MY_FINISHED_PATH, label: 'Finished', icon: Wrench },
-        referrals,
-      ]);
 
   // A single "Guides" page would be a group of one, so without knowledge.edit it is a plain link.
   const knowledgePages: NavItem[] | undefined = editsKnowledge
@@ -131,8 +102,13 @@ export function getNavSections(can: (key: PermissionKey) => boolean, ctx: NavCon
           label: seesAll ? 'Repair tickets' : 'My repairs',
           shortLabel: 'Repairs',
           icon: Wrench,
-          children: ticketPages,
+          // List board r1, sidebar A: one plain link. Its views are the page's segmented control
+          // (`repairViewTabs`); the bubble is what waits on the viewer there.
+          ...(seesAll
+            ? can('ticket.verify') && { countKey: 'signoff' as const, hot: true }
+            : { countKey: 'sentBack' as const, hot: true }),
         },
+        seesTickets && referrals,
         seesTickets && { to: '/history', label: 'Repair history', shortLabel: 'History', icon: History },
       ]),
     },
@@ -258,12 +234,14 @@ export function withCounts(sections: NavSection[], counts: NavCounts): NavSectio
   return sections.map((section) => ({ ...section, items: section.items.map(fill) }));
 }
 
-/** A closed parent's bubble: the sum of its hot counts, else nothing (AC-5). */
+const hotCount = (item: NavItem) => (item.hot && item.count ? item.count : 0);
+
+/** A page's own hot count, or a closed parent's sum of its sub pages' hot counts, else nothing (AC-5). */
 export function hotTotal(item: NavItem) {
-  return (item.children ?? []).reduce((sum, child) => sum + (child.hot && child.count ? child.count : 0), 0);
+  return (item.children ?? []).reduce((sum, child) => sum + hotCount(child), hotCount(item));
 }
 
-/** Any count under this parent, hot or not, for the collapsed dot (AC-6). */
+/** Any count on this page or under it, hot or not, for the collapsed dot (AC-6). */
 export function anyCount(item: NavItem) {
-  return (item.children ?? []).some((child) => (child.count ?? 0) > 0);
+  return (item.count ?? 0) > 0 || (item.children ?? []).some((child) => (child.count ?? 0) > 0);
 }

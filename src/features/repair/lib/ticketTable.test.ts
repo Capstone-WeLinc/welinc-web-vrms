@@ -1,33 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../../../test/ticketFixture';
-import { capList, inForLabel, ticketFlags, viewColumns } from './ticketTable';
+import { capList, issueHeadline, rowDue, ticketFlags, viewColumns } from './ticketTable';
 
-const OPENED = Date.parse('2026-12-01T00:00:00.000Z');
-const MIN = 60_000;
-const HOUR = 60 * MIN;
-const DAY = 24 * HOUR;
+const NOW = Date.parse('2026-12-04T00:00:00.000Z');
 
-describe('In for', () => {
-  const open = ticket({ createdAt: '2026-12-01T00:00:00.000Z' });
-
-  it('reads minutes, hours, then whole days', () => {
-    expect(inForLabel(open, OPENED + 45 * MIN)).toBe('45 min');
-    expect(inForLabel(open, OPENED + 5 * HOUR + 59 * MIN)).toBe('5 h');
-    expect(inForLabel(open, OPENED + 3 * DAY + 23 * HOUR)).toBe('3 d');
+describe('the issue headline', () => {
+  it('takes the first root cause, counts the other issues and keeps the whole text', () => {
+    expect(issueHeadline('[Clutch] Clutch disc worn: slips, [Brakes] Pads worn: 2 mm')).toEqual({
+      text: 'Clutch disc worn',
+      more: 1,
+      full: 'Clutch disc worn: slips, Pads worn: 2 mm',
+    });
   });
 
-  it('never goes below 0 and is empty without an open time', () => {
-    expect(inForLabel(open, OPENED - HOUR)).toBe('0 min');
-    expect(inForLabel(ticket({ createdAt: '' }), OPENED)).toBeNull();
-  });
-
-  it('stops at the close for a finished ticket', () => {
-    const closed = ticket({ createdAt: '2026-12-01T00:00:00.000Z', status: 'CLOSED', closedAt: '2026-12-03T00:00:00.000Z' });
-    expect(inForLabel(closed, OPENED + 10 * DAY)).toBe('2 d');
+  it('shows free text whole, and nothing for no text', () => {
+    expect(issueHeadline('Noise when turning, left side')).toEqual({ text: 'Noise when turning, left side', more: 0, full: 'Noise when turning, left side' });
+    expect(issueHeadline('  ')).toBeNull();
+    expect(issueHeadline(undefined)).toBeNull();
   });
 });
 
-describe('flag pills', () => {
+describe('the due words on a row', () => {
+  it('reads late, soon and plain', () => {
+    expect(rowDue(ticket({ dueAt: '2026-12-02T00:00:00.000Z' }), NOW)).toEqual({ text: '2 days overdue', tone: 'late' });
+    expect(rowDue(ticket({ dueAt: '2026-12-04T09:00:00.000Z', dueSoonAt: '2026-12-03T09:00:00.000Z' }), NOW)).toEqual({ text: 'Due in 9 h', tone: 'soon' });
+    expect(rowDue(ticket({ dueAt: '2026-12-07T00:00:00.000Z' }), NOW)).toEqual({ text: 'Due in 3 days', tone: 'plain' });
+    expect(rowDue(ticket({ dueAt: null }), NOW)).toBeNull();
+  });
+
+  it('never counts down a paused ticket past its due date', () => {
+    expect(rowDue(ticket({ status: 'PENDING_APPROVAL', dueAt: '2026-12-02T00:00:00.000Z' }), NOW)).toEqual({ text: 'Was due Dec 2', tone: 'plain' });
+  });
+});
+
+describe('row flags', () => {
   it('lists every flag, most urgent first', () => {
     const all = ticket({ changedSinceSeen: true, fromVmmsWorkOrder: 'WO-1', transferPending: true, truckRemoved: true, isRepeatRepair: true });
     expect(ticketFlags(all)).toEqual(['truckRemoved', 'transfer', 'cameBack', 'changed', 'fromVmms']);
@@ -44,10 +50,10 @@ describe('flag pills', () => {
 
 describe('columns per view', () => {
   it('gives each view its own columns, whatever the rows hold', () => {
-    expect(viewColumns('onhold')).toEqual({ extra: ['holdReason', 'backBy'], due: false });
-    expect(viewColumns('signoff')).toEqual({ extra: ['sentBy', 'waitingSince'], due: true });
-    expect(viewColumns('atShop')).toEqual({ extra: ['shop', 'quote'], due: true });
-    expect(viewColumns('open')).toEqual({ extra: [], due: true });
-    expect(viewColumns(null)).toEqual({ extra: [], due: true });
+    expect(viewColumns('onhold')).toEqual({ extra: ['holdReason', 'backBy'], due: false, status: false });
+    expect(viewColumns('signoff')).toEqual({ extra: ['sentBy', 'waitingSince'], due: true, status: false });
+    expect(viewColumns('atShop')).toEqual({ extra: ['shop', 'quote'], due: true, status: true });
+    expect(viewColumns('open')).toEqual({ extra: [], due: true, status: true });
+    expect(viewColumns(null)).toEqual({ extra: [], due: true, status: true });
   });
 });

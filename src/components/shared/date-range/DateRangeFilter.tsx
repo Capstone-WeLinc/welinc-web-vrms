@@ -12,17 +12,19 @@ interface DateRangeFilterProps {
   error?: string;
   /** The presets offered; all of them by default. */
   presets?: typeof DATE_PRESETS;
+  /** Keeps the label for screen readers only, in a row of filters that name themselves. */
+  hideLabel?: boolean;
 }
 
 // A preset picker; Custom adds two inclusive date inputs in the browser's local time.
-export function DateRangeFilter({ value, onChange, error, presets = DATE_PRESETS }: DateRangeFilterProps) {
+export function DateRangeFilter({ value, onChange, error, presets = DATE_PRESETS, hideLabel = false }: DateRangeFilterProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-preset`} className="text-label text-muted-foreground">
+        <Label htmlFor={`${id}-preset`} className={hideLabel ? 'sr-only' : 'text-label text-muted-foreground'}>
           Date range
         </Label>
         <Select value={value.preset} onValueChange={(preset) => onChange({ ...value, preset: preset as DatePreset })}>

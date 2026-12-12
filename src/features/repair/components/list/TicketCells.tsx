@@ -1,14 +1,16 @@
 import { AlertTriangle, Clock } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { InitialsTile } from '@/components/ui/initials-tile';
+import { cn } from '@/lib/utils';
 import { BadgePill } from '../../../../components/shared/BadgePill';
 import { PlateText } from '../../../../components/shared/PlateText';
-import { dueLabel, isOverdue } from '../../../../lib/utils/due';
-import { formatDateTime, formatNearDateTime, formatPeso, formatShortDate } from '../../../../lib/utils/format';
+import { PriorityBadge } from '../../../../components/shared/PriorityBadge';
+import { PRIORITY_MAP } from '../../../../components/shared/priorityStyles';
+import { mechanicProblem } from '../../../../lib/mechanicProblem';
+import { formatNearDateTime, formatPeso, formatShortDate } from '../../../../lib/utils/format';
 import type { RepairTicket } from '../../../../types';
 import { heldFor, holdIsLate, lateLabel } from '../../lib/hold';
-import { stripSystems } from '../../lib/issueRow';
-import { capList, inForLabel, ticketFlags, type TicketFlag } from '../../lib/ticketTable';
+import { capList, issueHeadline, rowDue, ticketFlags, type RowDue, type TicketFlag } from '../../lib/ticketTable';
 
 const MUTED = 'text-muted-foreground';
 
@@ -16,118 +18,125 @@ function Empty() {
   return <span className={MUTED}>—</span>;
 }
 
-/** Plate, then make and model (design.md "Naming a ticket"). */
-export function TruckName({ ticket }: { ticket: RepairTicket }) {
-  return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <PlateText plate={ticket.vehiclePlate} />
-      {ticket.vehicleModel && <span className="truncate text-body font-normal text-foreground">{ticket.vehicleModel}</span>}
-    </span>
-  );
-}
-
-/** The ticket ID: mono, muted, never broken mid ID. */
-export function TicketId({ ticket }: { ticket: RepairTicket }) {
-  return (
-    <span translate="no" className={`font-mono text-caption font-normal whitespace-nowrap ${MUTED}`}>
-      {ticket.repairNumber}
-    </span>
-  );
-}
-
-/** Desktop Truck cell: always two lines, so every row is the same height. */
+/** Plate, then make and model on one line (design.md "Naming a ticket"). */
 export function TruckCell({ ticket }: { ticket: RepairTicket }) {
   return (
-    <span className="flex flex-col gap-0.5">
-      <TruckName ticket={ticket} />
-      <TicketId ticket={ticket} />
+    <span title={ticket.vehicleModel ?? undefined} className="flex w-44 min-w-0 items-baseline gap-2">
+      <PlateText plate={ticket.vehiclePlate} />
+      {ticket.vehicleModel && <span className={`truncate text-small ${MUTED}`}>{ticket.vehicleModel}</span>}
     </span>
   );
 }
-
-const FLAG_PILL: Record<TicketFlag, { label: string; className: string }> = {
-  // Spec 0029, AC-35
-  truckRemoved: { label: 'Truck removed in VMMS', className: 'bg-error-bg text-error' },
-  // Spec 0034, AC-4
-  transfer: { label: 'Transfer requested', className: 'bg-highlight/25 text-highlight-foreground' },
-  // Spec 0029 (child 0005), AC-29
-  cameBack: { label: 'Came back', className: 'bg-error-bg text-error' },
-  // Spec 0037, AC-16
-  changed: { label: 'Changed', className: 'bg-info-bg text-primary' },
-  // Spec 0029, AC-12
-  fromVmms: { label: 'From VMMS', className: 'bg-info-bg text-primary' },
-};
 
 function flagText(flag: TicketFlag, ticket: RepairTicket) {
-  if (flag === 'changed') return 'Changed since you last opened it';
-  if (flag === 'fromVmms') {
-    return ticket.fromVmmsSource === 'FUEL_ANOMALY' || !ticket.fromVmmsWorkOrder
-      ? 'From a VMMS fuel anomaly'
-      : `From VMMS work order ${ticket.fromVmmsWorkOrder}`;
+  switch (flag) {
+    // Spec 0029, AC-35
+    case 'truckRemoved':
+      return 'Truck removed in VMMS';
+    // Spec 0034, AC-4
+    case 'transfer':
+      return 'Transfer requested';
+    // Spec 0029 (child 0005), AC-29
+    case 'cameBack':
+      return 'Came back';
+    // Spec 0037, AC-16
+    case 'changed':
+      return 'Changed since you last opened it';
+    // Spec 0029, AC-12
+    case 'fromVmms':
+      return ticket.fromVmmsSource === 'FUEL_ANOMALY' || !ticket.fromVmmsWorkOrder
+        ? 'From a VMMS fuel anomaly'
+        : `From VMMS work order ${ticket.fromVmmsWorkOrder}`;
   }
-  return FLAG_PILL[flag].label;
 }
 
-/** Every flag on one line under the issue: at most 2 pills, then "+N" with the rest in a tooltip. */
-export function FlagPills({ ticket }: { ticket: RepairTicket }) {
-  const flags = ticketFlags(ticket);
-  if (flags.length === 0) return null;
-  const { shown, more } = capList(flags);
-  return (
-    <span className="flex flex-nowrap items-center gap-1 overflow-hidden">
-      {shown.map((flag) => (
-        <span key={flag} title={flagText(flag, ticket)} className="shrink-0">
-          <BadgePill className={FLAG_PILL[flag].className}>{FLAG_PILL[flag].label}</BadgePill>
-        </span>
-      ))}
-      {more > 0 && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span
-              tabIndex={0}
-              className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <BadgePill className="bg-pill-neutral-bg text-muted-strong">+{more}</BadgePill>
-              <span className="sr-only">: {flags.slice(2).map((flag) => flagText(flag, ticket)).join(', ')}</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{flags.slice(2).map((flag) => flagText(flag, ticket)).join(', ')}</TooltipContent>
-        </Tooltip>
-      )}
-    </span>
-  );
-}
+const BAD_FLAGS: TicketFlag[] = ['truckRemoved', 'cameBack'];
 
 /**
- * The issue with the flag line under it. Two lines of issue, or one line plus the flags, so a row
- * is always two lines tall like the Truck cell.
+ * The issue on one line (list board r2): a navy dot when the ticket changed since the viewer last
+ * opened it, the root cause, then the flags as short text. The whole text and every flag are in the
+ * tooltip.
  */
 export function IssueCell({ ticket }: { ticket: RepairTicket }) {
-  const issue = ticket.issueDescription ? stripSystems(ticket.issueDescription) : '';
-  const flagged = ticketFlags(ticket).length > 0;
+  const issue = issueHeadline(ticket.issueDescription);
+  const flags = ticketFlags(ticket);
+  const changed = flags.includes('changed');
+  const words = flags.filter((flag) => flag !== 'changed');
   return (
-    <span className="flex min-w-48 flex-col gap-1">
+    <span className="flex min-w-0 items-center gap-2">
+      <span
+        aria-hidden="true"
+        title={changed ? flagText('changed', ticket) : undefined}
+        className={cn('size-1.75 shrink-0 rounded-full', changed && 'bg-primary')}
+      />
+      {changed && <span className="sr-only">{flagText('changed', ticket)}.</span>}
       {issue ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            {/* Two lines in the list; focusable so keyboard users can read the full issue too. */}
-            <span tabIndex={0} className={`${flagged ? 'line-clamp-1' : 'line-clamp-2'} rounded-md text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
-              {issue}
+            {/* Focusable so keyboard users can read the full issue too. */}
+            <span tabIndex={0} className="min-w-0 truncate rounded-md font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {issue.text}
+              {issue.more > 0 && <span className={`font-normal ${MUTED}`}> +{issue.more} more</span>}
             </span>
           </TooltipTrigger>
-          <TooltipContent className="max-w-xs">{issue}</TooltipContent>
+          <TooltipContent className="max-w-xs">{issue.full}</TooltipContent>
         </Tooltip>
       ) : (
         <Empty />
       )}
-      <FlagPills ticket={ticket} />
+      {words.length > 0 && (
+        <span title={words.map((flag) => flagText(flag, ticket)).join(', ')} className="max-w-3/5 shrink-0 truncate text-small text-muted-strong">
+          {words.map((flag, index) => (
+            <span key={flag}>
+              {index > 0 && ', '}
+              <span className={BAD_FLAGS.includes(flag) ? 'font-medium text-destructive' : undefined}>
+                {flag === 'fromVmms' ? 'From VMMS' : flagText(flag, ticket)}
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Priority as words: only Critical is a pill, so it never reads as a status (list board r2). */
+export function PriorityCell({ ticket }: { ticket: Pick<RepairTicket, 'priority'> }) {
+  if (!ticket.priority) return <Empty />;
+  if (ticket.priority === 'CRITICAL') return <PriorityBadge priority="CRITICAL" />;
+  const label = PRIORITY_MAP[ticket.priority]?.label ?? ticket.priority;
+  return <span className={ticket.priority === 'HIGH' ? 'font-semibold text-foreground' : MUTED}>{label}</span>;
+}
+
+/**
+ * The first mechanic's name, "+1" for the rest, every name in the tooltip. A staffing problem shows
+ * in words here: "No mechanic" in place of the name, or a mark beside an inactive one.
+ */
+export function MechanicNameCell({ ticket }: { ticket: RepairTicket }) {
+  const names = (ticket.mechanics ?? []).map((m) => m.name);
+  const problem = mechanicProblem(ticket);
+  if (names.length === 0) {
+    return <span className={cn('whitespace-nowrap', problem ? 'font-medium text-warning' : MUTED)}>{problem ?? 'Unassigned'}</span>;
+  }
+  const all = names.join(', ');
+  return (
+    <span title={problem ? `${all}. ${problem}` : all} className="flex max-w-40 items-center gap-1.5 whitespace-nowrap">
+      {problem && <AlertTriangle role="img" aria-label={problem} className="size-4 shrink-0 text-warning" />}
+      <span className="truncate">{names[0]}</span>
+      {names.length > 1 && (
+        <>
+          <span aria-hidden="true" className={`shrink-0 tabular-nums ${MUTED}`}>
+            +{names.length - 1}
+          </span>
+          <span className="sr-only">, {names.slice(1).join(', ')}</span>
+        </>
+      )}
     </span>
   );
 }
 
 /** Initials, at most 2 then "+N", with every full name in the tooltip. One mechanic shows the name too. */
-export function MechanicCell({ ticket }: { ticket: RepairTicket }) {
+export function MechanicCell({ ticket }: { ticket: Pick<RepairTicket, 'mechanics'> }) {
   const names = (ticket.mechanics ?? []).map((m) => m.name);
   if (names.length === 0) return <span className={MUTED}>Unassigned</span>;
   if (names.length === 1) {
@@ -162,36 +171,16 @@ export function MechanicCell({ ticket }: { ticket: RepairTicket }) {
   );
 }
 
-/** Time since the ticket opened; red once the ticket is late (the app's one late rule, `isOverdue`). */
-export function InForCell({ ticket, now, prefix }: { ticket: RepairTicket; now: number; prefix?: string }) {
-  const label = inForLabel(ticket, now);
-  if (!label) return <Empty />;
-  const late = isOverdue(ticket, now);
-  return (
-    <span title={`Opened ${formatDateTime(ticket.createdAt)}`} className={late ? 'font-medium whitespace-nowrap text-destructive tabular-nums' : 'whitespace-nowrap tabular-nums'}>
-      {prefix}
-      {label}
-      {late && <span className="sr-only">, late</span>}
-    </span>
-  );
-}
+const DUE_TONE: Record<RowDue['tone'], string> = { late: 'font-medium text-destructive', soon: 'font-medium text-warning', plain: '' };
 
+/** One line; late and soon carry an icon, so neither rests on color alone (spec 0030, AC-12). */
 export function DueCell({ ticket, now }: { ticket: RepairTicket; now: number }) {
-  const due = dueLabel(ticket, now);
+  const due = rowDue(ticket, now);
   if (!due) return <Empty />;
-  // Spec 0030, AC-12
-  if (due.dueSoon) {
-    return (
-      <span className="inline-flex items-start gap-1.5 font-medium text-warning">
-        <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        {due.text}
-      </span>
-    );
-  }
-  if (!due.overdue) return <span>{due.text}</span>;
   return (
-    <span className="inline-flex items-start gap-1.5 font-medium text-destructive">
-      <AlertTriangle role="img" aria-label="Overdue" className="mt-0.5 size-4 shrink-0" />
+    <span className={cn('flex items-center gap-1.5 whitespace-nowrap tabular-nums', DUE_TONE[due.tone])}>
+      {due.tone === 'late' && <AlertTriangle role="img" aria-label="Late" className="size-4 shrink-0" />}
+      {due.tone === 'soon' && <Clock role="img" aria-label="Due soon" className="size-4 shrink-0" />}
       {due.text}
     </span>
   );
@@ -206,12 +195,11 @@ export function HoldReasonCell({ ticket, now }: { ticket: RepairTicket; now: num
   const hold = rowHold(ticket);
   if (!hold) return <Empty />;
   return (
-    <span className="flex flex-col gap-0.5">
-      <span className="flex flex-wrap items-center gap-1">
-        <span className="text-foreground">{hold.reasonName}</span>
-        {hold.decision === 'PENDING' && <BadgePill className="bg-highlight/25 text-highlight-foreground">To confirm</BadgePill>}
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <span title={`${hold.reasonName}, ${heldFor(hold.startedAt, now)} on hold`} className="max-w-44 truncate text-foreground">
+        {hold.reasonName}
       </span>
-      <span className={`text-caption ${MUTED}`}>{heldFor(hold.startedAt, now)} on hold</span>
+      {hold.decision === 'PENDING' && <BadgePill className="bg-highlight/25 text-highlight-foreground">To confirm</BadgePill>}
     </span>
   );
 }
@@ -222,24 +210,19 @@ export function BackByCell({ ticket, now }: { ticket: RepairTicket; now: number 
   if (!hold) return <Empty />;
   const late = hold.late || holdIsLate(hold, now);
   return (
-    <span className="flex flex-col gap-0.5">
+    <span className="flex items-center gap-2 whitespace-nowrap">
       <span className={late ? 'font-medium text-destructive' : undefined}>{formatNearDateTime(hold.expectedAt, new Date(now))}</span>
-      {late && (
-        <span>
-          <BadgePill className="bg-destructive/10 text-destructive">{lateLabel(hold.reasonCode)}</BadgePill>
-        </span>
-      )}
+      {late && <BadgePill className="bg-destructive/10 text-destructive">{lateLabel(hold.reasonCode)}</BadgePill>}
     </span>
   );
 }
 
 /** Who last sent the ticket for sign off; null unless FOR_VERIFICATION or unknown. */
-export function SentByCell({ ticket, prefix }: { ticket: RepairTicket; prefix?: string }) {
+export function SentByCell({ ticket }: { ticket: RepairTicket }) {
   const name = ticket.sentForSignOffByName?.trim();
   if (!name) return <Empty />;
   return (
-    <span>
-      {prefix}
+    <span title={name} className="block max-w-40 truncate">
       {name}
     </span>
   );
@@ -249,24 +232,21 @@ export function SentByCell({ ticket, prefix }: { ticket: RepairTicket; prefix?: 
 export function WaitingSinceCell({ ticket, now }: { ticket: RepairTicket; now: number }) {
   if (ticket.status !== 'FOR_VERIFICATION' || !ticket.statusChangedAt) return <Empty />;
   return (
-    <span className="flex flex-col gap-0.5">
-      <span className="whitespace-nowrap tabular-nums">{formatShortDate(ticket.statusChangedAt, new Date(now))}</span>
-      <span className={`text-caption ${MUTED}`}>{heldFor(ticket.statusChangedAt, now)}</span>
+    <span className="flex items-baseline gap-2 whitespace-nowrap">
+      <span className="tabular-nums">{formatShortDate(ticket.statusChangedAt, new Date(now))}</span>
+      <span className={`text-small ${MUTED}`}>{heldFor(ticket.statusChangedAt, now)}</span>
     </span>
   );
 }
 
 export function ShopCell({ ticket }: { ticket: RepairTicket }) {
-  return ticket.outsideShopName ? <span>{ticket.outsideShopName}</span> : <Empty />;
+  return ticket.outsideShopName ? <span title={ticket.outsideShopName} className="block max-w-44 truncate">{ticket.outsideShopName}</span> : <Empty />;
 }
 
 /** Spec 0038: the open outside shop job's authorized amount; null without ticket.costs.view or no amount. */
-export function QuoteCell({ ticket, prefix }: { ticket: RepairTicket; prefix?: string }) {
+export function QuoteCell({ ticket }: { ticket: RepairTicket }) {
   if (typeof ticket.outsideQuote !== 'number' || !Number.isFinite(ticket.outsideQuote)) return <Empty />;
   return (
-    <span className={prefix ? 'whitespace-nowrap tabular-nums' : 'font-mono text-small whitespace-nowrap tabular-nums'}>
-      {prefix}
-      {formatPeso(ticket.outsideQuote)}
-    </span>
+    <span className="font-mono text-small whitespace-nowrap tabular-nums">{formatPeso(ticket.outsideQuote)}</span>
   );
 }
