@@ -40,11 +40,21 @@ export interface ReferralRow {
   garage?: { id: string; name: string } | null;
 }
 
+/** How many referrals each tab of the Referrals page holds, whatever the filter. */
+export interface ReferralCounts {
+  waiting: number;
+  /** Both accepted statuses. */
+  accepted: number;
+  declined: number;
+}
+
 export interface ReferralList {
   items: ReferralRow[];
   nextCursor: string | null;
   /** For the tab label and the dashboard card, whatever the filter. */
   waitingCount: number;
+  /** Missing from a server older than December 2026, which counts only `waitingCount`. */
+  counts?: ReferralCounts;
 }
 
 export interface ReferralDetail {
@@ -70,11 +80,15 @@ export interface ReferralDetail {
   };
 }
 
-/** `quiet` skips the global error toasts, for a background refetch. */
+/**
+ * Several statuses go as one comma list, which a server from before `counts` refuses with a 400.
+ * `quiet` skips the global error toasts, for a background refetch.
+ */
 export async function getReferrals(
-  params: { status?: ReferralStatus; cursor?: string; limit?: number; garageId?: string } = {},
+  { statuses, ...rest }: { statuses?: ReferralStatus[]; cursor?: string; limit?: number; garageId?: string } = {},
   options: { quiet?: boolean; background?: boolean } = {},
 ) {
+  const params = { ...rest, status: statuses?.join(',') };
   const response = await api.get<ReferralList>('/vrms/referrals', { params, quiet: options.quiet, background: options.background });
   return response.data;
 }
