@@ -6,6 +6,7 @@ import { useFlashPhase } from '@/hooks/useFlashPhase';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '../../../../components/shared/EmptyState';
 import { PlateText } from '../../../../components/shared/PlateText';
+import { PriorityBadge } from '../../../../components/shared/PriorityBadge';
 import { StatusBadge } from '../../../../components/shared/StatusBadge';
 import { Pagination } from '../../../../components/shared/data-table/Pagination';
 import type { RepairTicket } from '../../../../types';
@@ -126,6 +127,12 @@ function TicketCard({ ticket, now, showMechanic, from, flash }: TicketCardProps)
         )}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {/* Office roles only: a mechanic's card keeps to the issue, the truck and the due time */}
+          {showMechanic && ticket.priority === 'CRITICAL' && (
+            <span className="self-start">
+              <PriorityBadge priority="CRITICAL" />
+            </span>
+          )}
           <span className="line-clamp-2 text-card-title text-foreground">
             {issue?.text ?? 'No issue written'}
             {!!issue?.more && <span className="font-normal text-muted-foreground"> +{issue.more} more</span>}

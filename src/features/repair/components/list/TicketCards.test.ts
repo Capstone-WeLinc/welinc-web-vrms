@@ -54,6 +54,13 @@ describe('phone ticket cards', () => {
     expect(html({ showMechanic: true })).toContain('Rommel Cruz');
   });
 
+  it('marks Critical for office roles, and no other priority', () => {
+    const critical = [ticket({ id: 'c', priority: 'CRITICAL' }), ticket({ id: 'd', priority: 'HIGH' })];
+    expect(html({ rows: critical, showMechanic: true }).match(/>Critical</g)).toHaveLength(1);
+    expect(html({ rows: critical, showMechanic: true })).not.toContain('>High<');
+    expect(html({ rows: critical })).not.toContain('>Critical<');
+  });
+
   it('shows the empty text, and the pager only past one page', () => {
     expect(html({ rows: [] })).toContain('Nothing to do');
     expect(html()).not.toContain('Next');
