@@ -104,6 +104,8 @@ function MechanicChoices({ options, picked, onPick }: { options: MechanicFilterO
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          // The group sits low in the sheet: bring the field and its matches above the keyboard
+          onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start' })}
         />
       </div>
       {shown.map((option) => {
