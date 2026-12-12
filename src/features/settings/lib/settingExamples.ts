@@ -1,4 +1,4 @@
-// The plain example shown under a setting's help text. One line per setting that needs one;
+// The plain example a setting's Example button opens. One line per setting that needs one;
 // switches and modules have none. Keep each to one sentence.
 export const SETTING_EXAMPLES: Record<string, string> = {
   'knowledge.min_samples': "3 means a fix needs 3 closed repairs before its typical time and cost replace the estimate.",
@@ -57,6 +57,5 @@ export const SETTING_EXAMPLES: Record<string, string> = {
 
 /** The example sentence for a setting, or null when it has none. */
 export function exampleFor(key: string): string | null {
-  const text = SETTING_EXAMPLES[key];
-  return text ? `For example: ${text}` : null;
+  return SETTING_EXAMPLES[key] ?? null;
 }

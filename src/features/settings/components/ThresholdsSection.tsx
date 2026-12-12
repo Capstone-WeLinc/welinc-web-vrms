@@ -1,191 +1,44 @@
-import { useId, useRef, useState } from 'react';
-import { AlertCircle, Info, RotateCcw } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Info, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
-import { DetailSection } from '../../../components/shared/DetailSection';
 import { ErrorState } from '../../../components/shared/ErrorState';
-import { useHasTabBar } from '../../../components/layout/useNavSections';
 import { showToast } from '../../../context/toast';
 import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { updateSettings, type Setting } from '../../../lib/api/settingsApi';
 import { MODULE_LABELS } from '../../../lib/permissions/keys';
 import { usePermissions } from '../../../lib/permissions/usePermissions';
+import { useSettingAnchor } from '../hooks/useSettingAnchor';
 import { useSettings } from '../hooks/useSettings';
-import { exampleFor } from '../lib/settingExamples';
-import { RecentChanges } from './RecentChanges';
+import { useSettingsSlots } from '../hooks/useSettingsSlots';
 import { timeKeysOf, unitsByKey } from '../lib/changes';
 import { STALE_SETTINGS_TOAST } from '../lib/sections';
+import { arrangeGroups, countSettings, duePriority, findSettings, splitDueTimes, type SettingGroup } from '../lib/settingGroups';
 import {
-  formatAmount,
-  groupValues,
-  inScope,
+  changeSummary,
   hasInvalidEdit,
-  isCustom,
-  minutesToClock,
+  inScope,
   isFamilySwitch,
   pendingChanges,
   shiftEndWarning,
-  shownText,
-  thresholdError,
-  unitLabel,
   type ThresholdEdit,
   type ThresholdEdits,
   type ValuesScope,
 } from '../lib/thresholds';
+import { RecentChanges } from './RecentChanges';
+import { DueTimesRow, SettingRow } from './SettingField';
+import { SettingsJumpLinks } from './SettingsJumpLinks';
+import { UnsavedBar } from './UnsavedBar';
 
 const WORDS: Record<ValuesScope, { name: string; plural: string }> = {
   thresholds: { name: 'Thresholds', plural: 'thresholds' },
   notifications: { name: 'Notifications', plural: 'notification settings' },
 };
-
-const NOTE_MAX = 500;
-
-function ThresholdField({
-  setting,
-  edit,
-  onEdit,
-  warning,
-  hideDescription,
-}: {
-  warning?: string | null;
-  hideDescription?: boolean;
-  setting: Setting;
-  edit: ThresholdEdit | undefined;
-  onEdit: (edit: ThresholdEdit | undefined) => void;
-}) {
-  const inputId = useId();
-  const helpId = useId();
-  const errorId = useId();
-  const text = shownText(setting, edit);
-  const error = edit?.kind === 'value' ? thresholdError(setting, edit.text) : null;
-  const custom = isCustom(setting, edit);
-  const example = exampleFor(setting.key);
-
-  if (setting.type === 'boolean') {
-    // Spec 0015, AC-4: a yes or no value is a switch; saving still goes through the one Save bar
-    return (
-      <div className="flex items-start justify-between gap-4 border-t border-border py-4 first:border-t-0 first:pt-0">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor={inputId} className="text-body font-medium text-foreground">
-              {setting.label}
-            </Label>
-            {custom && <Badge variant="secondary">Custom</Badge>}
-          </div>
-          <p id={helpId} className="mt-1 text-body text-pretty text-muted-foreground">
-            {hideDescription ? '' : `${setting.description} `}Default {setting.default ? 'on' : 'off'}.
-          </p>
-        </div>
-        <Switch
-          id={inputId}
-          checked={text === 'true'}
-          onCheckedChange={(on) => {
-            const next = String(on);
-            onEdit(next === String(setting.value) ? undefined : { kind: 'value', text: next });
-          }}
-          aria-describedby={helpId}
-        />
-      </div>
-    );
-  }
-
-  const isTime = setting.type === 'time';
-  const isUrl = setting.type === 'url';
-
-  return (
-    <div className="flex flex-col gap-2 border-t border-border py-4 first:border-t-0 first:pt-0 md:flex-row md:items-start md:justify-between md:gap-6">
-      <div className="min-w-0 md:flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor={inputId} className="text-body font-medium text-foreground">
-            {setting.label}
-          </Label>
-          {custom && <Badge variant="secondary">Custom</Badge>}
-        </div>
-        <p id={helpId} className="mt-1 text-body text-pretty text-muted-foreground">
-          {isUrl ? (
-            <>
-              {setting.description} Default: {String(setting.default) || 'empty'}.
-            </>
-          ) : isTime ? (
-            <>
-              {setting.description} Default {minutesToClock(Number(setting.default))}.
-            </>
-          ) : (
-            <>
-              {setting.description} Allowed {formatAmount(Number(setting.min))} to {formatAmount(Number(setting.max), setting.unit)}. Default{' '}
-              {formatAmount(Number(setting.default), setting.unit)}.
-            </>
-          )}
-        </p>
-        {example && <p className="mt-1 text-body text-pretty text-muted-foreground">{example}</p>}
-      </div>
-      <div className={cn('flex flex-col gap-1 md:items-start', isUrl ? 'md:w-96' : 'md:w-60')}>
-        <div className="flex items-center gap-2">
-          {isUrl ? (
-            <Input
-              id={inputId}
-              type="url"
-              value={text}
-              onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-              placeholder="https://"
-              className="w-full md:w-96"
-            />
-          ) : isTime ? (
-            <Input
-              id={inputId}
-              type="time"
-              step={(setting.step ?? 5) * 60}
-              value={text}
-              onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-              className="w-32 tabular-nums"
-            />
-          ) : (
-            <>
-              <Input
-                id={inputId}
-                inputMode="numeric"
-                value={text}
-                onChange={(event) => onEdit({ kind: 'value', text: event.target.value })}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-                className="w-24 text-right tabular-nums"
-              />
-              <span className="min-w-20 text-body text-muted-foreground">{unitLabel(setting.unit)}</span>
-            </>
-          )}
-        </div>
-        {error && (
-          <p id={errorId} className="flex items-center gap-1.5 text-caption text-destructive">
-            <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
-            {error}
-          </p>
-        )}
-        {!error && warning && (
-          <p className="flex items-center gap-1.5 text-caption text-warning-text">
-            <Info aria-hidden="true" className="size-3.5 shrink-0" />
-            {warning}
-          </p>
-        )}
-        {custom && (
-          <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => onEdit(setting.isDefault ? undefined : { kind: 'reset' })}>
-            <RotateCcw aria-hidden="true" />
-            Reset to default
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 /**
  * Spec 0012, AC-23 and AC-27: values grouped by catalog group. Edits collect into one Save and
@@ -195,14 +48,16 @@ function ThresholdField({
 export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScope }) {
   const words = WORDS[scope];
   const { state, data, errorMessage, retry, replace } = useSettings();
-  const { modules } = usePermissions();
   const [edits, setEdits] = useState<ThresholdEdits>({});
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const submittedRef = useRef(false);
-  const noteId = useId();
-  const hasTabBar = useHasTabBar();
+  const slots = useSettingsSlots();
+  // `?find=` carries the words over from the other settings page
+  const [searchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get('find') ?? '');
+  useSettingAnchor(state === 'ready' && data !== null);
 
   const settings = (data?.settings ?? []).filter((s) => inScope(s, scope));
   const changes = pendingChanges(settings, edits);
@@ -258,52 +113,53 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
     return <ErrorState kind="page" title={`Couldn’t load the ${words.plural}.`} message={errorMessage ?? 'Check your connection, then try again.'} onRetry={retry} retryText="Retry" />;
   }
 
-  const groups = groupValues(settings);
-  const endWarning = shiftEndWarning(settings, edits);
+  const groups = arrangeGroups(settings);
   if (groups.length === 0) {
     return <p className="text-body text-muted-foreground">There are no {words.plural} to show.</p>;
   }
 
+  const endWarning = shiftEndWarning(settings, edits);
+  const found = findSettings(groups, query, (s) => hasInvalidEdit([s], edits));
+  const other: ValuesScope = scope === 'thresholds' ? 'notifications' : 'thresholds';
+  const elsewhere = query.trim() ? countSettings(findSettings(arrangeGroups(data.settings.filter((s) => inScope(s, other))), query)) : 0;
+  const onEdit = (key: string, edit: ThresholdEdit | undefined) =>
+    setEdits((prev) => {
+      const next = { ...prev };
+      if (edit) next[key] = edit;
+      else delete next[key];
+      return next;
+    });
+
   return (
     <div className="flex flex-col gap-4">
-      {groups.map(({ group, settings: values }) => {
-        const module = values.find((s) => s.module)?.module ?? null;
-        const family = values.length > 0 && values.every(isFamilySwitch) ? values[0] : null;
-        return (
-          <DetailSection key={group} title={group}>
-            {module && !modules[module] && (
-              <p className="-mt-2 flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-body text-muted-foreground">
-                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {MODULE_LABELS[module]} is off. These apply when it is turned back on.
-              </p>
-            )}
-            {family && (
-              <p className="-mt-2 text-body text-pretty text-muted-foreground">
-                {family.description} On means it starts on, off means it starts off. Anyone can still change their own.
-              </p>
-            )}
-            <div>
-              {values.map((setting) => (
-                <ThresholdField
-                  key={setting.key}
-                  setting={setting}
-                  hideDescription={family !== null}
-                  warning={setting.key === 'timelog.shift_end' ? endWarning : null}
-                  edit={edits[setting.key]}
-                  onEdit={(edit) =>
-                    setEdits((prev) => {
-                      const next = { ...prev };
-                      if (edit) next[setting.key] = edit;
-                      else delete next[setting.key];
-                      return next;
-                    })
-                  }
-                />
-              ))}
-            </div>
-          </DetailSection>
-        );
-      })}
+      {inSlot(slots.search, <FindSetting value={query} onChange={setQuery} />)}
+      <SettingsJumpLinks groups={found} />
+
+      <p className="sr-only" role="status">
+        {query.trim() ? `${countSettings(found)} found` : ''}
+      </p>
+      {found.length === 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
+          <p className="wrap-anywhere">No setting here matches “{query.trim()}”.</p>
+          <Button type="button" variant="link" className="h-11 px-0 md:h-auto" onClick={() => setQuery('')}>
+            Clear search
+          </Button>
+        </div>
+      )}
+      {elsewhere > 0 && (
+        <Link
+          to={`/settings/${other}?find=${encodeURIComponent(query.trim())}`}
+          className="self-start rounded-md text-body font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {elsewhere} more in {WORDS[other].name}
+        </Link>
+      )}
+
+      {found.map((group) => (
+        <GroupCard key={group.id} group={group}>
+          <GroupRows group={group} edits={edits} onEdit={onEdit} endWarning={endWarning} />
+        </GroupCard>
+      ))}
 
       <RecentChanges
         keys={new Set(settings.filter((s) => s.kind === 'value').map((s) => s.key))}
@@ -312,36 +168,92 @@ export function ThresholdsSection({ scope = 'thresholds' }: { scope?: ValuesScop
         timeKeys={timeKeysOf(settings)}
       />
 
-      {dirty && (
-        <div
-          role="region"
-          aria-label="Unsaved changes"
-          // Above the phone tab bar (h-16) when this user has one
-          className={cn(
-            'sticky z-10 flex flex-col gap-3 rounded-xl border border-transparent bg-card p-4 shadow-pop md:flex-row md:items-end',
-            hasTabBar ? 'bottom-20 md:bottom-4' : 'bottom-4',
-          )}
-        >
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <p className="text-body font-medium text-foreground" aria-live="polite">
-              {changes.length === 0 ? 'Fix the value marked in red.' : changes.length === 1 ? '1 value changed.' : `${changes.length} values changed.`}
-              <span className="font-normal text-muted-foreground"> It applies as soon as you save.</span>
-            </p>
-            <Label htmlFor={noteId} className="text-caption text-muted-foreground">
-              Note (optional)
-            </Label>
-            <Input id={noteId} value={note} maxLength={NOTE_MAX} placeholder="Why this change?" onChange={(event) => setNote(event.target.value)} />
-          </div>
-          <div className="flex flex-col-reverse gap-2 md:flex-row">
-            <Button type="button" variant="outline" size="touch" onClick={discard} disabled={saving}>
-              Discard
-            </Button>
-            <Button type="button" size="touch" onClick={save} loading={saving} disabled={invalid || changes.length === 0}>
-              Save
-            </Button>
-          </div>
-        </div>
-      )}
+      {dirty &&
+        inSlot(
+          slots.bar,
+          <UnsavedBar
+            count={changes.length}
+            summary={changeSummary(settings, edits, shortName)}
+            invalid={invalid}
+            note={note}
+            onNote={setNote}
+            saving={saving}
+            onDiscard={discard}
+            onSave={save}
+          />,
+        )}
     </div>
+  );
+}
+
+/** The due times go by their priority, as their row does. */
+function shortName(setting: Setting): string {
+  const priority = duePriority(setting.key);
+  return priority ? `${priority} due within` : setting.label;
+}
+
+/** In its place on the Settings page, or right here when the section stands alone. */
+function inSlot(slot: HTMLElement | null, content: ReactNode): ReactNode {
+  return slot ? createPortal(content, slot) : content;
+}
+
+function FindSetting({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="relative">
+      <Search aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 my-auto size-4 text-muted-foreground" />
+      <Input type="search" aria-label="Find a setting" placeholder="Find a setting" value={value} onChange={(event) => onChange(event.target.value)} className="pl-9" />
+    </div>
+  );
+}
+
+function GroupCard({ group, children }: { group: SettingGroup; children: ReactNode }) {
+  const { modules } = usePermissions();
+  const module = group.settings.find((s) => s.module)?.module ?? null;
+  const headingId = `${group.id}-title`;
+  return (
+    <Card id={group.id} role="region" aria-labelledby={headingId} className="@container scroll-mt-20 gap-0 overflow-hidden py-0 md:gap-0 md:py-0">
+      <div className="px-4 pt-3.5 pb-2.5 md:px-5">
+        <h3 id={headingId} tabIndex={-1} data-anchor-focus className="text-group text-foreground outline-none">
+          {group.title}
+        </h3>
+        {group.help && <p className="mt-0.5 text-small text-pretty text-muted-foreground">{group.help}</p>}
+        {module && !modules[module] && (
+          <p className="my-2 flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-body text-muted-foreground">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {MODULE_LABELS[module]} is off. These apply when it is turned back on.
+          </p>
+        )}
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function GroupRows({
+  group,
+  edits,
+  onEdit,
+  endWarning,
+}: {
+  group: SettingGroup;
+  edits: ThresholdEdits;
+  onEdit: (key: string, edit: ThresholdEdit | undefined) => void;
+  endWarning: string | null;
+}) {
+  const { due, others } = splitDueTimes(group.settings);
+  return (
+    <>
+      {due.length > 0 && <DueTimesRow settings={due} edits={edits} onEdit={onEdit} />}
+      {others.map((setting) => (
+        <SettingRow
+          key={setting.key}
+          setting={setting}
+          edit={edits[setting.key]}
+          onEdit={(edit) => onEdit(setting.key, edit)}
+          hideHelp={isFamilySwitch(setting)}
+          warning={setting.key === 'timelog.shift_end' ? endWarning : null}
+        />
+      ))}
+    </>
   );
 }

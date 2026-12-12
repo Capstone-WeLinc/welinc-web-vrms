@@ -23,7 +23,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     path: 'thresholds',
     label: 'Thresholds',
-    description: 'The numbers behind repeat vehicles, typical times and suggestions.',
+    description: 'The numbers behind due dates, repeat repairs, uploads and suggestions.',
     icon: SlidersHorizontal,
     permission: 'settings.manage',
   },

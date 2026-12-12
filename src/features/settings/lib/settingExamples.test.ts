@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { exampleFor, SETTING_EXAMPLES } from './settingExamples';
 
 describe('setting examples', () => {
-  it('prefixes the sentence', () => {
-    expect(exampleFor('ai.pause_minutes')).toMatch(/^For example: /);
+  it('gives the plain sentence, since the button already says Example', () => {
+    expect(exampleFor('ai.pause_minutes')).toBe(SETTING_EXAMPLES['ai.pause_minutes']);
   });
   it('has none for an unknown key', () => {
     expect(exampleFor('nope')).toBeNull();

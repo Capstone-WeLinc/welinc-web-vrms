@@ -14,10 +14,10 @@ export function formatAmount(value: number, unit?: string | null): string {
   return `${number} ${value === 1 && unit.endsWith('s') ? unit.slice(0, -1) : unit}`;
 }
 
-/** The word beside a number input. */
+/** The unit inside a number field. An hour of the day reads `7 :00`. */
 export function unitLabel(unit: string | null | undefined): string {
   if (unit === 'percent') return '%';
-  if (unit === 'hour') return "o'clock (0 to 23)";
+  if (unit === 'hour') return ':00';
   return unit ?? '';
 }
 
@@ -91,7 +91,7 @@ export function shownText(setting: Setting, edit: ThresholdEdit | undefined): st
   return String(setting.value);
 }
 
-/** True when the shown value differs from the default, for the Custom badge. */
+/** True when the shown value differs from the default, for the Changed badge. */
 export function isCustom(setting: Setting, edit: ThresholdEdit | undefined): boolean {
   if (edit?.kind === 'reset') return false;
   if (edit?.kind === 'value') {
@@ -174,4 +174,48 @@ export function shiftEndWarning(settings: Setting[], edits: ThresholdEdits): str
   const b = minutes(end);
   if (a === null || b === null || b > a) return null;
   return 'The shift ends before it starts. A clock would stop itself at the wrong time.';
+}
+
+/** A setting's default as its field shows it: `24`, `07:00`, `on`. */
+export function defaultText(setting: Setting): string {
+  if (setting.type === 'boolean') return setting.default ? 'on' : 'off';
+  if (setting.type === 'url') return String(setting.default) || 'empty';
+  if (setting.type === 'time') return minutesToClock(Number(setting.default));
+  return formatAmount(Number(setting.default), setting.unit === 'hour' ? 'hour' : null);
+}
+
+/** `1 to 168`, the caption beside the default; null when the setting has no range worth naming. */
+export function rangeText(setting: Setting): string | null {
+  if (setting.type !== 'int' || setting.min == null || setting.max == null) return null;
+  const unit = setting.unit === 'hour' ? 'hour' : null;
+  return `${formatAmount(setting.min, unit)} to ${formatAmount(setting.max, unit)}`;
+}
+
+function sideText(setting: Setting, value: Setting['value'], withUnit: boolean): string {
+  if (setting.type === 'boolean') return value ? 'on' : 'off';
+  if (setting.type === 'url') return String(value) || 'empty';
+  if (setting.type === 'time') return minutesToClock(Number(value));
+  // "24 → 36 hours" says a word once; a sign stays on both sides, as in "70% → 75%"
+  const sign = ['%', 'percent', 'pesos', 'hour'].includes(setting.unit ?? '');
+  return formatAmount(Number(value), withUnit || sign ? setting.unit : null);
+}
+
+/** What the unsaved changes bar says after the count: the one change in full, else the names. */
+export function changeSummary(settings: Setting[], edits: ThresholdEdits, nameOf: (setting: Setting) => string = (s) => s.label): string {
+  const broken = settings.find((s) => hasInvalidEdit([s], edits));
+  if (broken) return `Fix ${nameOf(broken)} first.`;
+  const byKey = new Map(settings.map((s) => [s.key, s]));
+  const changes = pendingChanges(settings, edits).flatMap((change) => {
+    const setting = byKey.get(change.key);
+    return setting ? [{ setting, after: 'reset' in change ? setting.default : change.value }] : [];
+  });
+  if (changes.length === 0) return '';
+  if (changes.length === 1) {
+    const [{ setting, after }] = changes;
+    if (setting.type === 'url') return nameOf(setting);
+    return `${nameOf(setting)}: ${sideText(setting, setting.value, false)} → ${sideText(setting, after, true)}`;
+  }
+  const names = changes.slice(0, 2).map(({ setting }) => nameOf(setting));
+  const more = changes.length - names.length;
+  return more > 0 ? `${names.join(', ')} and ${more} more` : names.join(' and ');
 }
