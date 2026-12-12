@@ -102,6 +102,20 @@ export function uploadGroup(workStarted: boolean): PhotoGroupKind {
   return workStarted ? 'PROOF' : 'VEHICLE_PHOTO';
 }
 
+/** Whether the caller may add photos to this group. */
+export function canAddPhotosTo(can: AttachmentList['can'], kind: PhotoGroupKind): boolean {
+  return (kind === 'PROOF' ? can.addAfterPhotos : can.addBeforePhotos) ?? can.addFiles;
+}
+
+/**
+ * The group the add tile and the file picker fill: the server's own pick, or After when Before takes
+ * no photos (a finished ticket that closed before work started, once unlocked).
+ */
+export function addTarget(can: AttachmentList['can'] | undefined, workStarted: boolean): PhotoGroupKind {
+  const pick = uploadGroup(workStarted);
+  return can && !canAddPhotosTo(can, pick) && canAddPhotosTo(can, 'PROOF') ? 'PROOF' : pick;
+}
+
 /** One group's live count and limit, from the list's `limits` (AC-3). */
 export function groupLimit(limits: AttachmentList['limits'], kind: PhotoGroupKind): { count: number; max: number } {
   return kind === 'PROOF'

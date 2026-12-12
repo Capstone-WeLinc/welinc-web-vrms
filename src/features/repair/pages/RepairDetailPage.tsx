@@ -970,7 +970,7 @@ export function RepairDetailPage() {
 
       {/* Spec 0017: one file list and one upload queue for the photos and the Documents card. Spec 0018: a
           file change reloads the ticket (its photo rules), and photos still in the queue hold Start work. */}
-      <TicketFilesProvider ticketId={ticket.id} onFilesChanged={reload}>
+      <TicketFilesProvider ticketId={ticket.id} unlocked={ticket.isUnlocked === true} onFilesChanged={reload}>
         {({ queue }) => {
           const shown = photosInFlight(queue.items) ? ticketActions(ticket, holdsVerify, true) : actions;
           // Spec 0037, AC-11: a card whose values changed in the background gets the landing flash

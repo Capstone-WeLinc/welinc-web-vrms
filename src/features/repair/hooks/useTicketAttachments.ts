@@ -12,9 +12,10 @@ const STALE_MS = 8 * 60 * 1000;
 /**
  * A ticket's files with their signed links (spec 0017). `reload` fetches fresh links in the
  * background and keeps the current list on screen if that fails. Links last 10 to 20 minutes,
- * so a list older than 8 minutes is refreshed on focus without the user noticing (AC-26).
+ * so a list older than 8 minutes is refreshed on focus without the user noticing (AC-26). An
+ * unlock or a lock changes what may be added and removed, so the list is read again then too.
  */
-export function useTicketAttachments(ticketId: string) {
+export function useTicketAttachments(ticketId: string, unlocked: boolean) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const fetchedAt = useRef(0);
@@ -50,6 +51,13 @@ export function useTicketAttachments(ticketId: string) {
         .catch(() => null),
     [ticketId, key],
   );
+
+  const seenUnlocked = useRef(unlocked);
+  useEffect(() => {
+    if (seenUnlocked.current === unlocked) return;
+    seenUnlocked.current = unlocked;
+    void reload();
+  }, [unlocked, reload]);
 
   useEffect(() => {
     const refreshIfStale = () => {

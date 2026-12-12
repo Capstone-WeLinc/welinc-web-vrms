@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
-import { z } from 'zod';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/field';
@@ -11,91 +10,27 @@ import { confirm } from '../../../components/shared/confirm/confirm';
 import { FormAlert } from '../../../components/shared/FormAlert';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
-import { updateRepairCosts, type UpdateCostsPayload } from '../../../lib/api/repairApi';
+import { updateRepairCosts } from '../../../lib/api/repairApi';
 import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, SAVE_COSTS_LOCK_DESCRIPTION, STALE_TICKET_MESSAGE } from '../lib/nextAction';
+import { costsPayload, costsSchema, EMPTY_PART, formTotal, formValues, toNumber, type CostValues } from '../lib/costForm';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { HoldPartsDialog } from './hold/HoldPartsDialog';
 
 const STALE_COSTS_MESSAGE = 'Costs changed since you opened this. Check the current values before saving again.';
 
-const AMOUNT = /^\d+(\.\d{1,2})?$/;
-const amount = (label: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter the ${label}.`)
-    .regex(AMOUNT, 'Enter an amount of 0 or more, with up to 2 decimals.');
-
-const partSchema = z.object({
-  description: z.string().trim().min(1, 'Enter a description.').max(200, 'Keep it to 200 characters or fewer.'),
-  unitCost: amount('unit cost'),
-  quantity: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number of 1 or more.'),
-  // Carried through untouched, so editing costs by hand keeps the guide link (spec 0044, AC-24).
-  knowledgeEntryPartId: z.string().optional(),
-});
-
-// Only the active mode is checked: hidden item rows never block a lump sum save, and the other way round.
-const costsSchema = z
-  .object({
-    mode: z.enum(['lump', 'itemized']),
-    partsCost: z.string(),
-    laborCost: amount('labor cost'),
-    parts: z.array(z.object({ description: z.string(), unitCost: z.string(), quantity: z.string(), knowledgeEntryPartId: z.string().optional() })),
-  })
-  .superRefine((values, ctx) => {
-    if (values.mode === 'lump') {
-      const parsed = amount('parts cost').safeParse(values.partsCost);
-      if (!parsed.success) ctx.addIssue({ code: 'custom', path: ['partsCost'], message: parsed.error.issues[0].message });
-      return;
-    }
-    if (values.parts.length === 0) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Add at least one part.' });
-    values.parts.forEach((part, index) => {
-      const parsed = partSchema.safeParse(part);
-      parsed.error?.issues.forEach((issue) =>
-        ctx.addIssue({ code: 'custom', path: ['parts', index, ...issue.path], message: issue.message }),
-      );
-    });
+function LiveTotal({ control, storedShopCost }: { control: Control<CostValues>; storedShopCost: number }) {
+  const [mode, partsCost, laborCost, parts, editsShopCost, outsourcedCost] = useWatch({
+    control,
+    name: ['mode', 'partsCost', 'laborCost', 'parts', 'editsShopCost', 'outsourcedCost'],
   });
-
-type PartValues = z.infer<typeof partSchema>;
-type CostValues = z.infer<typeof costsSchema>;
-
-const EMPTY_PART: PartValues = { description: '', unitCost: '', quantity: '1' };
-
-function toNumber(value: string | undefined) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function formValues(ticket: RepairTicket): CostValues {
-  const parts = ticket.repairParts ?? [];
-  const itemized = ticket.isLumpSum === false && parts.length > 0;
-  return {
-    mode: itemized ? 'itemized' : 'lump',
-    partsCost: ticket.partsCost != null && !itemized ? String(ticket.partsCost) : '',
-    laborCost: ticket.laborCost != null ? String(ticket.laborCost) : '',
-    parts: itemized
-      ? parts.map((p) => ({
-          description: p.description,
-          unitCost: String(p.unitCost),
-          quantity: String(p.quantity),
-          knowledgeEntryPartId: p.knowledgeEntryPartId ?? undefined,
-        }))
-      : [EMPTY_PART],
-  };
-}
-
-function LiveTotal({ control }: { control: Control<CostValues> }) {
-  const [mode, partsCost, laborCost, parts] = useWatch({ control, name: ['mode', 'partsCost', 'laborCost', 'parts'] });
-  const partsTotal =
-    mode === 'lump' ? toNumber(partsCost) : parts.reduce((sum, p) => sum + toNumber(p.unitCost) * Math.floor(toNumber(p.quantity)), 0);
+  const total = formTotal({ mode, partsCost, laborCost, parts }, editsShopCost ? toNumber(outsourcedCost) : storedShopCost);
   return (
     <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-body" aria-live="polite">
       <span className="font-medium text-foreground">Total</span>
-      <span className="text-group font-semibold text-foreground font-mono">{formatPeso(partsTotal + toNumber(laborCost))}</span>
+      <span className="text-group font-semibold text-foreground font-mono">{formatPeso(total)}</span>
     </p>
   );
 }
@@ -113,7 +48,7 @@ interface CostFormProps {
   onClose: () => void;
 }
 
-function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
+export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
   const formId = useId();
   const { showToast } = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -138,23 +73,8 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
       });
       if (!ok) return;
     }
-    const payload: UpdateCostsPayload = {
-      isLumpSum: values.mode === 'lump',
-      laborCost: toNumber(values.laborCost),
-      lastUpdatedAt: ticket.updatedAt,
-      ...(values.mode === 'lump'
-        ? { partsCost: toNumber(values.partsCost) }
-        : {
-            parts: values.parts.map((p) => ({
-              description: p.description.trim(),
-              unitCost: toNumber(p.unitCost),
-              quantity: Number(p.quantity),
-              knowledgeEntryPartId: p.knowledgeEntryPartId,
-            })),
-          }),
-    };
     try {
-      const updated = await updateRepairCosts(ticket.id, payload);
+      const updated = await updateRepairCosts(ticket.id, costsPayload(values, ticket.updatedAt));
       onSaved(updated);
       showToast('Costs saved.', 'success');
       onClose();
@@ -270,7 +190,18 @@ function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
         render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="decimal" autoComplete="off" />}
       />
 
-      <LiveTotal control={control} />
+      {defaults.editsShopCost && (
+        <FormField
+          control={control}
+          name="outsourcedCost"
+          label="Outside shop cost (₱)"
+          required
+          description="What outside shops charged for this ticket, from the receipts."
+          render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="decimal" autoComplete="off" />}
+        />
+      )}
+
+      <LiveTotal control={control} storedShopCost={ticket.outsourcedCost ?? 0} />
 
       {formError && <FormAlert message={formError} />}
 

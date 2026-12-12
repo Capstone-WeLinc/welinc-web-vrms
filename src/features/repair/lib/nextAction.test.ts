@@ -245,7 +245,7 @@ describe('unlocked finished tickets', () => {
 
   it('uses the exact unlock, banner and costs-confirm copy (F4)', () => {
     expect(UNLOCK_DESCRIPTION).toBe(
-      'Unlocking lets you correct the details, issues, mechanics, time and costs. Each change asks for a reason. Saving costs, or Lock ticket, locks it again.',
+      'Unlocking lets you correct the details, issues, mechanics, time and costs, and add documents and After photos. Most changes ask for a reason. Saving costs, or Lock ticket, locks it again.',
     );
     expect(UNLOCKED_NOTE).toBe("Unlocked for editing. Lock it again when you're done; saving costs also locks it.");
     expect(SAVE_COSTS_LOCK_DESCRIPTION).toBe('Saving costs locks the ticket again. Make your other changes first.');
