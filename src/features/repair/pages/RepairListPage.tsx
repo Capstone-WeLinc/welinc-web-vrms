@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardList, Plus, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
 import { lastPage, type RowAction } from '../../../components/shared/data-table/types';
@@ -12,6 +13,7 @@ import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrm
 import { Can } from '../../../lib/permissions/Can';
 import { useCan, usePermissions } from '../../../lib/permissions/usePermissions';
 import { RepairListFilters } from '../components/RepairListFilters';
+import { TicketCards } from '../components/list/TicketCards';
 import { RowActionDialogs, type RowDialog } from '../components/list/RowActionDialogs';
 import { useToast } from '../../../context/toast';
 import type { RepairTicket } from '../../../types';
@@ -25,7 +27,7 @@ import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewTabs, viewAllowed, typ
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams, ticketPageInfo } from '../lib/repairListFilters';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
-import { headerSort, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
+import { headerSort, isDueFirst, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
 
 const OWN_WORK_VIEWS: RepairView[] = ['mine', 'active', 'sentBack', 'done'];
 
@@ -65,7 +67,9 @@ function RepairList() {
   const viewTabs = repairViewTabs({ seesAll, inRoster, verifies });
   const params = { ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true };
   const list = useRepairList(params);
-  const overdueCount = useOverdueCount(params, list.fetchedAt);
+  const isMobile = useIsMobile();
+  // Only the desktop's Overdue button shows the count
+  const overdueCount = useOverdueCount(params, isMobile ? 0 : list.fetchedAt);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 
   useEffect(() => {
@@ -120,6 +124,15 @@ function RepairList() {
     </Can>
   );
 
+  const pagination = {
+    page,
+    pageSize: REPAIR_LIST_PAGE_SIZE,
+    total: list.total,
+    onPageChange: setPage,
+    hideWhenSingle: true,
+    pageInfo: (current: number, last: number) => ticketPageInfo(list.total, current, last),
+  };
+
   const empty = hasActiveFilters(filters)
     ? {
         title: 'No tickets match these filters',
@@ -150,17 +163,29 @@ function RepairList() {
 
       <NoGarageNotice />
       <RepairViewSwitcher tabs={viewTabs} value={preset} counts={counts} onChange={(view) => setFilters({ view })} />
-      <RepairListFilters
-        value={filters}
-        searchText={searchText}
-        mechanics={seesAll ? mechanics : null}
-        sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
-        onSortChange={(value) => setSort(sortFromValue(value))}
-        overdueCount={overdueCount}
-        onSearchTextChange={setSearchText}
-        onChange={setFilters}
-        onClear={clearFilters}
-      />
+      {isMobile && !seesAll ? (
+        // List board r2, phone B: a mechanic's list is short, so it has no search or filters. A link can still set some
+        hasActiveFilters(filters) && (
+          <div className="mb-4 flex items-center justify-between gap-3 text-body text-muted-strong">
+            Showing some of your tickets
+            <Button variant="outline" size="touch" onClick={clearFilters}>
+              Show all
+            </Button>
+          </div>
+        )
+      ) : (
+        <RepairListFilters
+          value={filters}
+          searchText={searchText}
+          mechanics={seesAll ? mechanics : null}
+          sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
+          onSortChange={(value) => setSort(sortFromValue(value))}
+          overdueCount={overdueCount}
+          onSearchTextChange={setSearchText}
+          onChange={setFilters}
+          onClear={clearFilters}
+        />
+      )}
 
       {list.state === 'error' ? (
         <ErrorState
@@ -168,6 +193,18 @@ function RepairList() {
           title="We couldn’t load repair tickets"
           message={list.errorMessage ?? 'Repair tickets didn’t load.'}
           onRetry={list.retry}
+        />
+      ) : isMobile ? (
+        <TicketCards
+          state={pastEnd ? 'loading' : list.state}
+          rows={list.rows}
+          now={list.fetchedAt}
+          grouped={!seesAll || isDueFirst(preset, filters.status, sort)}
+          showMechanic={seesAll}
+          from={location.pathname + location.search}
+          flashIds={list.flashIds}
+          empty={empty}
+          pagination={pagination}
         />
       ) : (
         <DataTable
@@ -181,14 +218,7 @@ function RepairList() {
           label="Open repair tickets"
           onRowClick={(row) => open(`/repairs/${row.id}`)}
           rowActions={rowActions}
-          pagination={{
-            page,
-            pageSize: REPAIR_LIST_PAGE_SIZE,
-            total: list.total,
-            onPageChange: setPage,
-            hideWhenSingle: true,
-            pageInfo: (current, last) => ticketPageInfo(list.total, current, last),
-          }}
+          pagination={pagination}
           empty={empty}
         />
       )}

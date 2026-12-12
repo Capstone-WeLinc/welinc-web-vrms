@@ -97,7 +97,7 @@ export function dayKey(value: string | Date) {
 }
 
 /** Whole Manila calendar days from `now` to `value` (0 = today, 1 = tomorrow, -1 = yesterday). */
-function manilaDayDiff(value: Date, now: Date): number {
+export function manilaDayDiff(value: Date, now: Date): number {
   const toUtcDay = (key: string) => {
     const [y, m, d] = key.split('-').map(Number);
     return Date.UTC(y, m - 1, d);

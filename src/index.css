@@ -161,6 +161,12 @@
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.4;
   --text-caption--font-weight: 500;
+  /* The repair list's phone cards (list board r2): read at arm's length in the garage */
+  --text-card-title: 1.0625rem;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--font-weight: 600;
+  --text-card-body: 0.9375rem;
+  --text-card-body--line-height: 1.4;
   --text-base-input: 1rem;
   --text-base-input--line-height: 1.5;
 

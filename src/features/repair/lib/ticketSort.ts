@@ -93,6 +93,11 @@ export function sortValue(view: RepairView | null, status: string, sort: TicketS
   return `${sort.key}:${sort.dir}`;
 }
 
+/** The list comes soonest due first, so the phone can head it Late, Today and Later. */
+export function isDueFirst(view: RepairView | null, status: string, sort: TicketSort | null): boolean {
+  return sort ? sort.key === 'due' && sort.dir === 'asc' : defaultSortLabel(view, status) === 'Due first';
+}
+
 export function sortFromValue(value: string): TicketSort | null {
   const [key, dir] = value.split(':');
   return isSortKey(key) && (dir === 'asc' || dir === 'desc') ? { key, dir } : null;

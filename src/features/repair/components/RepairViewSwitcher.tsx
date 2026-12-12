@@ -23,7 +23,8 @@ export function RepairViewSwitcher({ tabs, value, counts, onChange }: RepairView
       aria-label="Views"
       value={value ?? ''}
       onValueChange={(next) => onChange(next as RepairView)}
-      className="mb-3"
+      // On a phone two views (a mechanic's) share the width; more scroll sideways. Both stay 44px tall
+      className={cn('mb-3 max-md:h-12.5', tabs.length === 2 && 'max-md:flex max-md:w-full max-md:*:flex-1 max-md:*:text-group')}
     >
       {tabs.map((tab) => {
         const count = counts[tab.countKey];

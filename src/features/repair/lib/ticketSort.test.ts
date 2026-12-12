@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { headerSort, nextTicketSort, readTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams, writeTicketSort } from './ticketSort';
+import { headerSort, isDueFirst, nextTicketSort, readTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams, writeTicketSort } from './ticketSort';
 
 describe('ticket list sort in the URL', () => {
   it('reads no sort when the key is missing or unknown', () => {
@@ -65,6 +65,13 @@ describe('the Sort select', () => {
     expect(sortFromValue('default')).toBeNull();
     expect(sortValue('open', 'all', { key: 'opened', dir: 'asc' })).toBe('opened:asc');
     expect(sortValue('open', 'all', null)).toBe('default');
+  });
+
+  it('knows when the list is due first, for the phone groups', () => {
+    expect(isDueFirst('open', 'all', null)).toBe(true);
+    expect(isDueFirst('signoff', 'all', null)).toBe(false);
+    expect(isDueFirst('signoff', 'all', { key: 'due', dir: 'asc' })).toBe(true);
+    expect(isDueFirst('open', 'all', { key: 'opened', dir: 'asc' })).toBe(false);
   });
 
   it('always has an option for an order a header set', () => {
