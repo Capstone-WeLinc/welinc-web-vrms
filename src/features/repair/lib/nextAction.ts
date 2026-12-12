@@ -40,9 +40,9 @@ function finishedActions(ticket: RepairTicket): TicketActions {
 /** The status card's note on an unlocked finished ticket. */
 export const UNLOCKED_NOTE = "Unlocked for editing. Lock it again when you're done; saving costs also locks it.";
 
-/** The Unlock dialog's description: what an unlock opens (specs 0019, 0039 and 0049) and what locks it again. */
+/** The Unlock dialog's description: what an unlock opens (specs 0017, 0019, 0039 and 0049) and what locks it again. */
 export const UNLOCK_DESCRIPTION =
-  'Unlocking lets you correct the details, issues, mechanics, time and costs. Each change asks for a reason. Saving costs, or Lock ticket, locks it again.';
+  'Unlocking lets you correct the details, issues, mechanics, time and costs, and add documents and After photos. Most changes ask for a reason. Saving costs, or Lock ticket, locks it again.';
 
 /** The confirm description when saving costs on an unlocked finished ticket. */
 export const SAVE_COSTS_LOCK_DESCRIPTION = 'Saving costs locks the ticket again. Make your other changes first.';

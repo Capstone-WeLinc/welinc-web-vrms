@@ -28,6 +28,8 @@ import type { RepairTicket } from '../../../types';
 import { useTicketFiles } from '../hooks/ticketFiles';
 import { stripSystem } from '../lib/issueRow';
 import {
+  addTarget,
+  canAddPhotosTo,
   GROUP_THUMBS,
   groupFullText,
   groupPreview,
@@ -139,10 +141,10 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
   const issues = ticket.issues ?? [];
   const list = attachments.list;
   const workStarted = ticket.workStartedAt != null;
-  /** The group the add tile and the file picker fill: the server's own pick (spec 0018). */
-  const targetKind = uploadGroup(workStarted);
   const photoKind = list?.kinds.find((k) => k.kind === 'PHOTO');
-  const canAdd = list != null && list.can.addFiles && photoKind != null;
+  const targetKind = addTarget(list?.can, workStarted);
+  const canAddTo = (kind: PhotoGroupKind) => list != null && photoKind != null && canAddPhotosTo(list.can, kind);
+  const canAdd = canAddTo('VEHICLE_PHOTO') || canAddTo('PROOF');
   const groups = list ? photoGroups(list) : [];
   /** Every live photo, Before then After: the viewer walks all of them. */
   const photos = groups.flatMap((group) => group.photos);
@@ -153,7 +155,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
    * AC-13: the group new photos land in has an add tile, and once work has started Before keeps one too:
    * a late Before photo, uploaded with its group named (AC-21) and marked "Added after work started" (AC-22).
    */
-  const hasAdd = (kind: PhotoGroupKind) => canAdd && (kind === targetKind || (workStarted && kind === 'VEHICLE_PHOTO'));
+  const hasAdd = (kind: PhotoGroupKind) => canAddTo(kind) && (kind === targetKind || (workStarted && kind === 'VEHICLE_PHOTO'));
   /** The blocked link focuses the tile of the group the next move waits for. */
   const neededKind: PhotoGroupKind | null = blockedBy === 'beforePhoto' ? 'VEHICLE_PHOTO' : blockedBy === 'afterPhoto' ? 'PROOF' : null;
   const issueNames = new Map(issues.map((issue, index) => [issue.id, `Issue ${index + 1}: ${stripSystem(issue.description)}`]));
@@ -274,7 +276,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
       if (!ok) return;
       lateBeforeOk.current = true;
     }
-    pickGroup.current = late ? kind : undefined;
+    pickGroup.current = kind === uploadGroup(workStarted) ? undefined : kind;
     input.current?.click();
   };
 
@@ -375,7 +377,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
         <h3 className="flex items-baseline gap-2 text-body font-semibold text-foreground">
           {group.label}
           {/* The limit is for people who add; everyone else sees the photos only */}
-          {canAdd && (
+          {canAddTo(group.kind) && (
             <span className="text-caption font-normal text-muted-foreground tabular-nums">
               {group.count} of {group.max}
             </span>
@@ -527,7 +529,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
       {/* AC-13: two drop zones while files are dragged over the card, laid out like the groups. Nothing focusable */}
       {dragging && (
         <div aria-hidden="true" className="absolute inset-0 z-10 grid gap-2 rounded-xl bg-card/95 p-3 @2xl:grid-cols-2">
-          {groups.map((group) => {
+          {groups.filter((group) => canAddTo(group.kind)).map((group) => {
             const full = fullTextFor(group);
             return (
               <div

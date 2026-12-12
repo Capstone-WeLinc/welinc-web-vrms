@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Attachment, AttachmentKind, AttachmentKindInfo, AttachmentList } from '../../../lib/api/attachmentsApi';
 import {
+  addTarget,
+  canAddPhotosTo,
   documentRoomLeft,
   groupLimit,
   photoNeededHint,
@@ -272,6 +274,32 @@ describe('photosInFlight (spec 0018, AC-20)', () => {
     expect(photosInFlight([{ kind: 'PHOTO', status: 'failed' }])).toBe(false);
     expect(photosInFlight([{ kind: 'RECEIPT', status: 'uploading' }])).toBe(false);
     expect(photosInFlight([])).toBe(false);
+  });
+});
+
+describe('which photo groups take new photos', () => {
+  const OPEN = { addFiles: true, addDocuments: true, addBeforePhotos: true, addAfterPhotos: true };
+  const UNLOCKED = { ...OPEN, addBeforePhotos: false };
+  const LOCKED = { addFiles: false, addDocuments: false, addBeforePhotos: false, addAfterPhotos: false };
+
+  it('takes After photos only on an unlocked finished ticket, and none on a locked one', () => {
+    expect([canAddPhotosTo(OPEN, 'VEHICLE_PHOTO'), canAddPhotosTo(OPEN, 'PROOF')]).toEqual([true, true]);
+    expect([canAddPhotosTo(UNLOCKED, 'VEHICLE_PHOTO'), canAddPhotosTo(UNLOCKED, 'PROOF')]).toEqual([false, true]);
+    expect([canAddPhotosTo(LOCKED, 'VEHICLE_PHOTO'), canAddPhotosTo(LOCKED, 'PROOF')]).toEqual([false, false]);
+  });
+
+  it('reads addFiles for both groups from a server without the per group flags', () => {
+    const old = { addFiles: true, addDocuments: false };
+    expect([canAddPhotosTo(old, 'VEHICLE_PHOTO'), canAddPhotosTo(old, 'PROOF')]).toEqual([true, true]);
+    expect(canAddPhotosTo({ ...old, addFiles: false }, 'PROOF')).toBe(false);
+  });
+
+  it('fills the group the server picks, or After when Before is closed', () => {
+    expect(addTarget(OPEN, false)).toBe('VEHICLE_PHOTO');
+    expect(addTarget(OPEN, true)).toBe('PROOF');
+    expect(addTarget({ ...UNLOCKED, addFiles: false }, false)).toBe('PROOF');
+    expect(addTarget(LOCKED, false)).toBe('VEHICLE_PHOTO');
+    expect(addTarget(undefined, true)).toBe('PROOF');
   });
 });
 

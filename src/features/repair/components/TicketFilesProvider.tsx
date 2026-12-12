@@ -6,6 +6,8 @@ import { useTicketAttachments } from '../hooks/useTicketAttachments';
 
 interface TicketFilesProviderProps {
   ticketId: string;
+  /** The ticket is unlocked: the files' rights follow it, so they load again when it changes. */
+  unlocked: boolean;
   /**
    * Spec 0018: an upload or remove can block or unblock a move, so the page reloads the ticket
    * (its `moves[].blockedBy`) each time the file list is fetched again.
@@ -19,8 +21,8 @@ interface TicketFilesProviderProps {
  * Loads a ticket's files once and keeps one upload queue for it (spec 0017, AC-23). The page keys
  * this by ticket, so moving to another ticket drops the old queue.
  */
-export function TicketFilesProvider({ ticketId, onFilesChanged, children }: TicketFilesProviderProps) {
-  const loaded = useTicketAttachments(ticketId);
+export function TicketFilesProvider({ ticketId, unlocked, onFilesChanged, children }: TicketFilesProviderProps) {
+  const loaded = useTicketAttachments(ticketId, unlocked);
   const loadedReload = loaded.reload;
   // Many thumbnails can fail at once when their links expire: share one reload (see coalesce.ts)
   const [coalesce] = useState(createCoalescer);

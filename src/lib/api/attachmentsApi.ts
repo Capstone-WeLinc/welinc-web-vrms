@@ -59,7 +59,14 @@ export interface AttachmentList {
     documentCount: number;
   };
   kinds: AttachmentKindInfo[];
-  can: { addFiles: boolean; addDocuments: boolean };
+  can: {
+    /** A photo the server files by when work started (spec 0018, AC-1). */
+    addFiles: boolean;
+    addDocuments: boolean;
+    /** Per group; an unlocked finished ticket takes After photos only. Absent from older servers: read `addFiles`. */
+    addBeforePhotos?: boolean;
+    addAfterPhotos?: boolean;
+  };
 }
 
 export async function getAttachments(ticketId: string): Promise<AttachmentList> {
