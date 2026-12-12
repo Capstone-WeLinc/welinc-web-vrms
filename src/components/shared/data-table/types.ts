@@ -40,6 +40,14 @@ export type RowAction = {
   externalHref?: string;
 };
 
+/**
+ * Whether a row gets its ⋮ at all: only when some action can be picked, or a disabled one says why
+ * in its `hint`. A row with nothing to do shows an empty cell (the column keeps its width).
+ */
+export function hasRowMenu(actions: readonly RowAction[]): boolean {
+  return actions.some((action) => !action.disabled || !!action.hint);
+}
+
 export type PaginationState = {
   /** 1 based. */
   page: number;

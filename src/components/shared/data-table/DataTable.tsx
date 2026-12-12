@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
 import { Pagination } from './Pagination';
-import { groupRows, phoneCell, phoneSlots, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
+import { groupRows, hasRowMenu, phoneCell, phoneSlots, type Column, type DataTableProps, type RowAction, type TableSort } from './types';
 
 /**
  * Opt in sort header: a button that flips the column, with aria-sort on its th. Samuel, Dec 2026:
@@ -54,7 +54,7 @@ const SKELETON_ROWS = 5;
 type RowActionsMenuProps = { actions: RowAction[]; touch: boolean; label: string; rowId: string };
 
 function RowActionsMenu({ actions, touch, label, rowId }: RowActionsMenuProps) {
-  if (actions.length === 0) return null;
+  if (!hasRowMenu(actions)) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

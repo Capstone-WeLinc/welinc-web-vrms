@@ -87,24 +87,30 @@ function TicketRow({ ticket, mechanicId, canAssign, busy, onReassign, onUnassign
           </span>
         )}
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" className="relative shrink-0 max-md:size-11" aria-label={`Actions for ${ticket.repairNumber}`} disabled={busy}>
-            <MoreHorizontal aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {canAssign && <DropdownMenuItem onSelect={onReassign}>Reassign…</DropdownMenuItem>}
-          {canAssign && <DropdownMenuItem onSelect={onUnassign}>Unassign</DropdownMenuItem>}
-          <DropdownMenuItem asChild>
-            <a href={ticketHref(ticket.id)} target="_blank" rel="noopener noreferrer">
-              Open ticket
-              <ExternalLink aria-hidden="true" className="ml-auto" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* Without Reassign and Unassign the menu would only repeat the row's own link, so no ⋮; the space
+          stays so the due dates line up */}
+      {canAssign ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="relative shrink-0 max-md:size-11" aria-label={`Actions for ${ticket.repairNumber}`} disabled={busy}>
+              <MoreHorizontal aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onReassign}>Reassign…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onUnassign}>Unassign</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={ticketHref(ticket.id)} target="_blank" rel="noopener noreferrer">
+                Open ticket
+                <ExternalLink aria-hidden="true" className="ml-auto" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <span aria-hidden="true" className="size-10 shrink-0 max-md:size-11" />
+      )}
     </li>
   );
 }

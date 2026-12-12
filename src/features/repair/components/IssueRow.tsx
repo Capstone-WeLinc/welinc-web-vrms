@@ -439,7 +439,7 @@ export function IssueRow(props: IssueRowProps) {
           Flag this guide
         </DropdownMenuItem>
       )}
-      {onRemove && (onEdit || canChange || (entry && knowledgeOn) || suggestAgain) && <DropdownMenuSeparator />}
+      {onRemove && (onEdit || canChange || (entry && knowledgeOn) || suggestAgain || canFlagIt) && <DropdownMenuSeparator />}
       {onRemove && (
         <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           <Trash2 aria-hidden="true" />
