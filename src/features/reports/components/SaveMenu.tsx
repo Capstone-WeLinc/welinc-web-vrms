@@ -13,13 +13,16 @@ interface Props {
   onDiscard: () => void;
 }
 
-/** Save for a ready made report; for a saved one, a menu with Save changes, Save as new and Discard. */
+/**
+ * Save for a ready made report. For a saved one with nothing changed, Save as new only; once something
+ * changed, a menu with Save changes (when you may edit it), Save as new and Discard changes.
+ */
 export function SaveMenu({ saved, canEdit, dirty, saving, onSave, onSaveChanges, onDiscard }: Props) {
-  if (!saved) {
+  if (!saved || !dirty) {
     return (
-      <Button variant="outline" onClick={onSave}>
+      <Button variant="outline" onClick={onSave} disabled={saving}>
         <FileText aria-hidden="true" />
-        Save
+        {saved ? 'Save as new' : 'Save'}
       </Button>
     );
   }
@@ -33,13 +36,9 @@ export function SaveMenu({ saved, canEdit, dirty, saving, onSave, onSaveChanges,
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={!canEdit || !dirty} onSelect={onSaveChanges}>
-          Save changes
-        </DropdownMenuItem>
+        {canEdit && <DropdownMenuItem onSelect={onSaveChanges}>Save changes</DropdownMenuItem>}
         <DropdownMenuItem onSelect={onSave}>Save as new</DropdownMenuItem>
-        <DropdownMenuItem disabled={!dirty} onSelect={onDiscard}>
-          Discard changes
-        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onDiscard}>Discard changes</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

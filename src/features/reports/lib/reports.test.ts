@@ -16,7 +16,7 @@ const reports = [report('overdue-tickets', 'Overdue tickets', 'Daily operations'
 describe('reports landing rules (spec 0041)', () => {
   it('says when a subscription sends next, or why it is paused (AC-40)', () => {
     const item = { nextRunAt: '2026-12-05T23:00:00Z', filters: '', skipWhenEmpty: false, pausedReason: null };
-    expect(subscriptionLine(item)).toMatch(/^Next .*07:00/);
+    expect(subscriptionLine(item)).toMatch(/^Next .*7:00 AM/);
     expect(subscriptionLine({ ...item, pausedReason: 'NO_ACCESS' })).toMatch(/^Paused/);
   });
 
@@ -64,9 +64,9 @@ describe('nextSendWords', () => {
   const now = new Date('2026-12-08T04:00:00Z');
 
   it('names today and tomorrow, and dates the rest', () => {
-    expect(nextSendWords('2026-12-08T09:00:00Z', now)).toBe('today at 17:00');
-    expect(nextSendWords('2026-12-08T23:00:00Z', now)).toBe('tomorrow at 07:00');
-    expect(nextSendWords('2026-12-13T23:00:00Z', now)).toMatch(/^Mon.*14.* at 07:00$/);
+    expect(nextSendWords('2026-12-08T09:00:00Z', now)).toBe('today at 5:00 PM');
+    expect(nextSendWords('2026-12-08T23:00:00Z', now)).toBe('tomorrow at 7:00 AM');
+    expect(nextSendWords('2026-12-13T23:00:00Z', now)).toMatch(/^Mon.*14.* at 7:00 AM$/);
   });
 });
 

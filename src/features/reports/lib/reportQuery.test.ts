@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDrillHref } from '@/features/analytics/lib/numbers';
-import { addressFromSaved, scheduleFilters, columnOrder, sameQuery, savedBody, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
+import { addressFromSaved, differsFromSaved, scheduleFilters, columnOrder, sameQuery, savedBody, shownAfterMove, activeCount, chooseColumns, clearFilters, nextSort, parseQuery, setFilter, toExportQuery, toParams, toRequest, toggleColumn } from './reportQuery';
 
 const parse = (s: string) => parseQuery(new URLSearchParams(s));
 
@@ -182,5 +182,32 @@ describe('Completed repairs outcome filters and Analytics drill links (spec 0043
       path: '/reports/repair-costs',
       req: { period: 'custom', from: '2026-06-01', to: '2026-12-01', garageId: 'g-1', categoryId: 'c-2', group: 'month', limit: '50' },
     });
+  });
+});
+
+describe('differsFromSaved', () => {
+  const info = {
+    key: 'overdue',
+    columns: [
+      { id: 'ticket', default: true, sortable: true },
+      { id: 'plate', default: true, sortable: true },
+      { id: 'cost', default: false, sortable: true },
+    ],
+    defaultSort: { key: 'ticket', dir: 'asc' as const },
+  } as unknown as Parameters<typeof differsFromSaved>[2];
+  const saved = { id: 's1', filters: { priority: 'CRITICAL,HIGH' }, columns: ['ticket', 'plate'], sort: { column: 'ticket', dir: 'asc' as const } };
+
+  it('is false right after opening a saved report with the default sort and columns', () => {
+    expect(differsFromSaved(parseQuery(addressFromSaved(saved)), saved, info)).toBe(false);
+  });
+
+  it('is true once a filter changes', () => {
+    const query = parseQuery(addressFromSaved(saved));
+    expect(differsFromSaved(setFilter(query, 'priority', ['CRITICAL']), saved, info)).toBe(true);
+  });
+
+  it('is true once the sort changes', () => {
+    const query = parseQuery(addressFromSaved({ ...saved, sort: { column: 'plate', dir: 'desc' } }));
+    expect(differsFromSaved(query, saved, info)).toBe(true);
   });
 });
