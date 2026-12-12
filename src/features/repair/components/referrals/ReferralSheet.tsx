@@ -8,10 +8,10 @@ import { ErrorState } from '../../../../components/shared/ErrorState';
 import { PlateText } from '../../../../components/shared/PlateText';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
-import { addReferralToTicket, referralLabel, rejectReferral } from '../../../../lib/api/referralsApi';
+import { addReferralToTicket, referralLabel } from '../../../../lib/api/referralsApi';
 import { useToast } from '../../../../context/toast';
-import { TicketNoteDialog } from '../TicketNoteDialog';
 import { AddReferralDialog } from './AddReferralDialog';
+import { DeclineReferralDialog } from './DeclineReferralDialog';
 import { useReferral } from '../../hooks/useReferral';
 import { referralBlocker } from '../../lib/referralPrefill';
 import { REFERRAL_STATUS_LABEL } from '../../lib/referrals';
@@ -19,7 +19,7 @@ import { REFERRAL_STATUS_LABEL } from '../../lib/referrals';
 /**
  * Spec 0029, AC-7 to AC-11: one VMMS referral in a side sheet: the work order, the truck, the
  * odometer, every finding and the Chief Mechanic's remarks, with "Open a ticket" or "Add to
- * REP-…" (by whether the truck has an open ticket) and "Reject", for `integration.respond`.
+ * REP-…" (by whether the truck has an open ticket) and "Decline", for `integration.respond`.
  */
 export function ReferralSheet({
   referralId,
@@ -28,7 +28,7 @@ export function ReferralSheet({
 }: {
   referralId: string | null;
   onClose: () => void;
-  /** After Add or Reject: the list refreshes and the sheet closes. */
+  /** After Add or Decline: the list refreshes and the sheet closes. */
   onDecided: () => void;
 }) {
   const referral = useReferral(referralId);
@@ -141,7 +141,7 @@ function ReferralBody({ referral }: { referral: Ready }) {
       )}
 
       {referral.rejectionReason && (
-        <Fact label="Why it was rejected">{referral.rejectionReason}</Fact>
+        <Fact label="Why it was declined">{referral.rejectionReason}</Fact>
       )}
     </div>
   );
@@ -160,7 +160,7 @@ function ReferralActions({
 }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<'add' | 'reject' | null>(null);
+  const [dialog, setDialog] = useState<'add' | 'decline' | null>(null);
   if (referral.status !== 'WAITING' || !canRespond) return null;
   const open = referral.vehicle.openTicket;
   const blocker = referralBlocker(referral);
@@ -173,12 +173,6 @@ function ReferralActions({
       body: 'VMMS sees the link to this ticket.',
       action: { label: 'Open ticket', onClick: () => navigate(`/repairs/${open.id}`) },
     });
-    onDecided();
-  };
-  const reject = async (reason: string) => {
-    await rejectReferral(referral.id, reason.trim());
-    setDialog(null);
-    showToast('Referral sent back to VMMS', 'success', { body: referralLabel(referral) });
     onDecided();
   };
 
@@ -209,9 +203,9 @@ function ReferralActions({
           </Button>
         )
       )}
-      <Button variant="destructive" onClick={() => setDialog('reject')}>
+      <Button variant="destructive" onClick={() => setDialog('decline')}>
         <Undo2 aria-hidden="true" />
-        Reject
+        Decline
       </Button>
 
       {open && dialog === 'add' && (
@@ -223,17 +217,11 @@ function ReferralActions({
           onSave={add}
         />
       )}
-      <TicketNoteDialog
-        open={dialog === 'reject'}
+      <DeclineReferralDialog
+        referral={referral}
+        open={dialog === 'decline'}
         onOpenChange={(next) => !next && setDialog(null)}
-        title={`Reject ${referralLabel(referral)}?`}
-        description="VMMS gets the referral back with your reason, and no ticket is opened."
-        fieldLabel="Why"
-        requiredMessage="Say why you’re sending it back."
-        minLength={5}
-        confirmLabel="Reject referral"
-        destructive
-        onSubmit={reject}
+        onDeclined={onDecided}
       />
     </div>
   );

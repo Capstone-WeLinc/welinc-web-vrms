@@ -1,11 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import type { ReferralStatus } from '../../../lib/api/referralsApi';
 import { useGaragePicker } from '../../garages/useGaragePicker';
 import { NoGarageNotice } from '../../garages/NoGarageNotice';
 import { ReferralsView } from '../components/referrals/ReferralsView';
 import { useReferrals } from '../hooks/useReferrals';
-import { referralsSearch, readReferralsSearch } from '../lib/referrals';
+import { referralsSearch, readReferralsSearch, type ReferralTab } from '../lib/referrals';
 
 /**
  * Spec 0029, AC-7: Referrals, its own sidebar page under Repair tickets (`/repairs/referrals`,
@@ -13,27 +12,27 @@ import { referralsSearch, readReferralsSearch } from '../lib/referrals';
  */
 export function ReferralsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { status, referralId } = readReferralsSearch(searchParams);
+  const { tab, referralId } = readReferralsSearch(searchParams);
   const picker = useGaragePicker();
-  const list = useReferrals(status, true);
-  const show = (next: { status: ReferralStatus; referralId: string | null }) => setSearchParams(referralsSearch(next), { replace: true });
+  const list = useReferrals(tab);
+  const show = (next: { tab: ReferralTab; referralId: string | null }) => setSearchParams(referralsSearch(next), { replace: true });
 
   return (
     <div>
       <PageHeader
-        title="Referrals from VMMS"
+        title="Referrals"
         context={
           picker.single
-            ? `Trucks VMMS inspections sent for repair to ${picker.label}. Open a ticket from each one.`
-            : 'Trucks VMMS inspections sent for repair. Open a ticket from each one.'
+            ? `Trucks VMMS inspections sent for repair to ${picker.label}. Accept to open a repair ticket with the findings.`
+            : 'Trucks VMMS inspections sent for repair. Accept to open a repair ticket with the findings.'
         }
       />
       <NoGarageNotice />
       <ReferralsView
-        status={status}
-        onStatusChange={(next) => show({ status: next, referralId: null })}
+        tab={tab}
+        onTabChange={(next) => show({ tab: next, referralId: null })}
         openId={referralId}
-        onOpenChange={(id) => show({ status, referralId: id })}
+        onOpenChange={(id) => show({ tab, referralId: id })}
         showGarage={!picker.single}
         now={list.fetchedAt}
         list={list}

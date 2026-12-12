@@ -1,7 +1,7 @@
 import type { ReferralRow } from '../../../lib/api/referralsApi';
 import { formatClockTime, formatShortDate } from '../../../lib/utils/format';
 
-// The Referrals from VMMS list row (ticket list QA, Dec 2026): what a chief needs to triage a
+// The Referrals list row (ticket list QA, Dec 2026): what a chief needs to triage a
 // referral without opening it. Every triage field the server sends is read here and nowhere else,
 // and a missing one reads as nothing, so an older server still shows a working row.
 
@@ -23,12 +23,14 @@ export function referralTruckModel(row: ReferralRow): string | null {
   return parts.length > 0 ? parts.join(' ') : null;
 }
 
-/** The first finding and how many more ("+2 more"); null text when the server sent none. */
+/** The first finding and how many more ("+2 more findings"); null text when the server sent none. */
 export function referralFinding(row: ReferralRow): { text: string | null; more: string | null } {
   const first = text(row.firstFinding);
   const count = Number.isFinite(row.findingsCount) ? Math.max(0, row.findingsCount) : 0;
-  if (!first) return { text: null, more: count > 0 ? `${count} ${count === 1 ? 'finding' : 'findings'}` : null };
-  return { text: first, more: count > 1 ? `+${count - 1} more` : null };
+  const findings = (n: number) => (n === 1 ? 'finding' : 'findings');
+  if (!first) return { text: null, more: count > 0 ? `${count} ${findings(count)}` : null };
+  if (count > 1) return { text: first, more: `+${count - 1} more ${findings(count - 1)}` };
+  return { text: first, more: count === 1 ? '1 finding' : null };
 }
 
 export type SeverityTone = 'critical' | 'high' | 'neutral';
@@ -47,14 +49,14 @@ export function referralGarage(row: ReferralRow): string | null {
   return text(row.garage?.name);
 }
 
-/** "Waiting 2 d" (the largest whole unit), red past `REFERRAL_LATE_HOURS`. Only a waiting referral waits. */
+/** "Waiting 26 h", in days from the second day, red past `REFERRAL_LATE_HOURS`. Only a waiting referral waits. */
 export function referralWaiting(row: ReferralRow, now: number): { text: string; late: boolean } | null {
   if (row.status !== 'WAITING') return null;
   const received = Date.parse(row.receivedAt);
   if (!Number.isFinite(received)) return null;
   const waited = Math.max(0, now - received);
   const span =
-    waited >= DAY_MS
+    waited >= 2 * DAY_MS
       ? `${Math.floor(waited / DAY_MS)} d`
       : waited >= HOUR_MS
         ? `${Math.floor(waited / HOUR_MS)} h`
