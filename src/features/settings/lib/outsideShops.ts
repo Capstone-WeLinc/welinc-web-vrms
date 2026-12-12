@@ -12,21 +12,27 @@ export const SHOP_PERIODS: { value: ShopPeriod; label: string }[] = [
 
 export const NO_RETURNS = 'No returns yet';
 
-/** "4.0 days (4.0 promised)", or the AC-10 note when the shop has no closed job. */
-export function daysText(shop: Pick<ShopNumbers, 'avgDaysAtShop' | 'avgDaysPromised'>): string {
-  if (shop.avgDaysAtShop == null || shop.avgDaysPromised == null) return NO_RETURNS;
-  return `${shop.avgDaysAtShop.toFixed(1)} days (${shop.avgDaysPromised.toFixed(1)} promised)`;
+/** The average time against the promise, or null when the shop has no closed job (AC-10). */
+export function averageDays(shop: Pick<ShopNumbers, 'avgDaysAtShop' | 'avgDaysPromised'>): { took: string; promised: string } | null {
+  if (shop.avgDaysAtShop == null || shop.avgDaysPromised == null) return null;
+  return { took: `${shop.avgDaysAtShop.toFixed(1)} days`, promised: `${shop.avgDaysPromised.toFixed(1)} promised` };
 }
 
 export function onTimeText(share: number | null): string {
   return share == null ? NO_RETURNS : `${Math.round(share * 100)}%`;
 }
 
-/** 0001 AC-11: the contact lines, or the note while VMMS has none. */
-export function contactText(contact: ShopNumbers['contact']): string {
-  if (!contact) return 'Contact details not in VMMS yet';
-  return [contact.contactPerson, contact.phone, contact.address].filter(Boolean).join(', ');
+/** 0001 AC-11: said while VMMS has no contact for the shop. */
+export const NO_CONTACT = 'Contact details not in VMMS yet';
+
+/** A phone number as VMMS wrote it, for a tel: link. Null when it holds no number to dial. */
+export function dialable(phone: string | null): string | null {
+  const digits = phone?.replace(/[^\d+]/g, '') ?? '';
+  return /^\+?\d{7,15}$/.test(digits) ? digits : null;
 }
+
+/** A list this long gets a search box. */
+export const SHOP_SEARCH_FROM = 9;
 
 export const JOB_STATE_LABEL: Record<OutsourceJobState, string> = {
   AT_SHOP: 'At the shop',
