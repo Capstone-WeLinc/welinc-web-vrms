@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { headerSort, isDueFirst, nextTicketSort, readTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams, writeTicketSort } from './ticketSort';
+import { headerSort, isDueFirst, nextTicketSort, shownTicketSort, readTicketSort, sortFromValue, sortOptions, sortValue, ticketSortParams, writeTicketSort } from './ticketSort';
 
 describe('ticket list sort in the URL', () => {
   it('reads no sort when the key is missing or unknown', () => {
@@ -85,5 +85,17 @@ describe('the Sort select', () => {
         expect(sortOptions(view, 'all', sort).map((option) => option.value)).toContain(sortValue(view, 'all', sort));
       }
     }
+  });
+});
+
+// covers: Samuel's list feedback (Dec 2026), the default order shows on the Due header
+describe('shownTicketSort', () => {
+  it('shows Due first on the Due header when the address has no sort and the view runs due first', () => {
+    expect(shownTicketSort('open', 'all', null)).toEqual({ key: 'due', dir: 'asc' });
+    expect(nextTicketSort(shownTicketSort('open', 'all', null), 'due')).toEqual({ key: 'due', dir: 'desc' });
+  });
+
+  it('keeps the address sort as it is', () => {
+    expect(shownTicketSort('open', 'all', { key: 'priority', dir: 'desc' })).toEqual({ key: 'priority', dir: 'desc' });
   });
 });

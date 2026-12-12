@@ -98,6 +98,14 @@ export function isDueFirst(view: RepairView | null, status: string, sort: Ticket
   return sort ? sort.key === 'due' && sort.dir === 'asc' : defaultSortLabel(view, status) === 'Due first';
 }
 
+/**
+ * The order the headers show (Samuel, Dec 2026): the address's sort, else Due first when that is
+ * the server's own order for the view, so the Due header carries the arrow from the start.
+ */
+export function shownTicketSort(view: RepairView | null, status: string, sort: TicketSort | null): TicketSort | null {
+  return sort ?? (isDueFirst(view, status, null) ? { key: 'due', dir: 'asc' } : null);
+}
+
 export function sortFromValue(value: string): TicketSort | null {
   const [key, dir] = value.split(':');
   return isSortKey(key) && (dir === 'asc' || dir === 'desc') ? { key, dir } : null;
