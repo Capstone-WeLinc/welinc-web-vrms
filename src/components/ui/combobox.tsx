@@ -58,6 +58,10 @@ type ComboboxProps = Omit<
   onSearchChange?: (text: string) => void
   /** The options already match the search (a server search): skip the built in filter. */
   serverFiltered?: boolean
+  /** Muted text before the value in the trigger, for a filter that names itself ("Mechanic: All"). */
+  triggerPrefix?: string
+  /** The popup's width when the trigger is too narrow for its rows; defaults to the trigger's. */
+  contentClassName?: string
 }
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -93,6 +97,8 @@ function Combobox({
   pinnedOption,
   onSearchChange,
   serverFiltered,
+  triggerPrefix,
+  contentClassName,
   ...props
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
@@ -172,14 +178,21 @@ function Combobox({
           )}
           {...props}
         >
-          <span className="truncate">{display || placeholder}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {triggerPrefix && (
+              <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+                {triggerPrefix}:
+              </span>
+            )}
+            <span className="truncate">{display || placeholder}</span>
+          </span>
           <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
         aria-label={searchPlaceholder}
-        className="w-(--radix-popover-trigger-width) p-0"
+        className={cn("w-(--radix-popover-trigger-width) p-0", contentClassName)}
       >
         <Command filter={trimmedFilter} shouldFilter={!serverFiltered}>
           <CommandInput

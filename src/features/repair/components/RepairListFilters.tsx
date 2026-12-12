@@ -11,7 +11,8 @@ import { countText } from '../../../components/layout/navItems';
 import { FilterSelect } from '../../../components/shared/FilterSelect';
 import { RemovableChips } from '../../../components/shared/RemovableChips';
 import { statusLabel } from '../../../components/shared/statusLabels';
-import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
+import { Combobox } from '@/components/ui/combobox';
+import { matchMechanicOptions, type MechanicFilterOption } from '../lib/mechanicFilter';
 import {
   activeFilterCount,
   linkFilterChips,
@@ -26,8 +27,8 @@ type Choice = { value: string; label: string };
 interface RepairListFiltersProps {
   value: RepairListFilterValues;
   searchText: string;
-  /** Admins only; null hides the Mechanic filter. */
-  mechanics: MechanicOption[] | null;
+  /** Admins only, "All" first (`mechanicFilterOptions`); null hides the Mechanic filter. */
+  mechanics: MechanicFilterOption[] | null;
   onSearchTextChange: (text: string) => void;
   onChange: (patch: Partial<RepairListFilterValues>) => void;
   /** The Sort select (`sortOptions`), kept in the URL beside the filters. */
@@ -79,7 +80,58 @@ function SwitchRow({ id, checked, label, onCheckedChange }: { id: string; checke
 
 const statusChoices: Choice[] = [{ value: 'all', label: 'All' }, ...OPEN_STATUS_FILTERS.map((status) => ({ value: status, label: statusLabel(status) }))];
 
-const mechanicChoices = (mechanics: MechanicOption[]): Choice[] => [{ value: 'all', label: 'All' }, ...mechanics.map((mechanic) => ({ value: mechanic.id, label: mechanic.name }))];
+/**
+ * The phone sheet's Mechanic group (Samuel, Dec 2026: searchable): a search field over tap rows,
+ * with the picked garage's mechanics first under their heading. "All" always stays.
+ */
+function MechanicChoices({ options, picked, onPick }: { options: MechanicFilterOption[]; picked: string; onPick: (value: string) => void }) {
+  const [query, setQuery] = useState('');
+  const shown = matchMechanicOptions(options, query);
+  const headings = new Set<string>();
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="mb-1 text-label text-muted-foreground">Mechanic</legend>
+      <div className="relative mb-1">
+        <Label htmlFor="repairs-mechanic-search" className="sr-only">
+          Search mechanics
+        </Label>
+        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          id="repairs-mechanic-search"
+          type="search"
+          className="h-11 pl-9 text-base-input"
+          placeholder="Search mechanics"
+          autoComplete="off"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      {shown.map((option) => {
+        const on = option.value === picked;
+        const heading = option.group && !headings.has(option.group) ? option.group : null;
+        if (heading) headings.add(heading);
+        return (
+          <div key={option.value} className="flex flex-col">
+            {heading && <span className="mt-2 mb-1 px-3 text-caption text-muted-foreground">{heading}</span>}
+            <button
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPick(option.value)}
+              className={cn(
+                'flex min-h-11 flex-col justify-center rounded-lg px-3 py-1 text-left text-body outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                on ? 'bg-info-bg font-semibold text-primary' : 'text-foreground',
+              )}
+            >
+              <span className="min-w-0 truncate">{option.label}</span>
+              {option.subtitle && <span className="min-w-0 truncate text-caption font-normal text-muted-foreground">{option.subtitle}</span>}
+            </button>
+          </div>
+        );
+      })}
+      {shown.length === 1 && query.trim() && <p className="px-3 py-2 text-small text-muted-foreground">No mechanic matches “{query.trim()}”.</p>}
+    </fieldset>
+  );
+}
 
 /**
  * design.md "Filters on phones": search stays visible and the other filters fold into one
@@ -112,14 +164,7 @@ function FiltersSheet({ value, mechanics, sort, onSortChange, onChange, onClear 
             <ChoiceGroup title="Status" choices={statusChoices} picked={value.status} onPick={(status) => onChange({ status: status as OpenStatusFilter })} />
             <SwitchRow id="repairs-overdue-sheet" checked={value.overdue} label="Overdue only" onCheckedChange={(overdue) => onChange({ overdue })} />
             <ChoiceGroup title="Sort" choices={sort.options} picked={sort.value} onPick={onSortChange} />
-            {mechanics && (
-              <ChoiceGroup
-                title="Mechanic"
-                choices={mechanicChoices(mechanics)}
-                picked={value.mechanicId}
-                onPick={(mechanicId) => onChange({ mechanicId })}
-              />
-            )}
+            {mechanics && <MechanicChoices options={mechanics} picked={value.mechanicId} onPick={(mechanicId) => onChange({ mechanicId })} />}
           </div>
           <div className="flex gap-2 border-t p-4">
             <Button variant="outline" size="touch" className="flex-1" onClick={onClear}>
@@ -176,11 +221,31 @@ export function RepairListFilters(props: RepairListFiltersProps) {
       <SearchField searchText={searchText} onSearchTextChange={onSearchTextChange} />
       <FilterSelect label="Status" className="lg:w-44" value={value.status} options={statusChoices} onValueChange={(status) => onChange({ status: status as OpenStatusFilter })} />
       {mechanics && (
-        <FilterSelect label="Mechanic" className="lg:w-48" value={value.mechanicId} options={mechanicChoices(mechanics)} onValueChange={(mechanicId) => onChange({ mechanicId })} />
+        <MechanicFilter options={mechanics} value={value.mechanicId} onChange={(mechanicId) => onChange({ mechanicId })} />
       )}
       <FilterSelect label="Sort" className="lg:w-48" value={sort.value} options={sort.options} onValueChange={onSortChange} />
       <OverdueButton on={value.overdue} count={overdueCount} onToggle={() => onChange({ overdue: !value.overdue })} />
       <LinkFilterChips value={value} onChange={onChange} className="col-span-2 lg:basis-full" />
+    </div>
+  );
+}
+
+/** Samuel, Dec 2026: a long list of names, so type to find one (the kit's cmdk Combobox). */
+function MechanicFilter({ options, value, onChange }: { options: MechanicFilterOption[]; value: string; onChange: (value: string) => void }) {
+  const picked = options.find((option) => option.value === value)?.label ?? 'All';
+  return (
+    <div className="min-w-0">
+      <Combobox
+        aria-label={`Mechanic: ${picked}`}
+        triggerPrefix="Mechanic"
+        className="lg:w-48"
+        contentClassName="min-w-72"
+        options={options}
+        value={value}
+        onValueChange={onChange}
+        searchPlaceholder="Search mechanics"
+        emptyText="No mechanic matches."
+      />
     </div>
   );
 }

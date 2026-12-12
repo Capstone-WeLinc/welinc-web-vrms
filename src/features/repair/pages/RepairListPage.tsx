@@ -25,6 +25,7 @@ import { useNavCounts } from '../../../lib/navCounts';
 import { useAuthStore } from '../../../store/authStore';
 import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
 import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams, ticketPageInfo } from '../lib/repairListFilters';
+import { mechanicFilterOptions } from '../lib/mechanicFilter';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
 import { headerSort, isDueFirst, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
@@ -71,6 +72,8 @@ function RepairList() {
   // Only the desktop's Overdue button shows the count
   const overdueCount = useOverdueCount(params, isMobile ? 0 : list.fetchedAt);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
+  // Spec 0040: the Mechanic filter lists the picked garage's mechanics first; with none picked, one list
+  const filterGarage = picker.single ? { id: picker.garageId ?? picker.garages[0]?.id, name: picker.label } : undefined;
 
   useEffect(() => {
     let cancelled = false;
@@ -177,7 +180,7 @@ function RepairList() {
         <RepairListFilters
           value={filters}
           searchText={searchText}
-          mechanics={seesAll ? mechanics : null}
+          mechanics={seesAll ? mechanicFilterOptions(mechanics, filterGarage) : null}
           sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
           onSortChange={(value) => setSort(sortFromValue(value))}
           overdueCount={overdueCount}
