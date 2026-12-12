@@ -183,8 +183,11 @@ export function ReportPage() {
                       key={format}
                       disabled={!shown || !!reason || !!exportBusy || !!report.error || empty}
                       onSelect={() => void runExport(`${key}:${format}`, key, format, toExportQuery(query, { snapshot: !!snapshot }) + (savedId ? `&savedId=${savedId}` : ''))}
+                      className="flex-col items-start gap-0.5"
                     >
-                      {exportBusy === `${key}:${format}` ? `Preparing ${FORMAT_LABELS[format]}…` : `Export ${FORMAT_LABELS[format]}`}
+                      <span>{exportBusy === `${key}:${format}` ? `Preparing ${FORMAT_LABELS[format]}…` : `Export ${FORMAT_LABELS[format]}`}</span>
+                      {/* As on the desktop Export menu: a disabled format says why */}
+                      {reason && <span className="text-small whitespace-normal text-muted-strong">{reason}</span>}
                     </DropdownMenuItem>
                   );
                 })}
