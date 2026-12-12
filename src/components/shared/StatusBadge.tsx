@@ -12,16 +12,21 @@ const COMPLETED = 'bg-status-completed-bg text-status-completed-fg';
 const IN_PROGRESS = 'bg-status-in-progress-bg text-status-in-progress-fg';
 const FOR_VERIFICATION = 'bg-status-for-verification-bg text-status-for-verification-fg';
 
+/*
+  List board r1 (Dec 2026): every ticket status has its own hue, so a row's stage reads at a
+  glance: Open grey, Assigned teal, In progress navy, On hold rose, Outsourced clay, Pending
+  approval amber, For verification violet, Closed green, Cancelled slate. Text is AA (6.7:1 or
+  more) on each tint.
+*/
 const STATUS_CLASSES: Record<string, string> = {
-  // Waiting on someone: not started, held, or waiting on an approval
-  OPEN: PENDING,
-  ASSIGNED: PENDING,
-  ON_HOLD: PENDING,
-  PENDING_APPROVAL: PENDING,
-  DRAFT: PENDING,
+  OPEN: 'bg-status-open-bg text-status-open-fg',
+  ASSIGNED: 'bg-status-assigned-bg text-status-assigned-fg',
   IN_PROGRESS,
-  OUTSOURCED: IN_PROGRESS,
+  ON_HOLD: 'bg-status-on-hold-bg text-status-on-hold-fg',
+  OUTSOURCED: 'bg-status-outsourced-bg text-status-outsourced-fg',
+  PENDING_APPROVAL: PENDING,
   FOR_VERIFICATION,
+  DRAFT: PENDING,
   CLOSED: COMPLETED,
   CANCELLED,
   AVAILABLE: COMPLETED,
