@@ -39,6 +39,18 @@ describe('row menu', () => {
 
   it('keeps a steady order with Copy ticket ID last', () => {
     const all = ticket({ status: 'IN_PROGRESS', mechanics: [{ id: 'm1', name: 'Ana' }], can: can({ assign: true, editDueDate: true, work: true }) });
-    expect(labels(all, { approver: true, assignedToMe: false })).toEqual(['Change mechanics', 'Change due date', 'Put on hold', 'Copy ticket ID']);
+    expect(labels(all, { approver: true, assignedToMe: false })).toEqual(['Change mechanics', 'Change due date', 'Put on hold', 'Move to another garage', 'Copy ticket ID']);
+  });
+
+  it('offers the shop, status and cancel actions from the flags, Cancel last', () => {
+    const open = ticket({ status: 'OPEN', can: can({ administer: true, outsource: true }) });
+    expect(labels(open, { ...viewer, overrides: true })).toEqual(['Send to outside shop', 'Change status', 'Copy ticket ID', 'Cancel ticket']);
+    expect(labels(ticket({ status: 'OUTSOURCED', can: can({ bringBack: true }) }), viewer)).toEqual(['Bring back in house', 'Copy ticket ID']);
+    expect(labels(ticket({ status: 'CLOSED', can: can({ administer: true }) }), viewer)).not.toContain('Cancel ticket');
+  });
+
+  it('offers Move to another garage only in a movable status', () => {
+    expect(labels(ticket({ status: 'OPEN', can: can({ assign: true }) }), viewer)).toContain('Move to another garage');
+    expect(labels(ticket({ status: 'FOR_VERIFICATION', can: can({ assign: true }) }), viewer)).not.toContain('Move to another garage');
   });
 });

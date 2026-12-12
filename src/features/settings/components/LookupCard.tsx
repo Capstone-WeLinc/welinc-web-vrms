@@ -58,7 +58,8 @@ export function LookupCard<T>({
     help: string;
     /** What one row is called, for the New button: "vehicle type". */
     noun: string;
-    onNew: () => void;
+    /** Left out on a list nobody edits here: no New button. */
+    onNew?: () => void;
     /** The list's dialog. */
     children?: ReactNode;
   }) {
@@ -73,12 +74,14 @@ export function LookupCard<T>({
           title={title}
           help={help}
           action={
-            <Button size="sm" className="h-11 md:h-9" onClick={onNew}>
-              <Plus aria-hidden="true" />
-              <span>
-                New <span className="max-sm:sr-only">{noun}</span>
-              </span>
-            </Button>
+            onNew && (
+              <Button size="sm" className="h-11 md:h-9" onClick={onNew}>
+                <Plus aria-hidden="true" />
+                <span>
+                  New <span className="max-sm:sr-only">{noun}</span>
+                </span>
+              </Button>
+            )
           }
         >
           <SettingsTable flush label={title} rows={shown} state={load.state} errorMessage={load.errorMessage} onRetry={load.retry} {...table} />

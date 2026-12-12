@@ -49,6 +49,7 @@ function RepairList() {
   const canCreate = useCan('ticket.create');
   const approvesHolds = useCan('ticket.hold.approve');
   const verifies = useCan('ticket.verify');
+  const overrides = useCan('ticket.status.override');
   const { showToast } = useToast();
   const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
   const navigate = useNavigate();
@@ -112,8 +113,9 @@ function RepairList() {
   // Without ticket.view_all the list holds only the viewer's own tickets.
   const rowActions = (row: RepairTicket): RowAction[] => [
     { label: 'Open ticket', onSelect: () => open(`/repairs/${row.id}`) },
-    ...rowMenuItems(row, { approver: approvesHolds, assignedToMe: !seesAll }).map(({ kind, label }) => ({
+    ...rowMenuItems(row, { approver: approvesHolds, assignedToMe: !seesAll, overrides }).map(({ kind, label, destructive }) => ({
       label,
+      destructive,
       onSelect: kind === 'copyId' ? () => copyId(row) : () => setRowDialog({ kind, ticket: row }),
     })),
   ];
