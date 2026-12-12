@@ -51,24 +51,6 @@ export function repairViewTabs(access: RepairViewAccess & { verifies: boolean })
   ];
 }
 
-/** The context line under the title for each preset. */
-export const REPAIR_VIEW_CONTEXT: Record<RepairView, string> = {
-  open: 'Every open repair ticket across every garage.',
-  signoff: 'Work sent for verification that you can sign off. Your own tickets are left out.',
-  onhold: 'Tickets waiting on parts, an approval or a tool. Late holds first, then the oldest.',
-  mine: 'Open tickets you are assigned to.',
-  active: 'Your tickets that are assigned, in progress or on hold.',
-  sentBack: 'Your tickets a chief sent back for more work.',
-  done: 'Your closed tickets.',
-  atShop: 'Tickets at an outside shop or waiting for approval of the shop’s cost.',
-};
-
-/** The list's header line for a preset: All open names the garage picked in the top bar (spec 0046, AC-12). */
-export function repairViewContext(view: RepairView, garage: string | null) {
-  if (view === 'open' && garage) return `Every open repair ticket at ${garage}.`;
-  return REPAIR_VIEW_CONTEXT[view];
-}
-
 /** What an empty preset says (QA, Dec 2026): each view names what would show up in it. */
 export const REPAIR_VIEW_EMPTY: Record<RepairView, { title: string; description: string }> = {
   open: { title: 'No open repair tickets', description: 'New tickets show up here.' },

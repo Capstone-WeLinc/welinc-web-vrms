@@ -123,6 +123,7 @@ function DesktopTable<T>({
   sort,
   rowNavigation,
   rowHint,
+  compact,
   fill,
 }: DataTableProps<T>) {
   const phase = useFlashPhase(flashIds?.size ? flashIds : null);
@@ -176,7 +177,7 @@ function DesktopTable<T>({
           ? Array.from({ length: skeletonCount }, (_, index) => (
               <TableRow key={index}>
                 {columns.map((column) => (
-                  <TableCell key={column.id} className="h-14 px-4">
+                  <TableCell key={column.id} className={cn('px-4', compact ? 'h-13 py-1' : 'h-14')}>
                     <Skeleton className={cn('h-4', column.align === 'end' ? 'ml-auto w-16' : 'w-3/4')} />
                   </TableCell>
                 ))}
@@ -215,12 +216,12 @@ function DesktopTable<T>({
                 )}
               >
                 {columns.map((column) => (
-                  <TableCell key={column.id} className={cn('h-14 px-4 whitespace-normal text-foreground', alignClass(column), column.className)}>
+                  <TableCell key={column.id} className={cn('px-4 whitespace-normal text-foreground', compact ? 'h-13 py-1' : 'h-14', alignClass(column), column.className)}>
                     {column.cell(row)}
                   </TableCell>
                 ))}
                 {rowActions && (
-                  <TableCell className={cn('sticky right-0 bg-card px-4 text-right', rowHint && 'group-hover/row:bg-transparent')}>
+                  <TableCell className={cn('sticky right-0 bg-card px-4 text-right', compact && 'py-1', rowHint && 'group-hover/row:bg-transparent')}>
                     <span className="inline-flex items-center justify-end gap-1">
                       {rowHint && onRowClick && (
                         <span aria-hidden="true" className="inline-flex items-center text-small text-muted-foreground opacity-0 group-hover/row:opacity-100">

@@ -1,7 +1,8 @@
 import type { SortDirection, TableSort } from '../../../components/shared/data-table/types';
+import type { RepairView } from './repairViews';
 
-// The ticket list's sort (ticket table proposal, item 3): a header click on In for, Due or
-// Priority. It lives in the URL as `?sort=opened|due|priority&dir=asc|desc` and goes to
+// The ticket list's sort: the Sort select (list board r2), or a header click on Due or Priority.
+// It lives in the URL as `?sort=opened|due|priority&dir=asc|desc` and goes to
 // `GET /vrms/repairs` as the same two params. No `sort` means the server's own order.
 
 export const TICKET_SORT_KEYS = ['opened', 'due', 'priority'] as const;
@@ -15,7 +16,7 @@ export const TICKET_SORT_DEFAULT_DIR: Record<TicketSortKey, SortDirection> = {
   priority: 'desc',
 };
 
-function isSortKey(value: string | null): value is TicketSortKey {
+function isSortKey(value: string | null | undefined): value is TicketSortKey {
   return TICKET_SORT_KEYS.some((key) => key === value);
 }
 
@@ -50,18 +51,51 @@ export function nextTicketSort(current: TicketSort | null, key: TicketSortKey): 
   return null;
 }
 
-/**
- * The arrow on the header follows the column's values. In for counts up from the open time, so
- * oldest first (`opened` asc) is the longest In for first: a descending column.
- */
-export function headerSort(sort: TicketSort | null, onSort: (key: TicketSortKey) => void): TableSort | undefined {
+/** The arrow on the sorted column's header. Oldest first has no column of its own, so no arrow. */
+export function headerSort(sort: TicketSort | null, onSort: (key: TicketSortKey) => void): TableSort {
   const handler = (key: string) => {
     if (isSortKey(key)) onSort(key);
   };
-  if (!sort) return { key: '', dir: 'asc', onSort: handler };
-  const flip = sort.key === 'opened';
-  const dir: SortDirection = flip ? (sort.dir === 'asc' ? 'desc' : 'asc') : sort.dir;
-  return { key: sort.key, dir, onSort: handler };
+  return { key: sort?.key ?? '', dir: sort?.dir ?? 'asc', onSort: handler };
+}
+
+/** The Sort select's value for the server's own order. */
+export const DEFAULT_SORT_VALUE = 'default';
+
+const SORT_LABELS: Record<`${TicketSortKey}:${SortDirection}`, string> = {
+  'due:asc': 'Due first',
+  'due:desc': 'Due last',
+  'opened:asc': 'Oldest first',
+  'opened:desc': 'Newest first',
+  'priority:desc': 'Highest priority',
+  'priority:asc': 'Lowest priority',
+};
+
+/** The server's own order per view: Sign off by its wait, On hold by its late holds, the rest by due date. */
+function defaultSortLabel(view: RepairView | null, status: string) {
+  if (view === 'signoff' || status === 'FOR_VERIFICATION') return 'Longest wait';
+  if (view === 'onhold') return 'Late first';
+  return 'Due first';
+}
+
+/** The Sort select: the view's own order, then Oldest first and Highest priority, and any other order a header set. */
+export function sortOptions(view: RepairView | null, status: string, sort: TicketSort | null): { value: string; label: string }[] {
+  const own = defaultSortLabel(view, status);
+  const values: (keyof typeof SORT_LABELS)[] = own === 'Due first' ? ['opened:asc', 'priority:desc'] : ['due:asc', 'opened:asc', 'priority:desc'];
+  const current = sort && (`${sort.key}:${sort.dir}` as const);
+  if (current && sortValue(view, status, sort) !== DEFAULT_SORT_VALUE && !values.includes(current)) values.push(current);
+  return [{ value: DEFAULT_SORT_VALUE, label: own }, ...values.map((value) => ({ value, label: SORT_LABELS[value] }))];
+}
+
+/** The option for the sort in use; Due first from a header is the own order where that is Due first. */
+export function sortValue(view: RepairView | null, status: string, sort: TicketSort | null): string {
+  if (!sort || (sort.key === 'due' && sort.dir === 'asc' && defaultSortLabel(view, status) === 'Due first')) return DEFAULT_SORT_VALUE;
+  return `${sort.key}:${sort.dir}`;
+}
+
+export function sortFromValue(value: string): TicketSort | null {
+  const [key, dir] = value.split(':');
+  return isSortKey(key) && (dir === 'asc' || dir === 'desc') ? { key, dir } : null;
 }
 
 /** The API params for this sort. */

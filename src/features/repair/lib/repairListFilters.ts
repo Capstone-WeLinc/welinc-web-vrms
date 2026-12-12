@@ -158,3 +158,9 @@ export function linkFilterChips(filters: RepairListFilterValues): { id: 'stage' 
   if (filters.truckRemoved) chips.push({ id: 'truckRemoved', label: 'Truck removed in VMMS', patch: { truckRemoved: false } });
   return chips;
 }
+
+/** "6 tickets" under the list, with the page once there is more than one. */
+export function ticketPageInfo(total: number, page: number, last: number) {
+  const count = `${total.toLocaleString('en-US')} ${total === 1 ? 'ticket' : 'tickets'}`;
+  return last > 1 ? `${count}, page ${page} of ${last}` : count;
+}

@@ -17,9 +17,19 @@ export function Pagination({
   nextText = 'Next',
   pageInfo = (current, last) => `Page ${current} of ${last}`,
   hideGoTo = false,
+  hideWhenSingle = false,
   note,
 }: PaginationProps) {
   const last = lastPage(total, pageSize);
+
+  if (hideWhenSingle && last === 1) {
+    return (
+      <div className="flex items-center gap-4 border-t border-border px-4 py-3">
+        <p className="text-small text-muted-foreground tabular-nums">{pageInfo(page, last)}</p>
+        {note}
+      </div>
+    );
+  }
 
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">

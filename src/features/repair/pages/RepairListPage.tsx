@@ -15,16 +15,17 @@ import { RepairListFilters } from '../components/RepairListFilters';
 import { RowActionDialogs, type RowDialog } from '../components/list/RowActionDialogs';
 import { useToast } from '../../../context/toast';
 import type { RepairTicket } from '../../../types';
+import { useOverdueCount } from '../hooks/useOverdueCount';
 import { useRepairList } from '../hooks/useRepairList';
 import { useRepairListFilters } from '../hooks/useRepairListFilters';
 import { RepairViewSwitcher } from '../components/RepairViewSwitcher';
 import { useNavCounts } from '../../../lib/navCounts';
 import { useAuthStore } from '../../../store/authStore';
-import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewContext, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
-import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams } from '../lib/repairListFilters';
+import { repairListRedirect, REPAIR_VIEW_EMPTY, repairViewTabs, viewAllowed, type RepairView } from '../lib/repairViews';
+import { hasActiveFilters, REPAIR_LIST_PAGE_SIZE, repairListParams, ticketPageInfo } from '../lib/repairListFilters';
 import { rowMenuItems } from '../lib/rowActions';
 import { ticketColumns } from '../lib/ticketColumns';
-import { headerSort, ticketSortParams } from '../lib/ticketSort';
+import { headerSort, sortFromValue, sortOptions, sortValue, ticketSortParams } from '../lib/ticketSort';
 
 const OWN_WORK_VIEWS: RepairView[] = ['mine', 'active', 'sentBack', 'done'];
 
@@ -49,7 +50,7 @@ function RepairList() {
   const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { filters: urlFilters, page, sort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters } = useRepairListFilters(seesAll);
+  const { filters: urlFilters, page, sort, setSort, toggleSort, searchText, setSearchText, setFilters, setPage, clearFilters } = useRepairListFilters(seesAll);
   const { inRoster } = usePermissions();
   // Spec 0027, AC-4: a preset this viewer's sidebar doesn't offer (an old link) reads as none.
   const preset = urlFilters.view && viewAllowed(urlFilters.view, { seesAll, inRoster }) ? urlFilters.view : null;
@@ -62,7 +63,9 @@ function RepairList() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const counts = useNavCounts(userId, picker.garageId);
   const viewTabs = repairViewTabs({ seesAll, inRoster, verifies });
-  const list = useRepairList({ ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true });
+  const params = { ...repairListParams(filters, page), ...ticketSortParams(sort), garageId, withChanged: true };
+  const list = useRepairList(params);
+  const overdueCount = useOverdueCount(params, list.fetchedAt);
   const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
 
   useEffect(() => {
@@ -142,15 +145,6 @@ function RepairList() {
     <div>
       <PageHeader
         title={seesAll ? 'Repair tickets' : 'My repairs'}
-        context={
-          preset
-            ? repairViewContext(preset, !ownView && picker.single ? picker.label : null)
-            : seesAll
-              ? !ownView && picker.single
-                ? `Open repair tickets at ${picker.label}.`
-                : 'Open repair tickets across every garage.'
-              : 'Open repair tickets assigned to you.'
-        }
         action={canCreate ? newTicket : undefined}
       />
 
@@ -160,6 +154,9 @@ function RepairList() {
         value={filters}
         searchText={searchText}
         mechanics={seesAll ? mechanics : null}
+        sort={{ value: sortValue(preset, filters.status, sort), options: sortOptions(preset, filters.status, sort) }}
+        onSortChange={(value) => setSort(sortFromValue(value))}
+        overdueCount={overdueCount}
         onSearchTextChange={setSearchText}
         onChange={setFilters}
         onClear={clearFilters}
@@ -176,15 +173,22 @@ function RepairList() {
         <DataTable
           columns={ticketColumns({ view: preset, now: list.fetchedAt, seesAll, showGarage: ownView || !picker.single, seesCosts })}
           sort={headerSort(sort, toggleSort)}
-          variant="rows"
           rows={list.rows}
+          compact
           flashIds={list.flashIds}
           getRowId={(row) => row.id}
           state={pastEnd ? 'loading' : list.state}
           label="Open repair tickets"
           onRowClick={(row) => open(`/repairs/${row.id}`)}
           rowActions={rowActions}
-          pagination={{ page, pageSize: REPAIR_LIST_PAGE_SIZE, total: list.total, onPageChange: setPage }}
+          pagination={{
+            page,
+            pageSize: REPAIR_LIST_PAGE_SIZE,
+            total: list.total,
+            onPageChange: setPage,
+            hideWhenSingle: true,
+            pageInfo: (current, last) => ticketPageInfo(list.total, current, last),
+          }}
           empty={empty}
         />
       )}

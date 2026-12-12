@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEW_LABELS, REPAIR_VIEWS, repairListRedirect, repairViewContext, repairViewTabs, viewAllowed } from './repairViews';
+import { readRepairView, REPAIR_VIEW_EMPTY, REPAIR_VIEW_LABELS, REPAIR_VIEWS, repairListRedirect, repairViewTabs, viewAllowed } from './repairViews';
 import { DEFAULT_REPAIR_LIST_FILTERS, readListState, repairListParams, withFilterPatch, writeListState } from './repairListFilters';
 
 // covers: spec 0027 AC-2, AC-4
@@ -51,13 +51,7 @@ describe('On hold preset (spec 0049, AC-20)', () => {
   });
 });
 
-describe('the list header and empty text per preset (QA, Dec 2026)', () => {
-  it('names the picked garage on All open, and keeps every garage without one', () => {
-    expect(repairViewContext('open', 'Pasig garage')).toBe('Every open repair ticket at Pasig garage.');
-    expect(repairViewContext('open', null)).toBe('Every open repair ticket across every garage.');
-    expect(repairViewContext('signoff', 'Pasig garage')).toContain('sign off');
-  });
-
+describe('the empty text per preset (QA, Dec 2026)', () => {
   it('gives every preset its own empty title, never the assigned-by-an-admin text', () => {
     const titles = REPAIR_VIEWS.map((view) => REPAIR_VIEW_EMPTY[view].title);
     expect(new Set(titles).size).toBe(REPAIR_VIEWS.length);
