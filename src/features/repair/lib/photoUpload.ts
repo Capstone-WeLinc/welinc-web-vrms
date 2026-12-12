@@ -1,4 +1,6 @@
 import type { Attachment, AttachmentKindInfo, AttachmentList, UploadGroup } from '../../../lib/api/attachmentsApi';
+import { isFinishedStatus } from '../../../lib/repairStatus';
+import type { RepairTicket } from '../../../types';
 
 // Spec 0017, AC-22 and AC-23: the browser side upload rules. The server stays the authority;
 // these only save a phone from sending a file the server would refuse anyway.
@@ -247,4 +249,12 @@ export function photoDragAnnouncements(
  */
 export function photosInFlight(items: readonly { kind: string; status: string }[]): boolean {
   return items.some((item) => item.kind === 'PHOTO' && (item.status === 'waiting' || item.status === 'uploading'));
+}
+
+/**
+ * An After photo removed from a closed ticket (the server offers it only on an unlocked one, for a
+ * photo added since the unlock) needs a reason, asked in place of the plain confirm.
+ */
+export function removeNeedsReason(ticket: Pick<RepairTicket, 'status'>, photo: Pick<Attachment, 'kind'>): boolean {
+  return isFinishedStatus(ticket.status) && photo.kind === 'PROOF';
 }

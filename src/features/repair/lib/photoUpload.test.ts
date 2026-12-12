@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Attachment, AttachmentKind, AttachmentKindInfo, AttachmentList } from '../../../lib/api/attachmentsApi';
 import {
+  removeNeedsReason,
   addTarget,
   canAddPhotosTo,
   documentRoomLeft,
@@ -320,4 +321,14 @@ beforeAll(() => {
 });
 afterAll(() => {
   vi.useRealTimers();
+});
+
+describe('removeNeedsReason', () => {
+  it('asks why only for an After photo on a closed or cancelled ticket', () => {
+    expect(removeNeedsReason({ status: 'CLOSED' }, { kind: 'PROOF' })).toBe(true);
+    expect(removeNeedsReason({ status: 'CANCELLED' }, { kind: 'PROOF' })).toBe(true);
+    expect(removeNeedsReason({ status: 'IN_PROGRESS' }, { kind: 'PROOF' })).toBe(false);
+    expect(removeNeedsReason({ status: 'CLOSED' }, { kind: 'VEHICLE_PHOTO' })).toBe(false);
+    expect(removeNeedsReason({ status: 'CLOSED' }, { kind: 'OTHER_DOCUMENT' })).toBe(false);
+  });
 });
