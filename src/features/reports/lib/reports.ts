@@ -17,7 +17,7 @@ export const FREQUENCY_COVERS: Record<Frequency, string> = {
   YEARLY: 'Sent on January 1. Covers the previous year.',
 };
 
-const slot = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Manila' });
+const slot = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila' });
 
 export const sendTime = (iso: string) => slot.format(new Date(iso));
 
@@ -25,12 +25,12 @@ const manilaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' });
 const dayWords = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Manila' });
 
-/** "tomorrow at 07:00": today and tomorrow by name, later days by date, Manila time. */
+/** "tomorrow at 7:00 AM": today and tomorrow by name, later days by date, Manila time. */
 export function nextSendWords(iso: string, now = new Date()): string {
   const at = new Date(iso);
   const day = manilaDay.format(at);
   const name = day === manilaDay.format(now) ? 'today' : day === manilaDay.format(new Date(now.getTime() + 86_400_000)) ? 'tomorrow' : dayWords.format(at);
-  return `${name} at ${clock.format(at)}`;
+  return `${name} at ${clockWords(clock.format(at))}`;
 }
 
 /** The line under a subscription: when it sends next, or why it doesn't. */
@@ -186,10 +186,10 @@ export function scheduleDayWords(frequency: Frequency, choice: ScheduleDays): st
   return `every ${listWords(WEEK_ORDER.filter((d) => days.includes(d)).map((d) => DAY_SHORT[d]))}`;
 }
 
-/** "Every Mon and Thu at 08:30" */
+/** "Every Mon and Thu at 8:30 AM" */
 export function scheduleWords(frequency: Frequency, choice: ScheduleChoice): string {
   const words = scheduleDayWords(frequency, choice);
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} at ${choice.sendTime}`;
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} at ${clockWords(choice.sendTime)}`;
 }
 
 /** The send time a cadence has by default, read from the report's next default send. */
@@ -296,4 +296,11 @@ export function failureReason(outcome: string): string | null {
 /** The landing's export query: its garage filter, for a report that can narrow by garage. */
 export function landingQuery(report: { filters?: string[] }, garageId: string | undefined): string | undefined {
   return garageId && report.filters?.includes('garageId') ? new URLSearchParams({ garageId }).toString() : undefined;
+}
+
+/** "07:00" as "7:00 AM" */
+export function clockWords(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }

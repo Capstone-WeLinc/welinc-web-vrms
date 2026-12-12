@@ -15,7 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import { showToast } from '@/context/toast';
 import { getApiErrorMessage } from '@/lib/api/errors';
 import { ReportBreakdown } from '../components/ReportBreakdown';
-import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type ReportInfo, type SummaryTile } from '@/lib/api/reportsApi';
+import { getSavedReport, updateSavedReport, type SavedReportView, type Frequency, type SummaryTile } from '@/lib/api/reportsApi';
 import { usePermissions, useCan } from '@/lib/permissions/usePermissions';
 import { foreignGarageIds, foreignReportMessage } from '../../garages/pickerLogic';
 import { FilterSheet } from '../components/FilterSheet';

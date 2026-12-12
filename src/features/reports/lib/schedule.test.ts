@@ -27,16 +27,16 @@ describe('schedule days and send time', () => {
   });
 
   it('says the schedule in words', () => {
-    expect(scheduleWords('DAILY', choice([0, 1, 2, 3, 4, 5, 6]))).toBe('Every day at 07:00');
-    expect(scheduleWords('DAILY', choice([1, 2, 3, 4, 5], null, '06:30'))).toBe('On weekdays at 06:30');
-    expect(scheduleWords('WEEKLY', choice([]))).toBe('Every Monday at 07:00');
-    expect(scheduleWords('WEEKLY', choice([1, 4], null, '08:30'))).toBe('Every Mon and Thu at 08:30');
+    expect(scheduleWords('DAILY', choice([0, 1, 2, 3, 4, 5, 6]))).toBe('Every day at 7:00 AM');
+    expect(scheduleWords('DAILY', choice([1, 2, 3, 4, 5], null, '06:30'))).toBe('On weekdays at 6:30 AM');
+    expect(scheduleWords('WEEKLY', choice([]))).toBe('Every Monday at 7:00 AM');
+    expect(scheduleWords('WEEKLY', choice([1, 4], null, '08:30'))).toBe('Every Mon and Thu at 8:30 AM');
     // Sunday reads last: the week starts on Monday
-    expect(scheduleWords('WEEKLY', choice([0, 3, 5]))).toBe('Every Wed, Fri and Sun at 07:00');
-    expect(scheduleWords('MONTHLY', choice([], null))).toBe('On the 1st at 07:00');
-    expect(scheduleWords('MONTHLY', choice([], 22))).toBe('On the 22nd at 07:00');
-    expect(scheduleWords('MONTHLY', choice([], LAST_DAY))).toBe('On the last day of the month at 07:00');
-    expect(scheduleWords('YEARLY', choice([]))).toBe('On January 1 at 07:00');
+    expect(scheduleWords('WEEKLY', choice([0, 3, 5]))).toBe('Every Wed, Fri and Sun at 7:00 AM');
+    expect(scheduleWords('MONTHLY', choice([], null))).toBe('On the 1st at 7:00 AM');
+    expect(scheduleWords('MONTHLY', choice([], 22))).toBe('On the 22nd at 7:00 AM');
+    expect(scheduleWords('MONTHLY', choice([], LAST_DAY))).toBe('On the last day of the month at 7:00 AM');
+    expect(scheduleWords('YEARLY', choice([]))).toBe('On January 1 at 7:00 AM');
   });
 
   it('writes ordinals', () => {
@@ -83,7 +83,7 @@ describe('schedule days and send time', () => {
   it('leads the scheduled list line with the days and time', () => {
     const item = { nextRunAt: '2026-12-13T23:00:00Z', filters: '', skipWhenEmpty: true, pausedReason: null };
     expect(subscriptionLine({ ...item, frequency: 'WEEKLY', days: [1, 4], monthDay: null, sendTime: '07:00' })).toMatch(
-      /^Every Mon and Thu at 07:00, next .*07:00, skips empty$/,
+      /^Every Mon and Thu at 7:00 AM, next .*7:00 AM, skips empty$/,
     );
     // Without the new fields (an older backend) the line is unchanged
     expect(subscriptionLine(item)).toMatch(/^Next /);
