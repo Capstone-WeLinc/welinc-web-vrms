@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipCounts, filterVehicles, lastSynced, makeAndModel, readStatusChip } from './vehicleStatus';
+import { chipCounts, filterVehicles, lastSynced, makeAndModel, readStatusChip, pageRange } from './vehicleStatus';
 
 // Spec 0020, AC-12, and spec 0029, AC-4: the read only Vehicles list's chips and search. The
 // statuses are VMMS's; Disabled is gone.
@@ -60,5 +60,12 @@ describe('makeAndModel', () => {
     expect(makeAndModel({ make: 'Mitsubishi', model: 'Mitsubishi Fuso FE' })).toBe('Mitsubishi Fuso FE');
     expect(makeAndModel({ make: 'Isuzu', model: 'Elf NKR' })).toBe('Isuzu Elf NKR');
     expect(makeAndModel({ make: null, model: 'Elf' })).toBe('Elf');
+  });
+});
+
+describe('pageRange', () => {
+  it('says which trucks the page shows', () => {
+    expect(pageRange(1, 25, 63)).toBe('1 to 25 of 63 trucks');
+    expect(pageRange(3, 25, 63)).toBe('51 to 63 of 63 trucks');
   });
 });

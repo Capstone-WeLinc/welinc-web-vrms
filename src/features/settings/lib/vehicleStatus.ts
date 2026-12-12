@@ -48,3 +48,9 @@ export function makeAndModel(v: Pick<ManagedVehicle, 'make' | 'model'>): string 
   if (!make || v.model.toLowerCase().startsWith(make.toLowerCase())) return v.model;
   return `${make} ${v.model}`;
 }
+
+/** "26 to 50 of 63 trucks" under the list. */
+export function pageRange(page: number, pageSize: number, total: number): string {
+  const first = (page - 1) * pageSize + 1;
+  return `${first} to ${Math.min(page * pageSize, total)} of ${total.toLocaleString()} trucks`;
+}
