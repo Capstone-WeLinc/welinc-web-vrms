@@ -78,6 +78,12 @@ export function PhotoThumb({ photo, groupLabel, onOpen, onRemove, onLinkError, d
                 className="size-full object-cover"
               />
             )}
+            {photo.fromVmms && (
+              // Spec 0052, AC-32: the navy tint of the From VMMS chip; the image's name says it too
+              <span aria-hidden="true" className="absolute top-1 left-1 rounded bg-info-bg px-1 text-caption leading-tight font-semibold text-primary">
+                VMMS
+              </span>
+            )}
             {marks.length > 0 && (
               // aria-hidden: the image's name already carries the same words
               <span aria-hidden="true" className="absolute bottom-1 left-1 flex gap-0.5">

@@ -4,6 +4,7 @@ import { DndContext } from '@dnd-kit/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { Attachment } from '../../../lib/api/attachmentsApi';
+import { photoGroups, removeNeedsReason } from '../lib/photoUpload';
 import { PhotoThumb } from './PhotoThumb';
 
 // The dialog renders through a portal, which static markup leaves out: show its parts in place
@@ -58,5 +59,36 @@ describe('RemovePhotoReasonDialog', () => {
     expect(html).toContain('Reason for the change');
     expect(html).toContain('5 to 500 characters');
     expect(html).toContain('>Remove</button>');
+  });
+
+  // covers: spec 0052 AC-29
+  it('asks for a VMMS photo’s reason without saying the ticket is closed', () => {
+    const html = renderToStaticMarkup(
+      createElement(RemovePhotoReasonDialog, { open: true, fromVmms: true, onOpenChange: () => {}, onRemove: () => Promise.resolve(null) }),
+    );
+    expect(html).toContain('VMMS inspection');
+    expect(html).not.toContain('This ticket is closed');
+    expect(html).toContain('5 to 500 characters');
+  });
+});
+
+// covers: spec 0052 AC-32
+describe('a photo from the VMMS inspection', () => {
+  const vmms = photo({ kind: 'VEHICLE_PHOTO', fromVmms: { workOrderNumber: 'WO-1', checklistLabel: 'Brake pads' } });
+
+  it('carries the VMMS mark and its checklist item, and Remove only when the server allows it', () => {
+    expect(thumb(vmms)).toContain('VMMS</span>');
+    expect(thumb(vmms)).toContain('photo from the VMMS inspection, Brake pads');
+    expect(thumb(vmms)).not.toContain('aria-label="Remove ');
+    expect(thumb({ ...vmms, canRemove: true })).toContain('aria-label="Remove ');
+    expect(thumb(photo({}))).not.toContain('VMMS');
+  });
+
+  it('asks for a reason on an open ticket too, and leads the Before group', () => {
+    expect(removeNeedsReason({ status: 'OPEN' }, vmms)).toBe(true);
+    expect(removeNeedsReason({ status: 'OPEN' }, photo({ kind: 'VEHICLE_PHOTO' }))).toBe(false);
+    const limits = { maxFileMb: 1, maxVehiclePhotos: 5, maxAfterPhotos: 5, maxDocuments: 5, vehiclePhotoCount: 1, afterPhotoCount: 0, documentCount: 0 };
+    const own = photo({ id: 'own', kind: 'VEHICLE_PHOTO' });
+    expect(photoGroups({ items: [own, { ...vmms, id: 'v' }], limits })[0].photos.map((p) => p.id)).toEqual(['v', 'own']);
   });
 });

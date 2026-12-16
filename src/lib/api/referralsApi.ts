@@ -10,6 +10,76 @@ export interface ReferralFinding {
   checklistItemId: string;
   label: string;
   note: string | null;
+  // Spec 0052, AC-5 and AC-14: what VMMS's inspection adds, each null or missing when it didn't come
+  mechanicNote?: string | null;
+  expectedResult?: string | null;
+  measurement?: ReferralMeasurement | null;
+  partsUsed?: string | null;
+  quantity?: string | null;
+}
+
+export interface ReferralMeasurement {
+  label: string | null;
+  unit: string | null;
+  value: number;
+  min: number | null;
+  max: number | null;
+  /** Worked out by the server. */
+  outOfRange: boolean;
+}
+
+/** Spec 0052, AC-6 and AC-7: the inspection, or the fill up behind a fuel anomaly. */
+export interface ReferralDetails {
+  scheduleTitle?: string | null;
+  checklistType?: string | null;
+  checklistVersion?: number | null;
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW' | null;
+  mechanicName?: string | null;
+  chiefMechanicName?: string | null;
+  /** The outside shop that did the maintenance; null when VMMS did it in house. */
+  outsourcedProvider?: string | null;
+  inspectedAt?: string | null;
+  mechanicRemarks?: string | null;
+  /** The VRMS garage the inspection was at, when it is linked. */
+  garage?: { id: string; name: string } | null;
+  fuel?: {
+    entryDate: string | null;
+    liters: number | null;
+    stationName: string | null;
+    efficiencyKmPerL: number | null;
+    rollingAverageKmPerL: number | null;
+    thresholdPercent: number | null;
+    filledBy: string | null;
+  };
+}
+
+/** Spec 0052, AC-14: VRMS's own copy of one photo the referral listed. */
+export interface ReferralPhoto {
+  id: string;
+  checklistItemId: string;
+  fileName: string;
+  state: 'PENDING' | 'COPIED' | 'SKIPPED' | 'FAILED';
+  reason: string | null;
+  /** Removed on the ticket, so it has no link any more. */
+  removed: boolean;
+  url: string | null;
+  thumbnailUrl: string | null;
+}
+
+/** Spec 0052, AC-26: what the inspection says, the same on the referral and on its ticket. */
+export interface ReferralInspectionData {
+  id: string;
+  receivedAt: string;
+  workOrderNumber: string | null;
+  source?: ReferralSource;
+  odometerReading: number;
+  findings: ReferralFinding[];
+  chiefMechanicRemarks: string | null;
+  // Missing from a server older than spec 0052
+  details?: ReferralDetails | null;
+  photos?: ReferralPhoto[];
+  /** "20 of 27 photos", when VMMS sent more than VRMS keeps. */
+  photosCut?: { kept: number; sent: number } | null;
 }
 
 /** Spec 0029 (child 0005), AC-30: where VMMS's referral came from. */
@@ -28,6 +98,8 @@ export interface ReferralRow {
   workOrderNumber: string | null;
   source?: ReferralSource;
   findingsCount: number;
+  /** Spec 0052, AC-14: the photos copied so far. */
+  photoCount?: number;
   status: ReferralStatus;
   repairTicket: { id: string; repairNumber: string } | null;
   // Triage fields (ticket list QA, Dec 2026). Optional until every server sends them; read them
@@ -57,15 +129,8 @@ export interface ReferralList {
   counts?: ReferralCounts;
 }
 
-export interface ReferralDetail {
-  id: string;
+export interface ReferralDetail extends ReferralInspectionData {
   status: ReferralStatus;
-  receivedAt: string;
-  workOrderNumber: string | null;
-  source?: ReferralSource;
-  odometerReading: number;
-  findings: ReferralFinding[];
-  chiefMechanicRemarks: string | null;
   rejectionReason: string | null;
   decidedByName: string | null;
   decidedAt: string | null;
@@ -93,9 +158,21 @@ export async function getReferrals(
   return response.data;
 }
 
-export async function getReferral(id: string) {
-  const response = await api.get<ReferralDetail>(`/vrms/referrals/${encodeURIComponent(id)}`);
+export async function getReferral(id: string, options: { quiet?: boolean; background?: boolean } = {}) {
+  const response = await api.get<ReferralDetail>(`/vrms/referrals/${encodeURIComponent(id)}`, options);
   return response.data;
+}
+
+/** Spec 0052, AC-12: tries the photos that could not be copied from VMMS again. */
+export async function retryReferralPhotos(id: string) {
+  const response = await api.post<{ photos: ReferralPhoto[] }>(`/vrms/referrals/${encodeURIComponent(id)}/photos/retry`);
+  return response.data;
+}
+
+/** Spec 0052, AC-26: the VMMS inspections behind a ticket, for anyone who can see the ticket. */
+export async function getTicketReferrals(ticketId: string) {
+  const response = await api.get<{ items: ReferralInspectionData[] }>(`/vrms/repairs/${encodeURIComponent(ticketId)}/referrals`);
+  return response.data.items;
 }
 
 /** One finding as an issue line on the open ticket (AC-9). */

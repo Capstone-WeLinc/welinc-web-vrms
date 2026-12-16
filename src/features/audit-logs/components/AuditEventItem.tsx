@@ -23,6 +23,7 @@ import {
   OUTSOURCE_EVENTS,
   outsourceLine,
   photoMoveLine,
+  referralPhotosLine,
   reportLine,
   stepLine,
   ticketEditLines,
@@ -197,6 +198,10 @@ function changeDetail(event: AuditEvent): ReactNode {
     const name = attachmentLine(event);
     if (!name) return null;
     return <p className="text-body break-words text-muted-foreground">{name}</p>;
+  }
+  // Spec 0052, AC-24: "3 photos from VMMS WO-20261216-000123"
+  if (event.type === 'REFERRAL_PHOTOS_ADDED') {
+    return <p className="text-body break-words text-muted-foreground tabular-nums">{referralPhotosLine(event)}</p>;
   }
   if (event.type === 'ATTACHMENT_MOVED') {
     const line = photoMoveLine(event);

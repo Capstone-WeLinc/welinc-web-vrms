@@ -16,6 +16,7 @@ import {
   formatNearDay,
   formatShortDate,
 } from '@/lib/utils/format';
+import { VMMS_PRIORITY_LABEL } from '../lib/inspection';
 import { CustomCalendarPopover } from './CustomCalendarPopover';
 import { ListError } from '@/components/shared/ListError';
 import type { ReadState } from './useNewTicketData';
@@ -47,6 +48,8 @@ export interface Step3BillingWhenWhoProps {
   garageName: string;
   selectedSchedule: UpcomingTrips | null;
   priorityDues: Record<PriorityLevel, Date>;
+  /** Spec 0052, AC-19: from the VMMS referral; a hint only, it never picks the ticket's priority. */
+  vmmsPriority?: keyof typeof VMMS_PRIORITY_LABEL | null;
   /** Null while a custom due date has no full day and time yet. */
   activeDueAt: Date | null;
   workHours: number;
@@ -76,6 +79,7 @@ export function Step3BillingWhenWho({
   garageName,
   selectedSchedule,
   priorityDues,
+  vmmsPriority,
   activeDueAt,
   workHours,
   categories,
@@ -281,6 +285,8 @@ export function Step3BillingWhenWho({
               </button>
             )}
           </div>
+
+          {vmmsPriority && <p className="text-caption text-muted-foreground">VMMS priority: {VMMS_PRIORITY_LABEL[vmmsPriority]}</p>}
 
           {isCustom && (
             <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-info-bg px-3 py-2">

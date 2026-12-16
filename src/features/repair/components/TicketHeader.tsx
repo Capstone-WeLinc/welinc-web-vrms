@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Callout } from '../../../components/shared/Callout';
@@ -7,6 +7,7 @@ import { PlateText } from '../../../components/shared/PlateText';
 import type { RepairTicket } from '../../../types';
 import { formatPeso } from '../../../lib/utils/format';
 import { AboutPage } from '../../help/AboutPage';
+import { VmmsInspectionDialog } from './VmmsInspectionDialog';
 
 /**
  * Boards TICKET-R5 and R6 (spec 0024, AC-11, amended by spec 0039 AC-31): the plate leads, then the model, with the
@@ -14,6 +15,7 @@ import { AboutPage } from '../../help/AboutPage';
  * ID lives in the breadcrumb, so a line under the title appears only for the VMMS, repeat and shop chips.
  */
 export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket; badge?: ReactNode; actions?: ReactNode }) {
+  const [inspectionOpen, setInspectionOpen] = useState(false);
   const hasChips = !!(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource || ticket.isRepeatRepair || ticket.outsideShopName);
   return (
     <header className="mb-4 flex flex-col gap-1.5">
@@ -33,7 +35,7 @@ export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket;
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-strong">
           {/* Spec 0029, AC-12 */}
           {(ticket.fromVmmsWorkOrder || ticket.fromVmmsSource) && (
-            <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} />
+            <FromVmmsChip workOrderNumber={ticket.fromVmmsWorkOrder} source={ticket.fromVmmsSource} onOpen={() => setInspectionOpen(true)} />
           )}
           {/* Spec 0029 (child 0005), AC-29 */}
           {ticket.isRepeatRepair && <RecurringIssueChip />}
@@ -46,6 +48,8 @@ export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket;
           )}
         </p>
       )}
+      {/* Spec 0052, AC-26 */}
+      {inspectionOpen && <VmmsInspectionDialog ticketId={ticket.id} onClose={() => setInspectionOpen(false)} />}
       {/* Spec 0029 (child 0005), AC-28: a beyond repair close and VMMS's answer */}
       {ticket.retirement && <RetirementCallout ticket={ticket} />}
       {ticket.previousTicket && (

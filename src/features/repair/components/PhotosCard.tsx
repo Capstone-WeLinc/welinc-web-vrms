@@ -121,7 +121,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
   const [viewerLoaded, setViewerLoaded] = useState(false);
   /** The photo whose move is in flight (spec 0018, AC-9). */
   const [movingId, setMovingId] = useState<string | null>(null);
-  /** The After photo whose remove is asking for a reason. */
+  /** The photo whose remove is asking for a reason. */
   const [reasonPhoto, setReasonPhoto] = useState<Attachment | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   /** The group the next file pick names: set by Before's late tile, else the server picks (spec 0018). */
@@ -216,7 +216,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
 
   /**
    * Spec 0017, AC-25: ask first, then the photo leaves the card and the viewer. An After photo on an
-   * unlocked closed ticket asks for a reason instead (RemovePhotoReasonDialog).
+   * unlocked closed ticket, and any photo from VMMS (spec 0052), asks for a reason instead.
    */
   const removePhoto = async (photo: Attachment) => {
     if (removeNeedsReason(ticket, photo)) {
@@ -487,6 +487,7 @@ export function PhotosCard({ ticket, blockedBy }: PhotosCardProps) {
         <RemovePhotoReasonDialog
           key={reasonPhoto.id}
           open
+          fromVmms={!!reasonPhoto.fromVmms}
           onOpenChange={(open) => {
             if (!open) setReasonPhoto(null);
           }}

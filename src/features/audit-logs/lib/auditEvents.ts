@@ -88,6 +88,8 @@ const EVENT_STYLES: Record<string, EventStyle> = {
   REFERRAL_OPENED_TICKET: { icon: Inbox, tone: 'bg-primary/10 text-primary' },
   // Spec 0029, AC-9, AC-10 and AC-22
   REFERRAL_ADDED: { icon: Inbox, tone: 'bg-primary/10 text-primary' },
+  // Spec 0052, AC-24
+  REFERRAL_PHOTOS_ADDED: { icon: Images, tone: 'bg-primary/10 text-primary' },
   REFERRAL_REJECTED: { icon: Undo2, tone: 'bg-muted text-muted-strong' },
   DELIVERY_RETRIED: { icon: RotateCw, tone: 'bg-primary/10 text-primary' },
   DELIVERY_DISMISSED: { icon: CircleSlash, tone: 'bg-muted text-muted-strong' },
@@ -177,6 +179,7 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   REFERRAL_OPENED_TICKET: { verb: 'opened', tail: ' from a VMMS referral', passive: ['', ' was opened from a VMMS referral'] },
   // Spec 0029, AC-9, AC-10 and AC-22. A rejection names its referral instead of a ticket
   REFERRAL_ADDED: { verb: 'added a VMMS referral to', passive: ['A VMMS referral was added to ', ''] },
+  REFERRAL_PHOTOS_ADDED: { verb: 'added inspection photos to', passive: ['VMMS inspection photos were added to ', ''] },
   REFERRAL_REJECTED: { verb: 'sent back', passive: ['', ' was sent back'] },
   DELIVERY_RETRIED: { verb: 'retried a failed message for', passive: ['A failed message for ', ' was retried'] },
   DELIVERY_DISMISSED: { verb: 'dismissed a failed message for', passive: ['A failed message for ', ' was dismissed'] },
@@ -383,6 +386,12 @@ export function photoMoveLine(event: Pick<AuditEvent, 'changes'>): string | null
   const from = PHOTO_GROUPS[kind?.before ?? ''];
   const to = PHOTO_GROUPS[kind?.after ?? ''];
   return from && to ? `Moved a photo from ${from} to ${to}` : null;
+}
+
+/** Spec 0052, AC-24: "3 photos from VMMS WO-20261216-000123". */
+export function referralPhotosLine(event: Pick<AuditEvent, 'changes'>): string {
+  const count = Number(changeOf(event, 'photos')?.after ?? 0);
+  return [`${count} ${count === 1 ? 'photo' : 'photos'} from VMMS`, changeOf(event, 'referral')?.after].filter(Boolean).join(' ');
 }
 
 /** The moved file's name, for the line under the move. */

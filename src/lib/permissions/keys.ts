@@ -32,6 +32,8 @@ export type PermissionKey =
   | 'ticket.files.add'
   | 'ticket.documents.add'
   | 'ticket.files.remove_any'
+  // Spec 0052, AC-28: a photo from the VMMS inspection
+  | 'ticket.files.remove_vmms'
   | 'ai.use'
   // Spec 0029, AC-11: VMMS referrals, BMS expedite requests and failed deliveries
   | 'integration.respond'
