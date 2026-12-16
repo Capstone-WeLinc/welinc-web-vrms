@@ -39,3 +39,20 @@ describe('the costs form’s outside shop cost (spec 0038, 0003 AC-39)', () => {
     expect(render(shopTicket({ outsourcedCost: undefined, can: { ...CAN, editCosts: true } }))).toContain('₱4,000.00');
   });
 });
+
+describe('the costs form’s part names (spec 0051, AC-13)', () => {
+  it('shows each line’s name in the part picker, under its label', () => {
+    const html = render(
+      shopTicket({
+        isLumpSum: false,
+        repairParts: [{ id: 'a', description: 'Front brake pad set', unitCost: 250, quantity: 2, subtotal: 500, partId: 'p1' }],
+      }),
+    );
+    const input = html.match(/<input[^>]*role="combobox"[^>]*>/)?.[0] ?? '';
+    expect(input).toContain('value="Front brake pad set"');
+    expect(input).toContain('name="parts.0.description"');
+    const id = input.match(/ id="([^"]+)"/)?.[1];
+    expect(html).toContain(`for="${id}"`);
+    expect(html).not.toContain('Not in the parts list');
+  });
+});

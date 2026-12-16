@@ -1,6 +1,6 @@
 import { useId, useState, type ComponentProps } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm, useWatch, type Control, type ControllerRenderProps, type UseFormSetValue } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch, type Control, type UseFormSetValue } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/field';
@@ -11,7 +11,6 @@ import { FormAlert } from '../../../components/shared/FormAlert';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { updateRepairCosts } from '../../../lib/api/repairApi';
-import type { LookupOption } from '../../../lib/api/vrmsConfigApi';
 import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { usePartsList } from '../hooks/usePartsList';
@@ -47,29 +46,24 @@ function PartSubtotal({ control, index }: { control: Control<CostValues>; index:
 function PartNameField({
   control,
   index,
-  parts,
-  field,
-  controlProps,
   setValue,
-}: {
+  value,
+  onChange,
+  ...input
+}: Omit<ComponentProps<typeof PartNameInput>, 'value' | 'onValueChange'> & {
   control: Control<CostValues>;
   index: number;
-  parts: LookupOption[] | null;
-  field: ControllerRenderProps<CostValues, `parts.${number}.description`>;
-  controlProps: Pick<ComponentProps<typeof PartNameInput>, 'id' | 'aria-invalid' | 'aria-describedby'>;
   setValue: UseFormSetValue<CostValues>;
+  value: string;
+  onChange: (text: string) => void;
 }) {
   const partId = useWatch({ control, name: `parts.${index}.partId` });
   return (
     <PartNameInput
-      {...controlProps}
-      ref={field.ref}
-      name={field.name}
-      onBlur={field.onBlur}
-      parts={parts}
-      value={{ text: field.value, partId }}
+      {...input}
+      value={{ text: value, partId }}
       onValueChange={(next) => {
-        field.onChange(next.text);
+        onChange(next.text);
         setValue(`parts.${index}.partId`, next.partId, { shouldDirty: true });
       }}
     />
@@ -173,7 +167,7 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
                   required
                   className="sm:col-span-5"
                   render={({ field, controlProps }) => (
-                    <PartNameField control={control} index={index} parts={partsList} field={field} controlProps={controlProps} setValue={setValue} />
+                    <PartNameField {...field} {...controlProps} control={control} index={index} parts={partsList} setValue={setValue} />
                   )}
                 />
                 <FormField
