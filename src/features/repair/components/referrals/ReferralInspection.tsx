@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -241,15 +241,15 @@ function ViewerOverDialog({
   const [index, setIndex] = useState(start);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   // Before the viewer has loaded it can't play its closing, so Escape closes the layer at once
-  const loading = useRef(true);
+  const [loading, setLoading] = useState(true);
   return (
-    <DialogPrimitive.Root open onOpenChange={(open) => !open && (loading.current ? onClosed() : setIndex(-1))}>
+    <DialogPrimitive.Root open onOpenChange={(open) => !open && (loading ? onClosed() : setIndex(-1))}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content ref={setRoot} aria-describedby={undefined} className="fixed inset-0 z-70 outline-none">
           <DialogPrimitive.Title className="sr-only">Inspection photos</DialogPrimitive.Title>
           {root && (
             <Suspense fallback={null}>
-              <Loaded loading={loading} />
+              <Loaded onLoaded={() => setLoading(false)} />
               <PhotoViewer
                 photos={photos}
                 index={index}
@@ -268,9 +268,8 @@ function ViewerOverDialog({
 }
 
 /** Mounts only once everything beside it in the `Suspense` has loaded. */
-function Loaded({ loading }: { loading: RefObject<boolean> }) {
-  useEffect(() => {
-    loading.current = false;
-  }, [loading]);
+function Loaded({ onLoaded }: { onLoaded: () => void }) {
+  const loaded = useEffectEvent(onLoaded);
+  useEffect(() => loaded(), []);
   return null;
 }
