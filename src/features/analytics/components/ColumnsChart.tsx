@@ -26,7 +26,7 @@ import {
 } from '../lib/numbers';
 
 interface ColumnsChartProps {
-  numberKey: 'closed' | 'spend';
+  numberKey: 'closed' | 'spend' | 'replaced';
   bucket: AnalyticsBucket;
   series: AnalyticsSeriesPoint[];
 }

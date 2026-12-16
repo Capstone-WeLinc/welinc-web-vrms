@@ -281,7 +281,7 @@ export interface UpdateCostsPayload {
   laborCost?: number;
   /** Sent only with `can.editShopCost` (spec 0038, 0003 AC-39); left out, the server keeps it. */
   outsourcedCost?: number;
-  parts?: { description: string; unitCost: number; quantity: number; knowledgeEntryPartId?: string }[];
+  parts?: { description: string; unitCost: number; quantity: number; knowledgeEntryPartId?: string; partId?: string }[];
   lastUpdatedAt: string;
 }
 

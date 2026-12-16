@@ -486,6 +486,50 @@
   }
 }
 
+/* One row of the number list. Spec 0051, AC-22: eight rows must fit a 1366x768 laptop, so on a short
+   screen the value moves up beside the label and the trend line shrinks under it. */
+@utility analytics-number-row {
+  display: grid;
+  grid-template: "label trend" auto "value trend" auto "change trend" auto / minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding-block: 0.375rem;
+
+  & > [data-part="label"] {
+    grid-area: label;
+  }
+
+  & > [data-part="value"] {
+    grid-area: value;
+  }
+
+  & > [data-part="change"] {
+    grid-area: change;
+  }
+
+  & > [data-part="trend"] {
+    grid-area: trend;
+  }
+
+  @media (width >= 48rem) and (height < 55rem) {
+    grid-template: "label value" auto "change trend" auto / minmax(0, 1fr) auto;
+    padding-block: 0.125rem;
+
+    & > [data-part="value"] {
+      margin-top: 0;
+      justify-self: end;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    & > [data-part="trend"] {
+      justify-self: end;
+      width: 2.875rem;
+      height: 1.125rem;
+    }
+  }
+}
+
 /* Peso figures are wide: the middle list takes the width it needs, the outer two share the rest */
 @utility analytics-money-lists {
   @media (width >= 64rem) {

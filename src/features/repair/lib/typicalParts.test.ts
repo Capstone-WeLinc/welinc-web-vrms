@@ -11,14 +11,14 @@ describe('typical parts', () => {
     expect(choiceErrors(added)).toEqual({});
   });
 
-  it('keeps the current rows with their guide link and the labor cost', () => {
+  it('keeps the current rows with their guide and Parts list links and the labor cost', () => {
     const payload = typicalPartsPayload(
-      { laborCost: 800, updatedAt: 't', repairParts: [{ id: 'p', description: 'Seal', unitCost: 50, quantity: 2, subtotal: 100, knowledgeEntryPartId: 'l9' }] },
+      { laborCost: 800, updatedAt: 't', repairParts: [{ id: 'p', description: 'Seal', unitCost: 50, quantity: 2, subtotal: 100, knowledgeEntryPartId: 'l9', partId: 'p-seal' }] },
       partChoices([line]),
     );
     expect(payload.laborCost).toBe(800);
     expect(payload.parts).toEqual([
-      { description: 'Seal', unitCost: 50, quantity: 2, knowledgeEntryPartId: 'l9' },
+      { description: 'Seal', unitCost: 50, quantity: 2, knowledgeEntryPartId: 'l9', partId: 'p-seal' },
       { description: 'Master cylinder', unitCost: 2500, quantity: 1, knowledgeEntryPartId: 'l1' },
     ]);
   });

@@ -42,6 +42,7 @@ export function typicalPartsPayload(ticket: Pick<RepairTicket, 'repairParts' | '
         unitCost: Number(p.unitCost),
         quantity: p.quantity,
         ...(p.knowledgeEntryPartId ? { knowledgeEntryPartId: p.knowledgeEntryPartId } : {}),
+        ...(p.partId ? { partId: p.partId } : {}),
       })),
       ...choices
         .filter((c) => c.checked)

@@ -21,7 +21,7 @@ export async function getAiOutcomes(range: { from?: string; to?: string } = {}):
   return (await api.get<AiOutcomes>('/vrms/ai/outcomes', { params: range })).data;
 }
 
-export const NUMBER_KEYS = ['closed', 'days', 'ontime', 'spend', 'repeat', 'first', 'ai'] as const;
+export const NUMBER_KEYS = ['closed', 'days', 'ontime', 'spend', 'repeat', 'first', 'replaced', 'ai'] as const;
 export type NumberKey = (typeof NUMBER_KEYS)[number];
 
 export const ANALYTICS_PERIODS = [
@@ -126,6 +126,32 @@ export interface AnalyticsModelRow {
   count: number;
 }
 
+/** Spec 0051, AC-25: `listed` is false for a typed part that is not on the Parts list. */
+export interface AnalyticsPartRow {
+  key: string;
+  name: string;
+  listed: boolean;
+  units: number;
+  repairs: number;
+  neededAgain: number;
+  /** A percent, null under the fewest repairs a rate needs. */
+  neededAgainShare: number | null;
+}
+
+/** Spec 0051, AC-27: from the last 90 days, whatever the page's dates. */
+export interface KeepOnHandRow {
+  key: string;
+  name: string;
+  listed: boolean;
+  units: number;
+  repairs: number;
+  perMonth: number;
+  /** The models it went on, most units first. */
+  models: string[];
+  holds: number;
+  heldDays: number;
+}
+
 export interface AnalyticsGuideRow {
   entryId: string;
   name: string;
@@ -148,6 +174,11 @@ export interface AnalyticsNumberDetail {
   models?: AnalyticsModelRow[];
   guides?: AnalyticsGuideRow[];
   repeatDays?: number;
+  // Spec 0051, AC-32: only on `replaced`
+  topParts?: AnalyticsPartRow[];
+  keepOnHand?: KeepOnHandRow[];
+  lumpSumRepairs?: number;
+  keepOnHandLumpSumRepairs?: number;
 }
 
 export interface AnalyticsChoice {

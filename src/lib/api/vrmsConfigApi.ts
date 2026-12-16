@@ -76,6 +76,12 @@ export async function getLookup(list: 'corporation' | 'vehicle_type' | 'outsourc
   return response.data;
 }
 
+/** The active Parts list (spec 0051, AC-13); quiet, since a part name can always be typed. */
+export async function getPartsList(): Promise<LookupOption[]> {
+  const response = await api.get<LookupOption[]>('/vrms/lookups/part', { quiet: true });
+  return response.data;
+}
+
 export interface OpenWork {
   total: number;
   /** Every open status as a key, zeros included. */

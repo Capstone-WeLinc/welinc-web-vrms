@@ -9,6 +9,7 @@ import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getHoldReasons, type HoldReason, type StartHoldBody } from '../../../../lib/api/holdsApi';
 import { guardedClose } from '../../hooks/useEditSession';
+import { usePartsList } from '../../hooks/usePartsList';
 import {
   expectedAtError,
   HOLD_NOTE_MAX,
@@ -22,6 +23,7 @@ import {
   partsPayload,
   type HoldPartDraft,
 } from '../../lib/hold';
+import { PartNameInput } from '../PartNameInput';
 import { HoldDateField, type HoldDateValue } from './HoldDateField';
 
 interface PutOnHoldDialogProps {
@@ -75,6 +77,7 @@ export function PutOnHoldDialog({ open, onOpenChange, repairNumber, approver, on
 
   const reason = reasons?.find((r) => r.id === reasonId);
   const parts = needsParts(reason?.code);
+  const partsList = usePartsList(open && parts);
   const noteRequired = needsNote(reason?.code);
   const expected = holdDateFrom(date);
   const dateProblem = expectedAtError(expected, now);
@@ -169,16 +172,19 @@ export function PutOnHoldDialog({ open, onOpenChange, repairNumber, approver, on
                 const problem = touched ? rowProblems[i] : null;
                 return (
                   <li key={row.key} className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Input
-                        value={row.name}
-                        onChange={(e) => setRow(row.key, { name: e.target.value })}
-                        placeholder="Part name"
-                        aria-label={`Part ${i + 1} name`}
-                        maxLength={PART_NAME_MAX + 20}
-                        aria-invalid={problem !== null && problem !== undefined}
-                        className="h-11 min-w-0 flex-1 basis-40 md:h-9"
-                      />
+                    <div className="flex flex-wrap items-start gap-2">
+                      <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
+                        <PartNameInput
+                          value={{ text: row.name, partId: row.partId }}
+                          parts={partsList}
+                          onValueChange={(next) => setRow(row.key, { name: next.text, partId: next.partId })}
+                          placeholder="Part name"
+                          aria-label={`Part ${i + 1} name`}
+                          maxLength={PART_NAME_MAX + 20}
+                          aria-invalid={problem !== null && problem !== undefined}
+                          className="h-11 md:h-9"
+                        />
+                      </div>
                       <Input
                         value={row.quantity}
                         onChange={(e) => setRow(row.key, { quantity: e.target.value })}
