@@ -26,7 +26,7 @@ const CARD_CLASS =
 function Sparkline({ trend }: { trend: (number | null)[] }) {
   const valid = trend.filter((v): v is number => v !== null);
   if (valid.length < 2 || trend.length < 2) {
-    return <span aria-hidden="true" className="shrink-0" style={{ width: 76, height: 30 }} />;
+    return <span aria-hidden="true" data-part="trend" className="h-7.5 w-19 shrink-0" />;
   }
 
   const lo = Math.min(...valid);
@@ -63,7 +63,7 @@ function Sparkline({ trend }: { trend: (number | null)[] }) {
   }
 
   return (
-    <svg aria-hidden="true" width={76} height={30} className="shrink-0">
+    <svg aria-hidden="true" data-part="trend" viewBox="0 0 76 30" className="h-7.5 w-19 shrink-0">
       {segments.map((seg, idx) =>
         seg.length >= 2 ? (
           <polyline
@@ -112,13 +112,11 @@ export function NumberList({
     return (
       <section aria-label="Key numbers" aria-busy="true" className={cn(CARD_CLASS, 'justify-between gap-1')}>
         {Array.from({ length: skeletonCount }).map((_, idx) => (
-          <div key={idx} className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5">
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-28" />
-              <Skeleton className="h-6 w-20" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-            <Skeleton className="h-7 w-16 shrink-0" />
+          <div key={idx} className="analytics-number-row gap-y-1.5 rounded-lg px-3.5">
+            <Skeleton data-part="label" className="h-3.5 w-28" />
+            <Skeleton data-part="value" className="h-6 w-20" />
+            <Skeleton data-part="change" className="h-3 w-24" />
+            <Skeleton data-part="trend" className="h-7 w-16" />
           </div>
         ))}
       </section>
@@ -140,66 +138,66 @@ export function NumberList({
             aria-pressed={selectedKey !== null ? active : undefined}
             onClick={() => onPick(item.key)}
             className={cn(
-              'flex w-full items-center justify-between gap-3 rounded-lg px-3.5 py-1.5 text-left transition-colors duration-(--duration-press) ease-enter outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
+              'analytics-number-row w-full rounded-lg px-3.5 text-left transition-colors duration-(--duration-press) ease-enter outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
               active ? 'bg-info-bg' : 'hover:bg-accent',
             )}
           >
-            <span className="min-w-0 flex-1">
+            <span
+              data-part="label"
+              className={cn(
+                'block truncate text-body',
+                active ? 'font-semibold text-primary' : 'font-medium text-muted-strong',
+              )}
+            >
+              {meta.label}
+            </span>
+
+            {item.value === null ? (
+              <span data-part="value" className="mt-0.5 block text-group font-semibold text-muted-foreground">
+                {tooFewText(item.key)}
+              </span>
+            ) : (
               <span
+                data-part="value"
                 className={cn(
-                  'block truncate text-body',
-                  active ? 'font-semibold text-primary' : 'font-medium text-muted-strong',
+                  'mt-0.5 block text-title text-foreground tabular-nums',
+                  money && 'font-mono',
                 )}
               >
-                {meta.label}
+                {formatHeadlineValue(item.key, item.value)}
               </span>
+            )}
 
-              {item.value === null ? (
-                <span className="mt-0.5 block text-group font-semibold text-muted-foreground">
-                  {tooFewText(item.key)}
-                </span>
+            <span data-part="change" className="block truncate text-caption text-muted-foreground">
+              {change.kind === 'changed' ? (
+                <>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      change.tone === 'good'
+                        ? 'text-success'
+                        : change.tone === 'bad'
+                          ? 'text-destructive'
+                          : 'text-muted-strong',
+                    )}
+                  >
+                    {change.direction}
+                  </span>{' '}
+                  from{' '}
+                  <span className={cn('tabular-nums', money && 'font-mono')}>
+                    {change.previousText}
+                  </span>
+                </>
+              ) : change.kind === 'before_only' ? (
+                <>
+                  <span className={cn('tabular-nums', money && 'font-mono')}>
+                    {change.previousText}
+                  </span>{' '}
+                  before
+                </>
               ) : (
-                <span
-                  className={cn(
-                    'mt-0.5 block text-title text-foreground tabular-nums',
-                    money && 'font-mono',
-                  )}
-                >
-                  {formatHeadlineValue(item.key, item.value)}
-                </span>
+                change.text
               )}
-
-              <span className="block truncate text-caption text-muted-foreground">
-                {change.kind === 'changed' ? (
-                  <>
-                    <span
-                      className={cn(
-                        'font-medium',
-                        change.tone === 'good'
-                          ? 'text-success'
-                          : change.tone === 'bad'
-                            ? 'text-destructive'
-                            : 'text-muted-strong',
-                      )}
-                    >
-                      {change.direction}
-                    </span>{' '}
-                    from{' '}
-                    <span className={cn('tabular-nums', money && 'font-mono')}>
-                      {change.previousText}
-                    </span>
-                  </>
-                ) : change.kind === 'before_only' ? (
-                  <>
-                    <span className={cn('tabular-nums', money && 'font-mono')}>
-                      {change.previousText}
-                    </span>{' '}
-                    before
-                  </>
-                ) : (
-                  change.text
-                )}
-              </span>
             </span>
 
             <Sparkline trend={item.trend} />

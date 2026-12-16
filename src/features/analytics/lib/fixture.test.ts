@@ -11,7 +11,7 @@ import {
 describe('analytics fixture consistency', () => {
   const now = new Date('2026-12-08T10:00:00+08:00');
 
-  it('agrees across /numbers and /numbers/:key for all seven metrics', () => {
+  it('agrees across /numbers and /numbers/:key for every metric', () => {
     const list = getFixtureNumbers({}, {}, now);
     expect(list.numbers.map((n) => n.key)).toEqual([...NUMBER_KEYS]);
     expect(list.minRepairs).toBe(FIXTURE_MIN_REPAIRS);

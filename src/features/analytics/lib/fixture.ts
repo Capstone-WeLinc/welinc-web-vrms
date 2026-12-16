@@ -4,18 +4,24 @@ import type {
   AnalyticsGarageRow,
   AnalyticsGuideRow,
   AnalyticsIssueTypeRow,
+  AnalyticsModelRow,
   AnalyticsNumberDetail,
   AnalyticsNumbersResponse,
   AnalyticsNumberSummary,
+  AnalyticsPartRow,
   AnalyticsQueryParams,
   AnalyticsSeriesParts,
   AnalyticsSeriesPoint,
   AnalyticsTruckRow,
+  KeepOnHandRow,
   NumberKey,
 } from '@/lib/api/analyticsApi';
+import { NUMBER_KEYS } from '@/lib/api/analyticsApi';
 import { buildBuckets, chooseBucket, isTotalNumber } from './numbers';
 import {
+  addIsoDays,
   dayToIso,
+  diffIsoDays,
   isInvalidCustomPeriod,
   manilaDay,
   normDay,
@@ -76,6 +82,23 @@ const GUIDES = [
   { id: 'kb-alternator-24v', name: '24V alternator regulator bench test', catIdx: 5 },
 ] as const;
 
+// Spec 0051: the parts each issue type's repairs take; the last one is typed, not on the Parts list
+const PARTS: readonly (readonly { name: string; listed: boolean }[])[] = [
+  [{ name: 'Clutch disc', listed: true }, { name: 'Clutch pressure plate', listed: true }],
+  [{ name: 'Injector seal washer', listed: true }, { name: 'Fuel filter', listed: true }],
+  [{ name: 'Front brake pad set', listed: true }, { name: 'Brake pads front (set)', listed: false }],
+  [{ name: 'Leaf spring bushing', listed: true }],
+  [{ name: 'Radiator hose', listed: true }],
+  [{ name: 'Alternator drive belt', listed: true }],
+  [{ name: 'Door latch', listed: false }],
+];
+
+interface FactPart {
+  name: string;
+  listed: boolean;
+  units: number;
+}
+
 interface FactIssue {
   categoryId: string | null;
   isRepeat: boolean;
@@ -94,6 +117,8 @@ interface FactTicket {
   outsideCost: number;
   totalCost: number;
   closedOutsideShop: boolean;
+  /** Empty when the parts were saved as one lump sum. */
+  parts: FactPart[];
   issues: FactIssue[];
 }
 
@@ -246,6 +271,12 @@ function buildDataset(now: Date): FactDataset {
         outsideCost,
         totalCost,
         closedOutsideShop,
+        parts:
+          i % 9 === 4
+            ? []
+            : PARTS[primaryCatIdx]
+                .filter((_, p) => p === 0 || i % 4 === 1)
+                .map((part) => ({ ...part, units: 1 + ((i + seq) % 3 === 0 ? 1 : 0) })),
         issues,
       });
 
@@ -313,6 +344,93 @@ function filterSuggestions(
   });
 }
 
+const unitsOf = (tickets: readonly FactTicket[]) =>
+  tickets.reduce((sum, t) => sum + t.parts.reduce((n, p) => n + p.units, 0), 0);
+
+const modelOf = (vehicleId: string) => TRUCKS.find((t) => t.id === vehicleId)?.model ?? '';
+
+/** Spec 0051, AC-24: units per truck model, top 7. */
+function buildPartModels(tickets: readonly FactTicket[]): AnalyticsModelRow[] {
+  const byModel = new Map<string, FactTicket[]>();
+  for (const ticket of tickets) {
+    if (ticket.parts.length === 0) continue;
+    const label = modelOf(ticket.vehicleId);
+    byModel.set(label, [...(byModel.get(label) ?? []), ticket]);
+  }
+  return [...byModel]
+    .map(([label, rows]) => ({
+      key: label.toLowerCase(),
+      label,
+      trucks: new Set(rows.map((t) => t.vehicleId)).size,
+      value: unitsOf(rows),
+      sample: rows.length,
+      count: 0,
+    }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+    .slice(0, 7);
+}
+
+/** Spec 0051, AC-25: needed again when the truck got the part on a repair within the window after. */
+function buildTopParts(tickets: readonly FactTicket[], all: readonly FactTicket[]): AnalyticsPartRow[] {
+  return partGroups(tickets)
+    .map(({ name, listed, units, repairs }) => {
+      const neededAgain = repairs.filter((t) =>
+        all.some(
+          (later) =>
+            later.vehicleId === t.vehicleId &&
+            later.closedDate > t.closedDate &&
+            diffIsoDays(t.closedDate, later.closedDate) <= FIXTURE_REPEAT_DAYS &&
+            later.parts.some((p) => p.name === name),
+        ),
+      ).length;
+      return {
+        key: partKey(name, listed),
+        name,
+        listed,
+        units,
+        repairs: repairs.length,
+        neededAgain,
+        neededAgainShare: repairs.length >= FIXTURE_MIN_REPAIRS ? (neededAgain / repairs.length) * 100 : null,
+      };
+    })
+    .sort((a, b) => b.units - a.units || b.repairs - a.repairs || a.name.localeCompare(b.name))
+    .slice(0, 10);
+}
+
+/** Spec 0051, AC-27: over the last 90 days; the first part on the list also waited on a hold. */
+function buildKeepOnHand(tickets: readonly FactTicket[]): KeepOnHandRow[] {
+  return partGroups(tickets)
+    .filter((g) => g.repairs.length >= 2)
+    .map(({ name, listed, units, repairs }) => ({
+      key: partKey(name, listed),
+      name,
+      listed,
+      units,
+      repairs: repairs.length,
+      perMonth: Math.ceil((units * 30) / 90),
+      models: [...new Set(repairs.map((t) => modelOf(t.vehicleId)))],
+      holds: name === 'Clutch disc' ? 2 : 0,
+      heldDays: name === 'Clutch disc' ? 8 : 0,
+    }))
+    .sort((a, b) => b.perMonth - a.perMonth || b.heldDays - a.heldDays || a.name.localeCompare(b.name))
+    .slice(0, 10);
+}
+
+const partKey = (name: string, listed: boolean) => `${listed ? 'p' : 't'}:${name.toLowerCase()}`;
+
+function partGroups(tickets: readonly FactTicket[]) {
+  const groups = new Map<string, { name: string; listed: boolean; units: number; repairs: FactTicket[] }>();
+  for (const ticket of tickets) {
+    for (const part of ticket.parts) {
+      const group = groups.get(part.name) ?? { name: part.name, listed: part.listed, units: 0, repairs: [] };
+      group.units += part.units;
+      group.repairs.push(ticket);
+      groups.set(part.name, group);
+    }
+  }
+  return [...groups.values()];
+}
+
 function computeMetricValue(
   key: NumberKey,
   tickets: readonly FactTicket[],
@@ -359,6 +477,10 @@ function computeMetricValue(
       const fixed = matchingIssues.filter((iss) => iss.fixedFirstTime).length;
       return { value: (fixed / sample) * 100, sample };
     }
+    case 'replaced': {
+      const withParts = tickets.filter((t) => t.parts.length > 0);
+      return { value: unitsOf(withParts), sample: withParts.length };
+    }
     case 'ai': {
       const sample = suggestions.length;
       if (sample < minRepairs) return { value: null, sample };
@@ -393,7 +515,7 @@ function computeParts(
 }
 
 function worstFirstOrder(key: NumberKey): 'desc' | 'asc' {
-  return key === 'closed' || key === 'days' || key === 'spend' || key === 'repeat' ? 'desc' : 'asc';
+  return key === 'closed' || key === 'days' || key === 'spend' || key === 'repeat' || key === 'replaced' ? 'desc' : 'asc';
 }
 
 function sortBreakdownRows<T extends { name: string; value: number | null; sample: number }>(
@@ -461,7 +583,7 @@ function buildTruckRows(
   tickets: readonly FactTicket[],
   categoryFilter?: string,
 ): AnalyticsTruckRow[] {
-  if (key === 'ai') return [];
+  if (key === 'ai' || key === 'replaced') return [];
   const byVehicle = new Map<string, FactTicket[]>();
   for (const t of tickets) {
     const list = byVehicle.get(t.vehicleId);
@@ -584,11 +706,11 @@ export function getFixtureNumbers(
     catFilter,
   );
 
-  const keys: NumberKey[] = ['closed', 'days', 'ontime', 'spend', 'repeat', 'first', 'ai'].filter((k) => {
+  const keys = NUMBER_KEYS.filter((k) => {
     if (k === 'spend' && !canViewCosts) return false;
     if (k === 'ai' && !aiOn) return false;
     return true;
-  }) as NumberKey[];
+  });
 
   const numbers: AnalyticsNumberSummary[] = keys.map((key) => {
     const cur = computeMetricValue(key, curTickets, curSuggestions, FIXTURE_MIN_REPAIRS, catFilter);
@@ -709,6 +831,17 @@ export function getFixtureNumberDetail(
   }
   if (key === 'first') {
     detail.repeatDays = FIXTURE_REPEAT_DAYS;
+  }
+  if (key === 'replaced') {
+    const todayIso = dayToIso(manilaDay(now));
+    const last90 = filterTickets(dataset.tickets, addIsoDays(todayIso, -89), addIsoDays(todayIso, 1), params.garageId, catFilter);
+    detail.issueTypes = [];
+    detail.models = buildPartModels(curTickets);
+    detail.repeatDays = FIXTURE_REPEAT_DAYS;
+    detail.topParts = buildTopParts(curTickets, dataset.tickets);
+    detail.keepOnHand = buildKeepOnHand(last90);
+    detail.lumpSumRepairs = curTickets.filter((t) => t.parts.length === 0).length;
+    detail.keepOnHandLumpSumRepairs = last90.filter((t) => t.parts.length === 0).length;
   }
 
   return detail;

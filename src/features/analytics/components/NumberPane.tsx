@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import type { AnalyticsNumberDetail, NumberKey } from '@/lib/api/analyticsApi';
 import {
   buildDrillHref,
@@ -13,9 +14,11 @@ import {
   NUMBER_META,
   tooFewText,
 } from '../lib/numbers';
+import { lumpSumNote, partsHeadline } from '../lib/parts';
 import { AiDetails } from './AiDetails';
 import { BreakdownBars } from './BreakdownBars';
 import { ColumnsChart } from './ColumnsChart';
+import { KeepOnHandCard, PartsLists } from './PartsLists';
 import { TrendChart } from './TrendChart';
 
 interface NumberPaneProps {
@@ -138,7 +141,8 @@ export function NumberPane({
     numberKey !== 'ai' &&
     (closedRepairsCount !== undefined
       ? closedRepairsCount === 0
-      : detail.sample === 0 && (detail.value === 0 || detail.value === null));
+      : // Closed repairs can have no part lines, so Parts replaced can't tell by itself
+        numberKey !== 'replaced' && detail.sample === 0 && (detail.value === 0 || detail.value === null));
 
   if (noClosedRepairs) {
     return (
@@ -160,6 +164,16 @@ export function NumberPane({
             Reset
           </Button>
         )}
+        {/* Spec 0051, AC-27: the last 90 days don't follow the page's dates */}
+        {numberKey === 'replaced' && (
+          <div className="mt-5">
+            <KeepOnHandCard
+              rows={detail.keepOnHand ?? []}
+              lumpSumRepairs={detail.keepOnHandLumpSumRepairs}
+              modelFiltered={model !== null}
+            />
+          </div>
+        )}
       </section>
     );
   }
@@ -171,6 +185,8 @@ export function NumberPane({
     categoryFiltered,
   });
   const comeBackNote = canStillComeBackNote(numberKey, detail.period.to, detail.repeatDays);
+  const partsPane = numberKey === 'replaced';
+  const lumpSums = partsPane ? lumpSumNote(detail.lumpSumRepairs) : null;
   const drillHref = buildDrillHref(numberKey, detail.period, { garageId, categoryId, model });
 
   const totalMetric = isTotalNumber(numberKey);
@@ -196,9 +212,15 @@ export function NumberPane({
                 {tooFewText(numberKey)}
               </span>
             )}
+            {partsPane && detail.value !== null && (
+              <span className="text-small font-medium text-muted-strong tabular-nums">
+                {partsHeadline(detail.value, detail.sample)}
+              </span>
+            )}
           </div>
           {sentence && <p className="mt-0.5 text-body text-muted-foreground">{sentence}</p>}
-          {comeBackNote && <p className="mt-0.5 text-small text-muted-foreground">{comeBackNote}</p>}
+          {lumpSums && <p className="mt-0.5 text-small text-muted-foreground">{lumpSums}</p>}
+          {comeBackNote && !partsPane && <p className="mt-0.5 text-small text-muted-foreground">{comeBackNote}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -251,7 +273,7 @@ export function NumberPane({
       <div className="mt-3 flex min-h-44 flex-1 flex-col">
         {totalMetric ? (
           <ColumnsChart
-            numberKey={numberKey as 'closed' | 'spend'}
+            numberKey={numberKey as 'closed' | 'spend' | 'replaced'}
             bucket={detail.bucket}
             series={detail.series}
           />
@@ -260,7 +282,8 @@ export function NumberPane({
         )}
       </div>
 
-      <div className="mt-4 shrink-0 border-t border-divider pt-4">
+      {/* Parts replaced has only By garage and By truck model here, so both picked leaves nothing */}
+      <div className={cn('mt-4 shrink-0 border-t border-divider pt-4', partsPane && garageFiltered && model !== null && 'hidden')}>
         <BreakdownBars
           numberKey={numberKey}
           garages={detail.garages}
@@ -275,6 +298,12 @@ export function NumberPane({
           onSelectModel={onSelectModel}
         />
       </div>
+
+      {partsPane && (
+        <div className="mt-5 shrink-0">
+          <PartsLists detail={detail} modelFiltered={model !== null} comeBackNote={comeBackNote} />
+        </div>
+      )}
 
       {numberKey === 'ai' && aiDetailsOpen && <AiDetails period={detail.period} />}
     </section>

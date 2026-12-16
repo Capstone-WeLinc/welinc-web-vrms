@@ -61,6 +61,13 @@ export const NUMBER_META: Record<NumberKey, NumberMeta> = {
     good: 'up',
     trucksHeading: 'Most second tries',
   },
+  // Spec 0051, AC-22
+  replaced: {
+    label: 'Parts replaced',
+    kind: 'total',
+    good: 'neither',
+    trucksHeading: 'Most replaced parts',
+  },
   ai: {
     label: 'AI suggestions used',
     kind: 'rate',
@@ -102,6 +109,7 @@ export function formatHeadlineValue(key: NumberKey, value: number | null): strin
   if (value === null) return tooFewText(key);
   switch (key) {
     case 'closed':
+    case 'replaced':
       return Math.round(value).toLocaleString('en-US');
     case 'days':
       return value.toFixed(1);
@@ -431,6 +439,7 @@ export function buildPaneSentence(
     spend: 'Most spent',
     repeat: 'Most common',
     first: 'Needs a second try most',
+    replaced: 'Most fitted',
     ai: 'Used least',
   };
 
@@ -445,7 +454,7 @@ export function canStillComeBackNote(
   repeatDays: number | undefined,
   now: Date = new Date(),
 ): string | null {
-  if (key !== 'first' || !repeatDays || repeatDays <= 0) return null;
+  if ((key !== 'first' && key !== 'replaced') || !repeatDays || repeatDays <= 0) return null;
   const cutoff = addIsoDays(manilaTodayIso(now), -repeatDays);
   if (!cutoff || periodTo <= cutoff) return null;
   return `Repairs from the last ${repeatDays} days can still come back.`;
@@ -469,6 +478,7 @@ export function buildDrillHref(
   let reportPath = '/reports/completed-repairs';
   switch (key) {
     case 'closed':
+    case 'replaced':
       break;
     case 'days':
       params.set('sort', 'turnaroundDays');

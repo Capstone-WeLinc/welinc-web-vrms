@@ -65,13 +65,15 @@ export function BreakdownBars({
   onSelectModel,
 }: BreakdownBarsProps) {
   const showGarages = !garageFiltered;
-  const showIssueTypes = !categoryFiltered;
+  // Spec 0051, AC-24: Parts replaced shows garages and models here; its parts lists sit below
+  const partsPane = numberKey === 'replaced';
+  const showIssueTypes = !categoryFiltered && !partsPane;
   const money = isMoneyNumber(numberKey);
   const meta = NUMBER_META[numberKey];
 
-  // Spec 0051, AC-20: a By truck model list on the Comeback rate pane, until a model is picked
+  // Spec 0051, AC-20 and AC-24: By truck model on Comeback rate and Parts replaced, until a model is picked
   const showModels = !modelFiltered && models !== undefined && onSelectModel !== undefined;
-  const visibleColumns = (showGarages ? 1 : 0) + (showIssueTypes ? 1 : 0) + (showModels ? 1 : 0) + 1;
+  const visibleColumns = (showGarages ? 1 : 0) + (showIssueTypes ? 1 : 0) + (showModels ? 1 : 0) + (partsPane ? 0 : 1);
   const gridCols =
     visibleColumns === 4
       ? 'grid-cols-1 md:grid-cols-2 2xl:grid-cols-4'
@@ -282,7 +284,8 @@ export function BreakdownBars({
                           )}
                         </span>
                         <span className="text-caption text-muted-foreground tabular-nums">
-                          {model.count.toLocaleString('en-US')} of {sampleLabel(numberKey, model.sample)}
+                          {!partsPane && `${model.count.toLocaleString('en-US')} of `}
+                          {sampleLabel(numberKey, model.sample)}
                         </span>
                       </button>
                     </TooltipTrigger>
@@ -302,98 +305,100 @@ export function BreakdownBars({
           </div>
         )}
 
-        <div>
-          <h3 className="text-group text-foreground">{meta.trucksHeading}</h3>
-          {numberKey === 'ai' ? (
-            shownGuides.length === 0 ? (
-              <p className="mt-2 text-small text-muted-foreground">
-                No guides suggested in these dates.
-              </p>
-            ) : (
-              <table className="mt-2 w-full text-small">
-                <thead>
-                  <tr className="text-left text-label">
-                    <th scope="col" className="pb-1 font-medium">
-                      Guide
-                    </th>
-                    <th scope="col" className="pb-1 pl-2 text-right font-medium">
-                      Shown
-                    </th>
-                    <th scope="col" className="pb-1 pl-2 text-right font-medium">
-                      Used
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-divider">
-                  {shownGuides.map((guide) => (
-                    <tr key={guide.entryId}>
-                      <td className="py-1.5 pr-2">
-                        <Link
-                          to={`/knowledge-base/${guide.entryId}`}
-                          className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {guide.name}
-                        </Link>
-                      </td>
-                      <td className="py-1.5 pl-2 text-right text-foreground tabular-nums">
-                        {guide.shown.toLocaleString('en-US')}
-                      </td>
-                      <td className="py-1.5 pl-2 text-right font-medium text-foreground tabular-nums">
-                        {guide.used.toLocaleString('en-US')}
-                      </td>
+        {!partsPane && (
+          <div>
+            <h3 className="text-group text-foreground">{meta.trucksHeading}</h3>
+            {numberKey === 'ai' ? (
+              shownGuides.length === 0 ? (
+                <p className="mt-2 text-small text-muted-foreground">
+                  No guides suggested in these dates.
+                </p>
+              ) : (
+                <table className="mt-2 w-full text-small">
+                  <thead>
+                    <tr className="text-left text-label">
+                      <th scope="col" className="pb-1 font-medium">
+                        Guide
+                      </th>
+                      <th scope="col" className="pb-1 pl-2 text-right font-medium">
+                        Shown
+                      </th>
+                      <th scope="col" className="pb-1 pl-2 text-right font-medium">
+                        Used
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          ) : shownTrucks.length === 0 ? (
-            <p className="mt-2 text-small text-muted-foreground">None in these dates.</p>
-          ) : (
-            <div className="mt-2 flex flex-col gap-1">
-              {shownTrucks.map((truck) => (
-                <Tooltip key={truck.vehicleId}>
-                  <TooltipTrigger asChild>
-                    <span className="block">
-                      <TruckHistoryLink
-                        vehicleId={truck.vehicleId}
-                        plate={truck.plate}
-                        className="flex min-h-7 w-full items-center gap-2.5 rounded-md text-left no-underline hover:bg-accent hover:no-underline"
-                      >
-                        <PlateText plate={truck.plate} className={money ? 'flex-1' : 'w-20 shrink-0'} />
-                        {!money && (
-                          <span aria-hidden="true" className="block h-3 min-w-0 flex-1">
-                            <span
-                              className="block h-full rounded-r-sm bg-chart-1"
-                              style={{ width: barWidthPercent(truck.value, truckMax) }}
-                            />
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            'shrink-0 text-right text-small font-medium whitespace-nowrap text-foreground tabular-nums',
-                            money && 'font-mono',
-                          )}
+                  </thead>
+                  <tbody className="divide-y divide-divider">
+                    {shownGuides.map((guide) => (
+                      <tr key={guide.entryId}>
+                        <td className="py-1.5 pr-2">
+                          <Link
+                            to={`/knowledge-base/${guide.entryId}`}
+                            className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {guide.name}
+                          </Link>
+                        </td>
+                        <td className="py-1.5 pl-2 text-right text-foreground tabular-nums">
+                          {guide.shown.toLocaleString('en-US')}
+                        </td>
+                        <td className="py-1.5 pl-2 text-right font-medium text-foreground tabular-nums">
+                          {guide.used.toLocaleString('en-US')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            ) : shownTrucks.length === 0 ? (
+              <p className="mt-2 text-small text-muted-foreground">None in these dates.</p>
+            ) : (
+              <div className="mt-2 flex flex-col gap-1">
+                {shownTrucks.map((truck) => (
+                  <Tooltip key={truck.vehicleId}>
+                    <TooltipTrigger asChild>
+                      <span className="block">
+                        <TruckHistoryLink
+                          vehicleId={truck.vehicleId}
+                          plate={truck.plate}
+                          className="flex min-h-7 w-full items-center gap-2.5 rounded-md text-left no-underline hover:bg-accent hover:no-underline"
                         >
-                          {formatTruckValue(numberKey, truck.value)}
-                        </span>
-                      </TruckHistoryLink>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={4}>
-                    <div className="flex flex-col">
-                      <span>{truck.model}</span>
-                      <span>{truck.garage}</span>
-                      <span>
-                        {truck.repairs.toLocaleString('en-US')}{' '}
-                        {truck.repairs === 1 ? 'repair' : 'repairs'}
+                          <PlateText plate={truck.plate} className={money ? 'flex-1' : 'w-20 shrink-0'} />
+                          {!money && (
+                            <span aria-hidden="true" className="block h-3 min-w-0 flex-1">
+                              <span
+                                className="block h-full rounded-r-sm bg-chart-1"
+                                style={{ width: barWidthPercent(truck.value, truckMax) }}
+                              />
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              'shrink-0 text-right text-small font-medium whitespace-nowrap text-foreground tabular-nums',
+                              money && 'font-mono',
+                            )}
+                          >
+                            {formatTruckValue(numberKey, truck.value)}
+                          </span>
+                        </TruckHistoryLink>
                       </span>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              ))}
-            </div>
-          )}
-        </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={4}>
+                      <div className="flex flex-col">
+                        <span>{truck.model}</span>
+                        <span>{truck.garage}</span>
+                        <span>
+                          {truck.repairs.toLocaleString('en-US')}{' '}
+                          {truck.repairs === 1 ? 'repair' : 'repairs'}
+                        </span>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </TooltipProvider>
   );
