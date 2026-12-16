@@ -987,7 +987,7 @@ export function searchFixtureGuides(
         categoryId: entry.categoryId,
         categoryName: entry.categoryName,
         hours: entry.typicalHours ?? entry.estimatedHours,
-        fixedFirstTime: null,
+        uses: 0,
       },
       score: rawScore,
     });

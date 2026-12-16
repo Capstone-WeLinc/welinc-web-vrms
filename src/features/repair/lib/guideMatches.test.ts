@@ -3,8 +3,8 @@ import { fillMatches, matchLine, matchOffers, newerVersion, partsLine, shouldRec
 
 describe('guide matches', () => {
   it('reads the headline and the usual hours', () => {
-    expect(matchLine({ fixedFirstTime: null, usualHours: null })).toBe('Not enough uses yet');
-    expect(matchLine({ fixedFirstTime: 78, usualHours: 2.5 })).toContain('78% fixed first time, about ');
+    expect(matchLine({ uses: 0, usualHours: null })).toBe('Not used yet');
+    expect(matchLine({ uses: 23, usualHours: 2.5 })).toContain('Used on 23 repairs, about ');
   });
 
   it('ranks from 1 and records each ranking once', () => {

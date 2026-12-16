@@ -101,7 +101,7 @@ const fetchGuides = async (key: string): Promise<GuideMatchItem[]> => {
     categoryId: entry.category.id,
     categoryName: entry.category.name,
     hours: entry.typicalHours ?? entry.estimatedHours,
-    fixedFirstTime: entry.fixedFirstTime,
+    uses: entry.uses,
   }));
 };
 

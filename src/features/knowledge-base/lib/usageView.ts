@@ -1,8 +1,6 @@
 import type { EntryUsage, TrendBucket, UsagePeriod } from '../../../lib/api/knowledgeApi';
 import { formatCalendarDay } from '../../../lib/utils/format';
 
-export type UsageHighlight = 'fixed' | 'cameBack' | null;
-
 export const USAGE_PERIODS: { value: UsagePeriod; label: string }[] = [
   { value: '30d', label: 'Last 30 days' },
   { value: '3m', label: 'Last 3 months' },
@@ -17,19 +15,16 @@ export function isUsableRange(from: string, to: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
 }
 
-/** The four funnel steps; an older server without `funnel` still gives the first three and a dash for the last. */
+/** The three funnel steps; an older server without `funnel` still gives the numbers it has. */
 export function funnelSteps(usage: EntryUsage) {
   const f = usage.funnel;
   const followed = f?.followedToEnd ?? usage.followed.count;
-  const fixed = f?.fixedFirstTime ?? usage.fixedFirstTimeCount ?? null;
   return {
     suggested: f?.suggested ?? usage.suggested,
     picked: f?.picked ?? usage.picked,
     skipped: f?.skipped ?? usage.skipped,
     followed,
     stoppedEarly: f?.stoppedEarly ?? Math.max(0, usage.picked - followed),
-    fixed,
-    cameBack: f?.cameBack ?? (fixed == null ? null : Math.max(0, followed - fixed)),
   };
 }
 
@@ -76,7 +71,7 @@ export function barLabelStep(count: number, wideLabels: boolean): number {
   return Math.ceil(count / 6);
 }
 
-/** One bar per bucket (day, week or month): "didn't come back" below "came back", scaled to the busiest bar. */
+/** One bar per bucket (day, week or month): scaled to the busiest bar. */
 export function monthBars(trend: EntryUsage['trend'], bucket: TrendBucket = 'month') {
   const peak = Math.max(1, ...trend.map((t) => t.uses));
   const years = new Set(trend.map((t) => (t.start || t.month).slice(0, 4)));
@@ -86,8 +81,6 @@ export function monthBars(trend: EntryUsage['trend'], bucket: TrendBucket = 'mon
     peak,
     bars: trend.map((t, index) => {
       const start = t.start || `${t.month}-01`;
-      const cameBack = t.cameBack ?? Math.max(0, t.uses - t.fixedFirstTime);
-      const fixed = t.uses - cameBack;
       return {
         key: start,
         start,
@@ -96,10 +89,7 @@ export function monthBars(trend: EntryUsage['trend'], bucket: TrendBucket = 'mon
         showLabel: index % step === 0,
         tooltipDate: formatBarTooltipDate(start, bucket),
         uses: t.uses,
-        fixed,
-        cameBack,
         height: (t.uses / peak) * 100,
-        backShare: t.uses === 0 ? 0 : (cameBack / t.uses) * 100,
       };
     }),
   };

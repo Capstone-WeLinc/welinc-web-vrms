@@ -413,7 +413,7 @@ export function Step2Issues({
                   key={guide.id}
                   guide={guide}
                   used={openIssue?.knowledgeEntryId === guide.id}
-                  score={guide.fixedFirstTime == null ? null : `${guide.fixedFirstTime}% first time`}
+                  score={guide.uses > 0 ? `Used ${guide.uses} ${guide.uses === 1 ? 'time' : 'times'}` : null}
                   onUse={() => onApplyGuide(safeIndex, guide)}
                 />
               ))}

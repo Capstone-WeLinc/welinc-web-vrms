@@ -22,10 +22,8 @@ function makeEntry(overrides: Partial<KnowledgeEntryDetail> = {}): KnowledgeEntr
     version: 3,
     appliesTo: { truckModels: [], trucks: [] },
     headline: {
-      percent: 90,
       uses: 24,
-      fixedFirstTime: 90,
-      minUses: 5,
+      lastUsedAt: '2026-12-03T04:00:00Z',
       period: '12m',
       label: 'Last 12 months',
     },

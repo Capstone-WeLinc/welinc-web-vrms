@@ -3,35 +3,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { EntryUsage } from '../../../lib/api/knowledgeApi';
-import { CameBackTable, Funnel, TicketChanges, UsageBars } from './UsageTab';
+import { Funnel, RepairsTable, TicketChanges, UsageBars } from './UsageTab';
 
 const sampleTrend: EntryUsage['trend'] = [
-  { start: '2026-11-07', month: '2026-11', uses: 4, fixedFirstTime: 3, cameBack: 1 },
-  { start: '2026-11-08', month: '2026-11', uses: 2, fixedFirstTime: 2, cameBack: 0 },
+  { start: '2026-11-07', month: '2026-11', uses: 4 },
+  { start: '2026-11-08', month: '2026-11', uses: 2 },
 ];
 
-const sampleRepeats: EntryUsage['repeatRepairs'] = {
+const sampleRepairs: EntryUsage['repairs'] = {
   count: 1,
-  links: [
-    {
-      fromTicketId: 't-1',
-      fromNumber: 'REP-20261101-AAAA',
-      laterTicketId: 't-2',
-      laterNumber: 'REP-20261110-BBBB',
-      plate: 'NCV 3390',
-      make: 'Isuzu',
-      model: 'Elf',
-      garage: 'Main',
-      backAfterDays: 9,
-    },
-  ],
+  rows: [{ ticketId: 't-1', number: 'REP-20261101-AAAA', plate: 'NCV 3390', make: 'Isuzu', model: 'Elf', garage: 'Main', closedAt: '2026-11-01T04:00:00Z' }],
 };
 
 describe('UsageTab funnel and highlight states', () => {
   it('renders Funnel without Showing line when range.from is null (All time)', () => {
     const usage = {
       period: 'all',
-      headline: 80,
       uses: 10,
       suggested: 15,
       picked: 12,
@@ -40,12 +27,11 @@ describe('UsageTab funnel and highlight states', () => {
       followed: { count: 10, of: 12, share: 83 },
       notFollowed: [],
       flags: [],
-      repeatRepairs: sampleRepeats,
-      returnedAtVerify: { count: 0, of: 10 },
+      repairs: sampleRepairs,
       trendBucket: 'month',
       trend: sampleTrend,
       range: { from: null, to: null },
-      funnel: { suggested: 15, picked: 12, skipped: 3, followedToEnd: 10, stoppedEarly: 2, fixedFirstTime: 8, cameBack: 2 },
+      funnel: { suggested: 15, picked: 12, skipped: 3, followedToEnd: 10, stoppedEarly: 2 },
       ticketChanges: [],
     } satisfies EntryUsage;
 
@@ -57,39 +43,30 @@ describe('UsageTab funnel and highlight states', () => {
           usage,
           range: { period: 'all', from: '', to: '' },
           onRange: () => {},
-          onHighlight: () => {},
         }),
       ),
     );
     expect(html).not.toContain('Showing ');
-    expect(html).toContain('tabindex="0"');
-    expect(html).toContain('2 came back');
+    expect(html).toContain('Followed to the end');
+    expect(html).not.toContain('came back');
   });
 
-  it('dims came-back bar segments when fixed is highlighted', () => {
-    const html = renderToStaticMarkup(createElement(UsageBars, { trend: sampleTrend, bucket: 'day', highlight: 'fixed' }));
+  it('draws one bar per bucket with the use count', () => {
+    const html = renderToStaticMarkup(createElement(UsageBars, { trend: sampleTrend, bucket: 'day' }));
     expect(html).toContain('Uses per day');
-    expect(html).toContain('data-bar-part="fixed" class="transition-opacity duration-150 motion-reduce:transition-none bg-primary"');
-    expect(html).toContain('data-bar-part="cameBack" class="transition-opacity duration-150 motion-reduce:transition-none bg-primary/15 opacity-40"');
+    expect(html).toContain('4 uses');
+    expect(html).not.toContain('came back');
   });
 
-  it('dims fixed bar segments and highlights came-back rows when cameBack is highlighted', () => {
-    const barsHtml = renderToStaticMarkup(createElement(UsageBars, { trend: sampleTrend, bucket: 'week', highlight: 'cameBack' }));
-    expect(barsHtml).toContain('Uses per week');
-    expect(barsHtml).toContain('data-bar-part="fixed" class="transition-opacity duration-150 motion-reduce:transition-none bg-primary/50 opacity-40"');
-    expect(barsHtml).toContain('data-bar-part="cameBack" class="transition-opacity duration-150 motion-reduce:transition-none bg-primary/35"');
-
-    const tableHtml = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(CameBackTable, { repeats: sampleRepeats, highlight: 'cameBack' })),
-    );
-    expect(tableHtml).toContain('bg-info-bg');
-
-    const idleTableHtml = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(CameBackTable, { repeats: sampleRepeats, highlight: null })),
-    );
-    expect(idleTableHtml).not.toContain('bg-info-bg');
+  it('lists the repairs that used the guide, with no comeback note', () => {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(RepairsTable, { repairs: sampleRepairs })));
+    expect(html).toContain('Repairs that used it');
+    expect(html).toContain('REP-20261101-AAAA');
+    expect(html).toContain('NCV 3390');
+    expect(html).not.toContain('came back');
   });
 });
+
 
 describe('TicketChanges', () => {
   it('shows the heading, clearer row wording, step text, and Was line', () => {

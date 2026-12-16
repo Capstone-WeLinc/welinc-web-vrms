@@ -16,7 +16,6 @@ export const STATUS_VIEWS: { value: LibraryView; label: string; status: EntrySta
 export const SORTS: { value: SearchSort; label: string }[] = [
   { value: 'best', label: 'Best match' },
   { value: 'used', label: 'Most used' },
-  { value: 'lowest_rate', label: 'Most came back' },
   { value: 'name', label: 'Name, A to Z' },
   { value: 'updated', label: 'Recently changed' },
 ];

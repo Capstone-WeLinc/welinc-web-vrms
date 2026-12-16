@@ -8,7 +8,7 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
 import { formatReadableDate } from '../../../lib/utils/format';
 import { formatHoursMinutes } from '../lib/entryFormat';
-import { GUIDE_TABS, type GuideTab, didntComeBackHelp, headlineCounts, reviewLines } from '../lib/guideHeadline';
+import { GUIDE_TABS, type GuideTab, lastUsedLine, reviewLines, USED_HELP } from '../lib/guideHeadline';
 import { EntryActions } from './EntryActions';
 import { MarkReviewedButton } from './MarkReviewedButton';
 
@@ -120,23 +120,11 @@ export function GuideHeader({
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-divider pt-3">
           {headline && (
             <div className="flex items-center gap-3.5">
-              {headline.percent != null && <span className="text-display leading-none font-semibold tracking-tight text-foreground tabular-nums">{headline.percent}%</span>}
               <div className="flex flex-col">
-                {headline.percent != null ? (
-                  <>
-                    <span className="text-body font-semibold whitespace-nowrap text-foreground">
-                      <span title={didntComeBackHelp(headline.repeatWindowDays)} className="cursor-help underline decoration-dotted underline-offset-4">
-                        didn’t come back
-                      </span>
-                    </span>
-                    <span className="text-caption whitespace-nowrap text-muted-foreground tabular-nums">{headlineCounts(headline)}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-body font-semibold text-foreground">Not enough uses yet</span>
-                    <span className="text-caption text-muted-foreground tabular-nums">{`${headline.uses} of ${headline.minUses} uses needed`}</span>
-                  </>
-                )}
+                <span title={USED_HELP} className="cursor-help text-heading leading-tight font-semibold whitespace-nowrap text-foreground tabular-nums">
+                  {headline.label}
+                </span>
+                <span className="text-caption whitespace-nowrap text-muted-foreground tabular-nums">{headline.uses > 0 ? lastUsedLine(headline.lastUsedAt) : ''}</span>
               </div>
             </div>
           )}

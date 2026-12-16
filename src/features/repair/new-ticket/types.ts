@@ -149,8 +149,8 @@ export interface GuideMatchItem {
   categoryId: string;
   categoryName: string;
   hours: number | null;
-  /** Whole percent, null below the minimum number of uses. */
-  fixedFirstTime: number | null;
+  /** Closed repairs in the last 12 months that used the guide (spec 0051 AC-6). */
+  uses: number;
 }
 
 export type NewTicketStep = 1 | 2 | 3;
