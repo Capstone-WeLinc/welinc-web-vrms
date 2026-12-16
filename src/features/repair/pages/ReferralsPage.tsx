@@ -21,6 +21,7 @@ export function ReferralsPage() {
     <div>
       <PageHeader
         title="Referrals"
+        help="referrals"
         context={
           picker.single
             ? `Trucks VMMS inspections sent for repair to ${picker.label}. Accept to open a repair ticket with the findings.`

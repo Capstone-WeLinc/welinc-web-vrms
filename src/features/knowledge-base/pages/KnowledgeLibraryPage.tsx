@@ -137,7 +137,7 @@ export function KnowledgeLibraryPage() {
 
   return (
     <div className="flex flex-col lg:h-below-topbar">
-      <PageHeader title="Knowledge base" action={newEntry} />
+      <PageHeader title="Knowledge base" help="knowledge" action={newEntry} />
       {/* From md the sidebar holds Suggestions; a phone with the tab bar needs this way in. */}
       {isEditor && (
         <Link to="/knowledge-base/suggestions" className="-mt-3 mb-3 inline-flex min-h-11 items-center text-body font-medium text-primary md:hidden">
