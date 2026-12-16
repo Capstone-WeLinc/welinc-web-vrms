@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { UpcomingTrips } from '../../../lib/api/expediteApi';
 import { getCategories, getEntryOptions, searchEntries, type EntryOption, type IssueCategory } from '../../../lib/api/knowledgeApi';
 import {
+  getLastDriver,
   getNewTicketAssignees,
   getNewTicketSummary,
   getNewTicketTrips,
@@ -11,7 +12,7 @@ import { useModuleOn } from '../../../lib/permissions/usePermissions';
 import { useLoad } from '../../knowledge-base/hooks/useLoad';
 import { useDriverSearch } from '../hooks/useDriverSearch';
 import { useVehicleSchedule } from '../hooks/useVehicleSchedule';
-import type { GuideMatchItem, NewTicketAssignee, NewTicketTruckTrip, NewTicketVehicleSummary } from './types';
+import type { GuideMatchItem, LastDriverAnswer, NewTicketAssignee, NewTicketTruckTrip, NewTicketVehicleSummary } from './types';
 
 // The reads behind the new ticket form (spec 0048). Each loads and fails on its own, so one missing
 // answer never blocks the rest of the form.
@@ -31,6 +32,8 @@ export interface UseNewTicketDataParams {
   /** The highlighted truck on step 1, previewed in the panel. */
   previewVehicleId: string | null;
   selectedVehicleId: string | null;
+  /** The VMMS referral the ticket opens from, so the driver is looked up as of its inspection. */
+  referralId?: string;
   /** Unique category ids across the ticket's issues. */
   categoryIds: string[];
   openIssueId: string;
@@ -52,6 +55,12 @@ export interface NewTicketData {
   /** The panel's truck: the highlighted one, else the picked one. */
   summaryRead: ReadState;
   selectedSchedule: UpcomingTrips | null;
+  /** Spec 0052, AC-42: the picked truck's driver candidates; `answer` is null while loading or when the read failed. */
+  lastDriver: {
+    vehicleId: string;
+    answer: LastDriverAnswer | null;
+    state: "loading" | "ready" | "error";
+  } | null;
   assignees: NewTicketAssignee[];
   /** True once the list on screen answers the current garage, truck and systems. */
   assigneesReady: boolean;
@@ -71,6 +80,10 @@ export interface NewTicketData {
 }
 
 const fetchSummary = (id: string) => getNewTicketSummary(id);
+const fetchLastDriver = (key: string) => {
+  const [vehicleId, referralId] = key.split("|");
+  return getLastDriver(vehicleId, referralId || undefined);
+};
 const fetchCategories = () => getCategories();
 const fetchCorporations = () => getLookup('corporation');
 const fetchEntries = (key: string): Promise<EntryOption[]> => (key === 'off' ? Promise.resolve([]) : getEntryOptions());
@@ -141,6 +154,7 @@ export function useNewTicketData({
   garageId,
   previewVehicleId,
   selectedVehicleId,
+  referralId,
   categoryIds,
   openIssueId,
   openIssueQuery,
@@ -162,6 +176,11 @@ export function useNewTicketData({
   const selected = useLoad(selectedVehicleId, fetchSummary, 'The truck’s details didn’t load.');
   const shown = previewVehicleId && previewVehicleId !== selectedVehicleId ? preview : selected;
   const schedule = useVehicleSchedule(selectedVehicleId ?? '');
+  const lastDriverLoad = useLoad(
+    selectedVehicleId ? `${selectedVehicleId}|${referralId ?? ''}` : null,
+    fetchLastDriver,
+    'The last driver didn’t load.',
+  );
 
   const assigneeKey =
     canAssign && garageId ? `${garageId}|${selectedVehicleId ?? ''}|${[...categoryIds].sort().join(',')}` : null;
@@ -193,6 +212,13 @@ export function useNewTicketData({
     selectedSummary: selected.data,
     summaryRead: { failed: shown.state === 'error', retry: shown.retry },
     selectedSchedule: schedule.trips,
+    lastDriver: selectedVehicleId
+      ? {
+          vehicleId: selectedVehicleId,
+          answer: lastDriverLoad.data,
+          state: lastDriverLoad.state,
+        }
+      : null,
     assignees,
     assigneesReady: assigneeKey !== null && assigneesLoad.state === 'ready',
     assigneesRead: {

@@ -1,4 +1,5 @@
 import type {
+  LastDriverAnswer,
   NewTicketAssignee,
   NewTicketOptions,
   NewTicketTruck,
@@ -41,4 +42,14 @@ export async function getNewTicketAssignees(
 /** The vehicle summary with the fields spec 0048 added. */
 export async function getNewTicketSummary(vehicleId: string): Promise<NewTicketVehicleSummary> {
   return (await api.get<NewTicketVehicleSummary>(`/vrms/vehicles/${vehicleId}/summary`, { quiet: true })).data;
+}
+
+/** Spec 0052, AC-37: the truck's newest known driver; one read per picked truck. */
+export async function getLastDriver(vehicleId: string, referralId?: string): Promise<LastDriverAnswer> {
+  return (
+    await api.get<LastDriverAnswer>('/vrms/new-ticket/last-driver', {
+      params: { vehicleId, ...(referralId ? { referralId } : {}) },
+      quiet: true,
+    })
+  ).data;
 }

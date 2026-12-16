@@ -21,6 +21,7 @@ import type {
   NewTicketStep,
   NewTicketTruck,
   NewTicketVehicleSummary,
+  LastDriverAnswer,
 } from './types';
 
 export const PRIORITY_ORDER: readonly PriorityLevel[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
@@ -632,6 +633,93 @@ export interface BuildPayloadContext {
   offers?: ReadonlyMap<string, FixOffer[]>;
 }
 
+const MARK_DAY = {
+  timeZone: "Asia/Manila",
+  month: "short",
+  day: "numeric",
+} as const;
+
+/** "Dec 14", with the year when it isn't this year (Asia/Manila), for the driver marks. */
+export function markDate(iso: string, now: Date): string {
+  const year = (d: Date) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+    }).format(d);
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat("en-US", MARK_DAY).format(date);
+  return year(date) === year(now) ? day : `${day}, ${year(date)}`;
+}
+
+/**
+ * Spec 0052, AC-43: the source mark next to a driver's name, by driver id. The matched BMS driver
+ * reads "last trip, Dec 14", the last ticket's driver "drove it last, repair Nov 2"; one person
+ * who is both gets only the newer mark.
+ */
+export function driverMarks(
+  answer: LastDriverAnswer | null,
+  now: Date,
+): Map<string, string> {
+  const marks = new Map<string, string>();
+  if (!answer) return marks;
+  const { lastTrip, lastTicket } = answer;
+  const tripId = lastTrip?.driverId ?? null;
+  if (
+    lastTicket &&
+    !(tripId === lastTicket.driverId && answer.prefill === "LAST_TRIP")
+  ) {
+    marks.set(
+      lastTicket.driverId,
+      `drove it last, repair ${markDate(lastTicket.at, now)}`,
+    );
+  }
+  if (
+    lastTrip &&
+    tripId &&
+    !(tripId === lastTicket?.driverId && answer.prefill !== "LAST_TRIP")
+  ) {
+    marks.set(tripId, `last trip, ${markDate(lastTrip.endedAt, now)}`);
+  }
+  return marks;
+}
+
+/**
+ * Spec 0052, AC-42: what an empty, untouched driver starts at. A matched trip driver or the last
+ * ticket's driver is picked; an unmatched BMS driver opens Add new driver with BMS's name and
+ * license (empty when BMS has none, since VRMS needs one).
+ */
+export function applyDriverPrefill(
+  values: NewTicketFormState,
+  answer: LastDriverAnswer,
+): NewTicketFormState {
+  if (values.driverTouched || values.driverId || values.addingDriver)
+    return values;
+  const { lastTrip, lastTicket } = answer;
+  if (answer.prefill === "LAST_TRIP" && lastTrip) {
+    if (lastTrip.driverId)
+      return {
+        ...values,
+        driverId: lastTrip.driverId,
+        driverLabel: lastTrip.name,
+      };
+    return {
+      ...values,
+      addingDriver: true,
+      newDriverName: lastTrip.name,
+      newDriverLicense: lastTrip.licenseNumber ?? "",
+      fromBmsTrip: lastTrip.bookingNumber,
+    };
+  }
+  if (answer.prefill === "LAST_TICKET" && lastTicket) {
+    return {
+      ...values,
+      driverId: lastTicket.driverId,
+      driverLabel: lastTicket.name,
+    };
+  }
+  return values;
+}
+
 /** Builds the POST /vrms/repairs body per spec 0016 + spec 0048 (optional dueAt only for Custom). */
 export function buildCreatePayload(values: NewTicketFormState, ctx: BuildPayloadContext): NewTicketCreatePayload {
   const customDate =
@@ -646,6 +734,7 @@ export function buildCreatePayload(values: NewTicketFormState, ctx: BuildPayload
           newDriver: {
             name: values.newDriverName.trim(),
             licenseNumber: values.newDriverLicense.trim().toUpperCase(),
+            ...(values.fromBmsTrip ? { fromBmsTrip: values.fromBmsTrip } : {}),
           },
         }
       : values.driverId

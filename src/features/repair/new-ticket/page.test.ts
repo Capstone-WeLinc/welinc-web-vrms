@@ -42,6 +42,26 @@ vi.mock('./useNewTicketData', () => ({
       selectedSummary: summaryOf(selectedVehicleId),
       summaryRead: idle,
       selectedSchedule: null,
+      lastDriver: selectedVehicleId
+        ? {
+            vehicleId: selectedVehicleId,
+            state: 'ready',
+            answer: summaryOf(selectedVehicleId)?.lastDriver
+              ? {
+                  bms: 'UNAVAILABLE',
+                  lastTrip: null,
+                  lastTicket: {
+                    driverId: summaryOf(selectedVehicleId)!.lastDriver!.id,
+                    name: summaryOf(selectedVehicleId)!.lastDriver!.name,
+                    licenseNumber: summaryOf(selectedVehicleId)!.lastDriver!.licenseNumber,
+                    at: '2026-11-02T02:00:00Z',
+                    repairNumber: 'REP-1',
+                  },
+                  prefill: 'LAST_TICKET',
+                }
+              : null,
+          }
+        : null,
       assignees: attachLastOnTruck(bundle.assigneesByGarageId[garageId] ?? [], summaryOf(selectedVehicleId)),
       assigneesReady: Boolean(garageId),
       assigneesRead: { ...idle, loading: false },
