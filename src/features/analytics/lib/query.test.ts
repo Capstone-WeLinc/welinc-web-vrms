@@ -47,13 +47,13 @@ describe('query and Asia/Manila period rules', () => {
 
   it('round-trips address parameters and keeps defaults out of the URL', () => {
     const clean = toAnalyticsParams(
-      { period: 'last_6_months', from: '', to: '', garageId: null, categoryId: null },
+      { period: 'last_6_months', from: '', to: '', garageId: null, categoryId: null, model: null },
       { number: 'days' },
     );
     expect(clean.toString()).toBe('');
 
     const phoneTapDefault = toAnalyticsParams(
-      { period: 'last_6_months', from: '', to: '', garageId: null, categoryId: null },
+      { period: 'last_6_months', from: '', to: '', garageId: null, categoryId: null, model: null },
       { number: 'days', keepDefaultNumber: true },
     );
     expect(phoneTapDefault.toString()).toBe('number=days');
@@ -65,6 +65,7 @@ describe('query and Asia/Manila period rules', () => {
         to: '2026-11-01',
         garageId: 'garage-sta-rosa',
         categoryId: 'cat-brakes',
+        model: 'isuzu forward frr',
       },
       { number: 'repeat' },
     );
@@ -77,6 +78,7 @@ describe('query and Asia/Manila period rules', () => {
       to: '2026-11-01',
       garageId: 'garage-sta-rosa',
       categoryId: 'cat-brakes',
+      model: 'isuzu forward frr',
     });
     expect(hasActiveFilters(parsed)).toBe(true);
 

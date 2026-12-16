@@ -38,6 +38,7 @@ export function useNumbers(
   const to = params.to;
   const garageId = params.garageId;
   const categoryId = params.categoryId;
+  const model = params.model;
   const canViewCosts = access.canViewCosts ?? true;
   const canViewOutsourceCosts = access.canViewOutsourceCosts ?? true;
   const aiOn = access.aiOn ?? true;
@@ -49,6 +50,7 @@ export function useNumbers(
     to ?? '',
     garageId ?? '',
     categoryId ?? '',
+    model ?? '',
     canViewCosts ? '1' : '0',
     canViewOutsourceCosts ? '1' : '0',
     aiOn ? '1' : '0',
@@ -62,6 +64,7 @@ export function useNumbers(
       ...(to ? { to } : {}),
       ...(garageId ? { garageId } : {}),
       ...(categoryId ? { categoryId } : {}),
+      ...(model ? { model } : {}),
     };
 
     loader(reqParams)
@@ -92,6 +95,7 @@ export function useNumbers(
     to,
     garageId,
     categoryId,
+    model,
     loader,
   ]);
 
@@ -142,7 +146,7 @@ export function useAnalyticsChoices(loader: () => Promise<AnalyticsChoices> = fe
 
   const state = readRequestState(settled, requestId);
   return {
-    choices: state.data ?? { garages: [], issueTypes: [] },
+    choices: state.data ?? { garages: [], issueTypes: [], models: [] },
     loading: state.loading,
     error: state.error,
     retry,

@@ -454,7 +454,7 @@ export function canStillComeBackNote(
 export function buildDrillHref(
   key: NumberKey,
   period: Pick<AnalyticsPeriodRange, 'from' | 'to'>,
-  filters: { garageId?: string | null; categoryId?: string | null },
+  filters: { garageId?: string | null; categoryId?: string | null; model?: string | null },
 ): string | null {
   if (key === 'ai') return null;
 
@@ -464,6 +464,7 @@ export function buildDrillHref(
   params.set('to', period.to);
   if (filters.garageId) params.set('garageId', filters.garageId);
   if (filters.categoryId) params.set('categoryId', filters.categoryId);
+  if (filters.model) params.set('model', filters.model);
 
   let reportPath = '/reports/completed-repairs';
   switch (key) {

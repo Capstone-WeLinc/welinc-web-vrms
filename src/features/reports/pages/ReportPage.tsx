@@ -97,7 +97,7 @@ export function ReportPage() {
   const report = useReport(info ? key : '', request);
 
   const filters = info?.filters ?? [];
-  const choices = useChoices({ reportKey: key, filters, snapshot: !!snapshot });
+  const choices = useChoices({ reportKey: key, filters, snapshot: !!snapshot, withModel: !!query.filters.model });
   const count = activeCount(query, { snapshot });
   const shown = report.data ?? report.stale;
   // A caption link's filter is on: the same report without it gives the "of 27" and "Show all 27"

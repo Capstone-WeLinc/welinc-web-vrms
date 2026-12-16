@@ -36,7 +36,17 @@ export function AnalyticsPage() {
     () => allowedNumberKeys({ canViewCosts, aiOn }),
     [canViewCosts, aiOn],
   );
-  const query = useMemo(() => parseAnalyticsQuery(params, allowedKeys), [params, allowedKeys]);
+  const { choices, loading: choicesLoading, error: choicesError } = useAnalyticsChoices();
+  const query = useMemo(() => {
+    const parsed = parseAnalyticsQuery(params, allowedKeys);
+    // Spec 0051, AC-18: a model key the choices don't hold falls back to All
+    const unknown =
+      parsed.model !== null &&
+      !choicesLoading &&
+      !choicesError &&
+      !choices.models.some((m) => m.id === parsed.model);
+    return unknown ? { ...parsed, model: null } : parsed;
+  }, [params, allowedKeys, choices, choicesLoading, choicesError]);
   const phoneDetail = phone && query.rawNumber !== null;
 
   const reqParams = useMemo(() => toRequestParams(query), [query]);
@@ -45,7 +55,6 @@ export function AnalyticsPage() {
     [canViewCosts, canViewOutsourceCosts, aiOn],
   );
 
-  const { choices } = useAnalyticsChoices();
   const numbersState = useNumbers(reqParams, access);
   const activePaneKey: NumberKey | null = phone && !phoneDetail ? null : query.number;
   const paneState = useNumber(activePaneKey, reqParams, access);
@@ -98,12 +107,17 @@ export function AnalyticsPage() {
     handleFiltersChange({ ...query, garageId });
   };
 
+  const handleSelectModel = (model: string) => {
+    handleFiltersChange({ ...query, model });
+  };
+
   if (phone) {
     if (phoneDetail) {
       const listSearch = toAnalyticsParams(query, { number: null }).toString();
       const listHref = listSearch ? `/analytics?${listSearch}` : '/analytics';
       const garageName = choices.garages.find((g) => g.id === query.garageId)?.name;
       const categoryName = choices.issueTypes.find((c) => c.id === query.categoryId)?.name;
+      const modelName = choices.models.find((m) => m.id === query.model)?.name;
 
       return (
         <div className="flex flex-col">
@@ -113,6 +127,7 @@ export function AnalyticsPage() {
               {periodSubtitle}
               {garageName ? `, ${garageName}` : ''}
               {categoryName ? `, ${categoryName}` : ''}
+              {modelName ? `, ${modelName}` : ''}
             </p>
             {filtersDirty && (
               <Button
@@ -134,10 +149,12 @@ export function AnalyticsPage() {
             closedRepairsCount={closedRepairsCount}
             garageId={query.garageId}
             categoryId={query.categoryId}
+            model={query.model}
             hasFilters={filtersDirty}
             canViewReports={canViewReports}
             headingRef={paneHeadingRef}
             onSelectGarage={handleSelectGarage}
+            onSelectModel={handleSelectModel}
             onResetFilters={handleResetFilters}
             onRetry={paneState.retry}
           />
@@ -209,9 +226,11 @@ export function AnalyticsPage() {
           closedRepairsCount={closedRepairsCount}
           garageId={query.garageId}
           categoryId={query.categoryId}
+          model={query.model}
           hasFilters={filtersDirty}
           canViewReports={canViewReports}
           onSelectGarage={handleSelectGarage}
+            onSelectModel={handleSelectModel}
           onResetFilters={handleResetFilters}
           onRetry={paneState.retry}
         />

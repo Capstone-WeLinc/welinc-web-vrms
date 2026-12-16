@@ -21,8 +21,8 @@ const PRIORITY_OPTIONS: Option[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((v)
 const SNAPSHOT_STATUSES = STATUS_OPTIONS.slice(0, 7);
 
 /** The choices for one id or value filter on this report. */
-export function useChoices({ reportKey, filters, snapshot }: { reportKey: string; filters: string[]; snapshot: boolean }): Choices {
-  const lists = useFilterOptions(filters, reportKey);
+export function useChoices({ reportKey, filters, snapshot, withModel }: { reportKey: string; filters: string[]; snapshot: boolean; withModel?: boolean }): Choices {
+  const lists = useFilterOptions(filters, reportKey, withModel);
   return (name: string): Option[] => {
     if (name === 'priority') return PRIORITY_OPTIONS;
     if (name === 'status') return snapshot ? SNAPSHOT_STATUSES : STATUS_OPTIONS;

@@ -547,6 +547,7 @@ export function getFixtureChoices(): AnalyticsChoices {
   return {
     garages: GARAGES.map((g) => ({ id: g.id, name: g.name })),
     issueTypes: ISSUE_TYPES.map((c) => ({ id: c.id, name: c.name })),
+    models: [],
   };
 }
 

@@ -138,6 +138,7 @@ export const FILTER_LABELS: Record<string, string> = {
   vehicleId: 'Vehicle',
   mechanicId: 'Mechanic',
   categoryId: 'Issue type',
+  model: 'Truck model',
   sourcing: 'Sourcing',
   shopId: 'Shop',
   reasonId: 'Reason',
