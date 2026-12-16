@@ -50,6 +50,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
         null,
         createElement(Step1Truck, {
           summaryRead: idle,
+          lastDriver: null,
+          lastDriverLoading: false,
           driversRead: idle,
           now: NOW,
           values,
@@ -102,6 +104,8 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
         null,
         createElement(Step1Truck, {
           summaryRead: idle,
+          lastDriver: null,
+          lastDriverLoading: false,
           driversRead: idle,
           now: NOW,
           values: openValues,
@@ -158,6 +162,15 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
           null,
           createElement(Step1Truck, {
             summaryRead: idle,
+            lastDriver: lastDriver
+              ? {
+                  bms: 'OK' as const,
+                  lastTrip: null,
+                  lastTicket: { driverId: lastDriver.id, name: lastDriver.name, licenseNumber: lastDriver.licenseNumber, at: '2026-11-02T02:00:00Z', repairNumber: 'REP-1' },
+                  prefill: 'LAST_TICKET' as const,
+                }
+              : null,
+            lastDriverLoading: false,
             driversRead: idle,
             now: NOW,
             values,
@@ -168,7 +181,7 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
             highlightedId: truck.id,
             search: '',
             onSearchChange: () => {},
-            previewSummary: { ...ncvSummary, lastDriver },
+            previewSummary: ncvSummary,
             selectedSchedule: bundle.schedulesByVehicleId[truck.id],
             drivers: bundle.drivers,
             driverOptional: false,
@@ -188,7 +201,7 @@ describe('new-ticket step renders (spec 0048 AC-1 to AC-21)', () => {
       );
 
     const asLast = render({ id: 'drv-not-listed', name: 'Romeo Lagman', licenseNumber: 'N01-00-000001' });
-    expect(asLast).toContain('Romeo Lagman (drove it last)');
+    expect(asLast).toContain('Romeo Lagman (drove it last, repair Nov 2');
     expect(asLast).not.toContain('>drv-not-listed<');
     const picked = render(null);
     expect(picked).toContain('Romeo Lagman');

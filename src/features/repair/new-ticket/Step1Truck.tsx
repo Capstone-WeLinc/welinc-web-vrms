@@ -13,12 +13,13 @@ import { cn } from '@/lib/utils';
 import type { UpcomingTrips } from '@/lib/api/expediteApi';
 import type { DriverOption, GarageOption } from '@/lib/api/vrmsConfigApi';
 import { formatNearDateTime, formatShortDate } from '@/lib/utils/format';
-import { tripDateTime, upcomingTripTimes, visibleTrucks, type NewTicketValidation } from './logic';
+import { driverMarks, markDate, tripDateTime, upcomingTripTimes, visibleTrucks, type NewTicketValidation } from './logic';
 import type { ReadState } from './useNewTicketData';
 import type {
   NewTicketFormState,
   NewTicketTruck,
   NewTicketTruckTrip,
+  LastDriverAnswer,
   NewTicketVehicleSummary,
 } from './types';
 import { makeAndModel } from '@/features/settings/lib/vehicleStatus';
@@ -39,6 +40,9 @@ export interface Step1TruckProps {
   selectedSchedule: UpcomingTrips | null;
   drivers: DriverOption[];
   summaryRead: ReadState;
+  /** Spec 0052, AC-42 and AC-43: the picked truck's driver candidates. */
+  lastDriver: LastDriverAnswer | null;
+  lastDriverLoading: boolean;
   driversRead: ReadState;
   /** "Truck not listed? Ask VMMS to add it" and the requests waiting (spec 0029, AC-32). */
   registerSlot?: ReactNode;
@@ -74,6 +78,8 @@ export function Step1Truck({
   selectedSchedule,
   drivers,
   summaryRead,
+  lastDriver,
+  lastDriverLoading,
   driversRead,
   registerSlot,
   driverOptional,
@@ -154,8 +160,8 @@ export function Step1Truck({
       : null;
 
   const driverOptions = useMemo<ComboboxOption[]>(() => {
-    const lastDriverId = shownSummary?.lastDriver?.id;
-    const label = (id: string, name: string) => (id === lastDriverId ? `${name} (drove it last)` : name);
+    const marks = driverMarks(lastDriver, now);
+    const label = (id: string, name: string) => (marks.has(id) ? `${name} (${marks.get(id)})` : name);
     const rows: ComboboxOption[] = drivers.map((d) => ({
       value: d.id,
       label: label(d.id, d.name),
@@ -167,7 +173,7 @@ export function Step1Truck({
       rows.unshift({ value: values.driverId, label: label(values.driverId, values.driverLabel) });
     }
     return rows;
-  }, [drivers, shownSummary?.lastDriver?.id, values.driverId, values.driverLabel]);
+  }, [drivers, lastDriver, now, values.driverId, values.driverLabel]);
 
   // Panel next trip: prefer the picked truck's schedule endpoint when picked, else the list batch trip.
   const panelTrip = useMemo(() => {
@@ -562,7 +568,11 @@ export function Step1Truck({
                               }}
                               onSearchChange={onDriverSearchChange}
                               serverFiltered
-                              placeholder="Choose a driver"
+                              placeholder={
+                                lastDriverLoading && !values.driverTouched
+                                  ? "Looking up the last driver…"
+                                  : "Choose a driver"
+                              }
                               searchPlaceholder="Search driver name or license"
                               emptyText="No driver matches."
                               aria-invalid={showDriverErr || undefined}
@@ -606,6 +616,15 @@ export function Step1Truck({
                                 </p>
                               )}
                             </div>
+                            {values.fromBmsTrip &&
+                              lastDriver?.lastTrip &&
+                              !lastDriver.lastTrip.driverId && (
+                                <p className="text-caption text-muted-foreground">
+                                  From BMS: last trip{" "}
+                                  {markDate(lastDriver.lastTrip.endedAt, now)},{" "}
+                                  {lastDriver.lastTrip.bookingNumber}
+                                </p>
+                              )}
                           </div>
                         )}
                       </div>

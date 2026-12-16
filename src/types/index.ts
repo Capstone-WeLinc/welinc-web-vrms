@@ -630,7 +630,8 @@ export interface CreateRepairPayload {
   vehiclePlate: string;
   /** Exactly one of driverId and newDriver (spec 0016, AC-6); neither for a VMMS referral (spec 0029). */
   driverId?: string;
-  newDriver?: { name: string; licenseNumber: string };
+  /** `fromBmsTrip`: the BMS booking the name came from, for the audit note only (spec 0052, AC-45). */
+  newDriver?: { name: string; licenseNumber: string; fromBmsTrip?: string };
   accountType: AccountType;
   /** An active value of the corporation list; sent with CORPORATE only. */
   corporationId?: string;

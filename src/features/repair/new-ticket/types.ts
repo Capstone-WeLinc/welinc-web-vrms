@@ -79,6 +79,26 @@ export interface NewTicketVehicleSummary extends Omit<VehicleSummary, 'openTicke
   recurringIssues: ExtendedRecurringIssue[];
 }
 
+/** GET /vrms/new-ticket/last-driver (spec 0052, AC-37) */
+export interface LastDriverAnswer {
+  bms: "OK" | "UNAVAILABLE" | "NOT_LINKED";
+  lastTrip: {
+    driverId: string | null;
+    name: string;
+    licenseNumber: string | null;
+    endedAt: string;
+    bookingNumber: string;
+  } | null;
+  lastTicket: {
+    driverId: string;
+    name: string;
+    licenseNumber: string;
+    at: string;
+    repairNumber: string;
+  } | null;
+  prefill: "LAST_TRIP" | "LAST_TICKET" | null;
+}
+
 export interface AssigneeRightNow {
   state: 'AVAILABLE' | 'ON_TICKET';
   plate: string | null;
@@ -153,6 +173,10 @@ export interface NewTicketFormState {
   driverLabel: string;
   newDriverName: string;
   newDriverLicense: string;
+  /** Spec 0052, AC-42: set once the person changes the driver, so a late BMS answer never overwrites it. */
+  driverTouched?: boolean;
+  /** Spec 0052, AC-45: the BMS booking whose driver filled the Add new driver fields. */
+  fromBmsTrip?: string;
   issues: NewTicketIssueDraft[];
   priority: PriorityLevel;
   dueMode: 'priority' | 'custom';

@@ -43,6 +43,7 @@ import {
   buildOffers,
   comebackMechanicIds,
   createEmptyIssue,
+  applyDriverPrefill,
   createInitialFormState,
   customDueToDate,
   droppedMechanicsNote,
@@ -353,6 +354,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
     garageId: values.garageId,
     previewVehicleId: shownTruckId,
     selectedVehicleId: values.vehicleId || null,
+    referralId: initial.referralId ?? undefined,
     categoryIds: activeCategoryIds,
     openIssueId: currentOpenIssue?.id ?? '',
     openIssueQuery: currentOpenIssue?.description ?? '',
@@ -463,19 +465,32 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   const driverOptional = Boolean(initial.referralId);
 
   // Spec 0016, AC-12 and spec 0029, AC-31: once per picked truck, an empty reading starts at VMMS's
-  // and an empty driver at whoever drove it last (never on a referral).
   const [filledFor, setFilledFor] = useState<string | null>(null);
   const summary = data.selectedSummary;
   if (summary && summary.id === values.vehicleId && filledFor !== summary.id) {
     setFilledFor(summary.id);
-    setValues((prev) => {
-      const driver = !driverOptional && !prev.addingDriver && !prev.driverId ? summary.lastDriver : null;
-      return {
-        ...prev,
-        odometerReading: prev.odometerReading || (summary.vmmsOdometer ? String(summary.vmmsOdometer) : ''),
-        ...(driver ? { driverId: driver.id, driverLabel: driver.name } : {}),
-      };
-    });
+    setValues((prev) => ({
+      ...prev,
+      odometerReading: prev.odometerReading || (summary.vmmsOdometer ? String(summary.vmmsOdometer) : ''),
+    }));
+  }
+
+  // Spec 0052, AC-42: once per picked truck (referral included), an empty, untouched driver starts
+  // at the newest known driver. Should the read itself fail, the summary's last driver stands in.
+  const [driverFilledFor, setDriverFilledFor] = useState<string | null>(null);
+  const lastDriver = data.lastDriver;
+  if (lastDriver && lastDriver.vehicleId === values.vehicleId && driverFilledFor !== lastDriver.vehicleId) {
+    const fallback = lastDriver.state === 'error' && summary?.id === values.vehicleId ? summary.lastDriver : null;
+    if (lastDriver.answer || fallback) {
+      setDriverFilledFor(lastDriver.vehicleId);
+      setValues((prev) =>
+        lastDriver.answer
+          ? applyDriverPrefill(prev, lastDriver.answer)
+          : fallback && !prev.driverTouched && !prev.driverId && !prev.addingDriver
+            ? { ...prev, driverId: fallback.id, driverLabel: fallback.name }
+            : prev,
+      );
+    }
   }
 
   const validateAt = useCallback(
@@ -545,6 +560,8 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
           addingDriver: isSameTruck ? prev.addingDriver : false,
           driverId: isSameTruck ? prev.driverId : '',
           driverLabel: isSameTruck ? prev.driverLabel : '',
+          driverTouched: isSameTruck ? prev.driverTouched : false,
+          fromBmsTrip: isSameTruck ? prev.fromBmsTrip : '',
           newDriverName: isSameTruck ? prev.newDriverName : '',
           newDriverLicense: isSameTruck ? prev.newDriverLicense : '',
         };
@@ -844,6 +861,8 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
       addingDriver: false,
       driverId: driver.id,
       driverLabel: driver.name,
+      driverTouched: true,
+      fromBmsTrip: '',
       newDriverName: '',
       newDriverLicense: '',
     }));
@@ -1067,6 +1086,12 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             onSearchChange={handleSearchChange}
             previewSummary={data.previewSummary}
             summaryRead={data.summaryRead}
+            lastDriver={
+              data.lastDriver?.vehicleId === values.vehicleId
+                ? data.lastDriver.answer
+                : null
+            }
+            lastDriverLoading={data.lastDriver?.state === "loading"}
             driversRead={data.driversRead}
             registerSlot={
               <RegisterRequests garages={base.garages} plates={base.trucks.map((t) => t.plateNumber)} onUse={pickAddedTruck} />
@@ -1085,20 +1110,37 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             }}
             onSelectDriver={(driverId, driverLabel) => {
               setNeedBanner(null);
-              editValues((prev) => ({ ...prev, driverId, driverLabel }));
+              editValues((prev) => ({
+                ...prev,
+                driverId,
+                driverLabel,
+                driverTouched: true,
+              }));
             }}
             onDriverSearchChange={setDriverQuery}
             onToggleAddingDriver={(adding) => {
               setNeedBanner(null);
-              editValues((prev) => ({ ...prev, addingDriver: adding }));
+              editValues((prev) => ({
+                ...prev,
+                addingDriver: adding,
+                driverTouched: true,
+              }));
             }}
             onNewDriverNameChange={(v) => {
               setNeedBanner(null);
-              editValues((prev) => ({ ...prev, newDriverName: v }));
+              editValues((prev) => ({
+                ...prev,
+                newDriverName: v,
+                driverTouched: true,
+              }));
             }}
             onNewDriverLicenseChange={(v) => {
               setNeedBanner(null);
-              editValues((prev) => ({ ...prev, newDriverLicense: v }));
+              editValues((prev) => ({
+                ...prev,
+                newDriverLicense: v,
+                driverTouched: true,
+              }));
             }}
           />
         )}
