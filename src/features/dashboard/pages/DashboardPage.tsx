@@ -56,7 +56,7 @@ export function DashboardPage() {
     // One laptop screen with no page scroll (AC-25): the cards share the height left under the top bar
     <div className="flex flex-col md:h-board md:min-h-128 [&>header]:mb-3">
       {/* Spec 0027, AC-8: New repair stays the dashboard header's action */}
-      <PageHeader title="Dashboard" action={canCreate ? <NewRepairAction /> : undefined} />
+      <PageHeader title="Dashboard" help="dashboard" action={canCreate ? <NewRepairAction /> : undefined} />
       <NoGarageNotice />
       {!noGarage && board()}
       {import.meta.env.DEV && <DashboardFixtureSwitch current={fixture} />}

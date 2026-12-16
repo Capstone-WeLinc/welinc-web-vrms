@@ -165,6 +165,7 @@ function RepairList() {
     <div>
       <PageHeader
         title={seesAll ? 'Repair tickets' : 'My repairs'}
+        help="repairs"
         action={canCreate ? newTicket : undefined}
       />
 

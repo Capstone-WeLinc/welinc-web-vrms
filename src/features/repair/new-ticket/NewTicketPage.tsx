@@ -69,6 +69,7 @@ import type {
   NewTicketStep,
   NewTicketTruck,
 } from './types';
+import { AboutPage } from '../../help/AboutPage';
 
 interface InitialBootstrap {
   step: NewTicketStep;
@@ -916,7 +917,11 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   return (
     <div className="flex flex-col new-ticket-shell">
       <div className="mb-3 flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-title text-foreground">New ticket</h1>
+        {/* Spec 0054, AC-8 */}
+        <div className="flex items-center gap-1 self-center">
+          <h1 className="text-title text-foreground">New ticket</h1>
+          <AboutPage id="new-repair" />
+        </div>
         <span className="text-small text-muted-foreground tabular-nums">
           Reported by {reporter} today, {formatClockTime(openedAt)}
         </span>

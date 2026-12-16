@@ -61,7 +61,7 @@ export function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Reports" context="Pick a report to see what it holds, then open it or export it." />
+      <PageHeader title="Reports" help="reports" context="Pick a report to see what it holds, then open it or export it." />
       {error ? (
         <ErrorState kind="page" message={error} onRetry={loadCatalog} />
       ) : !reports ? (

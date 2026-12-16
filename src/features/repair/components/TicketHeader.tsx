@@ -6,6 +6,7 @@ import { FromVmmsChip, RecurringIssueChip } from '../../../components/shared/Fro
 import { PlateText } from '../../../components/shared/PlateText';
 import type { RepairTicket } from '../../../types';
 import { formatPeso } from '../../../lib/utils/format';
+import { AboutPage } from '../../help/AboutPage';
 
 /**
  * Boards TICKET-R5 and R6 (spec 0024, AC-11, amended by spec 0039 AC-31): the plate leads, then the model, with the
@@ -17,11 +18,15 @@ export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket;
   return (
     <header className="mb-4 flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
-          <PlateText plate={ticket.vehiclePlate} className="text-title" />
-          {ticket.vehicleModel && <span className="text-title font-medium text-muted-strong">{ticket.vehicleModel}</span>}
-          {badge}
-        </h1>
+        <div className="flex min-w-0 items-center gap-1">
+          <h1 className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
+            <PlateText plate={ticket.vehiclePlate} className="text-title" />
+            {ticket.vehicleModel && <span className="text-title font-medium text-muted-strong">{ticket.vehicleModel}</span>}
+            {badge}
+          </h1>
+          {/* Spec 0054, AC-8 */}
+          <AboutPage id="ticket" />
+        </div>
         {actions && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{actions}</div>}
       </div>
       {hasChips && (

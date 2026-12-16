@@ -235,7 +235,7 @@ export function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="Repair history" context={mine ? 'Your finished repairs, closed and cancelled.' : 'Finished repairs, closed and cancelled.'} />
+      <PageHeader title="Repair history" help="history" context={mine ? 'Your finished repairs, closed and cancelled.' : 'Finished repairs, closed and cancelled.'} />
 
       <NoGarageNotice />
       <div className="mb-4 flex flex-col gap-4">
