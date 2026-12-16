@@ -222,6 +222,8 @@ export interface RepairPart {
   subtotal: number;
   /** The guide's part line this row came from (spec 0044, AC-24). */
   knowledgeEntryPartId?: string | null;
+  /** The Parts list value it is; null when typed and not on the list (spec 0051, AC-12). */
+  partId?: string | null;
 }
 
 /** What the caller may do on one ticket, computed by the server (spec 0011, AC-12a). */
@@ -317,6 +319,8 @@ export interface HoldPart {
   name: string;
   quantity: number;
   supplier: string | null;
+  /** The Parts list value it is (spec 0051, AC-12). */
+  partId?: string | null;
 }
 
 /** Spec 0049: the open hold on the single ticket answer, with what the caller may do. */

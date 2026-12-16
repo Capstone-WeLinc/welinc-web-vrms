@@ -70,6 +70,8 @@ export interface HoldPartDraft {
   name: string;
   quantity: string;
   supplier: string;
+  /** The Parts list value picked or named exactly (spec 0051, AC-13). */
+  partId?: string;
 }
 
 /** AC-5: each row's error, or null; a parts hold needs at least one row. */
@@ -89,6 +91,7 @@ export function partsPayload(rows: readonly HoldPartDraft[]) {
     name: row.name.trim(),
     quantity: Number(row.quantity),
     ...(row.supplier.trim() && { supplier: row.supplier.trim() }),
+    ...(row.partId && { partId: row.partId }),
   }));
 }
 

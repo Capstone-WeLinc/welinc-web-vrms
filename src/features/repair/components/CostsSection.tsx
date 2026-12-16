@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch, type Control, type ControllerRenderProps, type UseFormSetValue } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/field';
@@ -11,13 +11,16 @@ import { FormAlert } from '../../../components/shared/FormAlert';
 import { useToast } from '../../../context/toast';
 import { getApiErrorMessage, getApiErrorStatus } from '../../../lib/api/errors';
 import { updateRepairCosts } from '../../../lib/api/repairApi';
+import type { LookupOption } from '../../../lib/api/vrmsConfigApi';
 import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
+import { usePartsList } from '../hooks/usePartsList';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, SAVE_COSTS_LOCK_DESCRIPTION, STALE_TICKET_MESSAGE } from '../lib/nextAction';
 import { costsPayload, costsSchema, EMPTY_PART, formTotal, formValues, toNumber, type CostValues } from '../lib/costForm';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { HoldPartsDialog } from './hold/HoldPartsDialog';
+import { PartNameInput } from './PartNameInput';
 
 const STALE_COSTS_MESSAGE = 'Costs changed since you opened this. Check the current values before saving again.';
 
@@ -38,6 +41,39 @@ function LiveTotal({ control, storedShopCost }: { control: Control<CostValues>; 
 function PartSubtotal({ control, index }: { control: Control<CostValues>; index: number }) {
   const [unitCost, quantity] = useWatch({ control, name: [`parts.${index}.unitCost`, `parts.${index}.quantity`] });
   return <span className="font-mono">{formatPeso(toNumber(unitCost) * Math.floor(toNumber(quantity)))}</span>;
+}
+
+/** Spec 0051, AC-13: the part name over the Parts list; the link lives beside the name in the form. */
+function PartNameField({
+  control,
+  index,
+  parts,
+  field,
+  controlProps,
+  setValue,
+}: {
+  control: Control<CostValues>;
+  index: number;
+  parts: LookupOption[] | null;
+  field: ControllerRenderProps<CostValues, `parts.${number}.description`>;
+  controlProps: Pick<ComponentProps<typeof PartNameInput>, 'id' | 'aria-invalid' | 'aria-describedby'>;
+  setValue: UseFormSetValue<CostValues>;
+}) {
+  const partId = useWatch({ control, name: `parts.${index}.partId` });
+  return (
+    <PartNameInput
+      {...controlProps}
+      ref={field.ref}
+      name={field.name}
+      onBlur={field.onBlur}
+      parts={parts}
+      value={{ text: field.value, partId }}
+      onValueChange={(next) => {
+        field.onChange(next.text);
+        setValue(`parts.${index}.partId`, next.partId, { shouldDirty: true });
+      }}
+    />
+  );
 }
 
 interface CostFormProps {
@@ -62,6 +98,7 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
   } = useForm<CostValues>({ resolver: zodResolver(costsSchema), defaultValues: defaults });
   const { fields, append, remove } = useFieldArray({ control, name: 'parts' });
   const mode = useWatch({ control, name: 'mode' });
+  const partsList = usePartsList(mode === 'itemized');
 
   const save = async (values: CostValues) => {
     setFormError(null);
@@ -135,7 +172,9 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
                   label="Description"
                   required
                   className="sm:col-span-5"
-                  render={({ field, controlProps }) => <Input {...field} {...controlProps} autoComplete="off" />}
+                  render={({ field, controlProps }) => (
+                    <PartNameField control={control} index={index} parts={partsList} field={field} controlProps={controlProps} setValue={setValue} />
+                  )}
                 />
                 <FormField
                   control={control}

@@ -21,6 +21,8 @@ const partSchema = z.object({
   quantity: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number of 1 or more.'),
   // Carried through untouched, so editing costs by hand keeps the guide link (spec 0044, AC-24).
   knowledgeEntryPartId: z.string().optional(),
+  // The Parts list link (spec 0051, AC-12); editing the name sets it again, anything else keeps it.
+  partId: z.string().optional(),
 });
 
 function shopCostProblem(value: string): string | null {
@@ -39,7 +41,7 @@ export const costsSchema = z
     /** The form offers the shop cost (`can.editShopCost`); without it the field is neither checked nor sent. */
     editsShopCost: z.boolean(),
     outsourcedCost: z.string(),
-    parts: z.array(z.object({ description: z.string(), unitCost: z.string(), quantity: z.string(), knowledgeEntryPartId: z.string().optional() })),
+    parts: z.array(z.object({ description: z.string(), unitCost: z.string(), quantity: z.string(), knowledgeEntryPartId: z.string().optional(), partId: z.string().optional() })),
   })
   .superRefine((values, ctx) => {
     const shopProblem = values.editsShopCost ? shopCostProblem(values.outsourcedCost) : null;
@@ -84,6 +86,7 @@ export function formValues(ticket: RepairTicket): CostValues {
           unitCost: String(p.unitCost),
           quantity: String(p.quantity),
           knowledgeEntryPartId: p.knowledgeEntryPartId ?? undefined,
+          partId: p.partId ?? undefined,
         }))
       : [EMPTY_PART],
   };
@@ -112,6 +115,7 @@ export function costsPayload(values: CostValues, lastUpdatedAt: string): UpdateC
             unitCost: toNumber(p.unitCost),
             quantity: Number(p.quantity),
             knowledgeEntryPartId: p.knowledgeEntryPartId,
+            partId: p.partId,
           })),
         }),
   };

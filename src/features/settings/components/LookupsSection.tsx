@@ -28,6 +28,7 @@ export function LookupsSection() {
   const synonyms = useLoad('synonyms', getSynonyms, 'Search words didn’t load.');
   const vehicleTypes = useLoad('vehicle_type', getLookupAll, 'Vehicle types didn’t load.');
   const corporations = useLoad('corporation', getLookupAll, 'Corporations didn’t load.');
+  const parts = useLoad('part', getLookupAll, 'Parts didn’t load.');
   const transferReasons = useLoad('transfer_reason', getLookupAll, 'Transfer reasons didn’t load.');
 
   const searching = query.trim() !== '';
@@ -48,6 +49,7 @@ export function LookupsSection() {
     vehicleTypes: panel('vehicleTypes', vehicleTypes, (v) => v.name),
     corporations: panel('corporations', corporations, (v) => v.name),
     transferReasons: panel('transferReasons', transferReasons, (v) => v.name),
+    parts: panel('parts', parts, (v) => v.name),
   };
   const lists = [
     { id: 'issue-categories', title: 'Issue categories', panel: panels.categories },
@@ -56,6 +58,7 @@ export function LookupsSection() {
     { id: 'vehicle_type', title: 'Vehicle types', panel: panels.vehicleTypes },
     { id: 'corporation', title: 'Corporations', panel: panels.corporations },
     { id: 'transfer_reason', title: 'Transfer reasons', panel: panels.transferReasons },
+    { id: 'part', title: 'Parts', panel: panels.parts },
   ];
   const settled = lists.every((list) => list.panel.load.state !== 'loading');
   const found = lists.reduce((sum, list) => sum + list.panel.rows.length, 0);
@@ -107,6 +110,15 @@ export function LookupsSection() {
         help="What a mechanic picks from when asking to hand off a ticket."
         noun="transfer reason"
         deactivateNote="It leaves the request dialog. Requests that already have it keep it."
+      />
+      {/* Spec 0051, AC-9: one name per part, so Analytics counts it once */}
+      <LookupListPanel
+        {...panels.parts}
+        list="part"
+        title="Parts"
+        help="Part names to pick from on costs and holds. Adding a name also links the parts already typed that way."
+        noun="part"
+        deactivateNote="It leaves the part picker. Tickets that already have it keep it."
       />
     </div>
   );

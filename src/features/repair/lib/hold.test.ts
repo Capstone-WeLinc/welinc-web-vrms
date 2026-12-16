@@ -95,6 +95,8 @@ describe('part rows (AC-5)', () => {
       { name: 'Brake pads', quantity: 2 },
       { name: 'Brake pads', quantity: 2, supplier: 'Auto Hub' },
     ]);
+    // Spec 0051, AC-13: the Parts list link goes along when there is one
+    expect(partsPayload([{ ...row, supplier: '', partId: 'p1' }])[0]).toEqual({ name: 'Brake pads', quantity: 2, partId: 'p1' });
   });
 });
 

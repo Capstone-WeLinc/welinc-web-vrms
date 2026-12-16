@@ -27,6 +27,8 @@ export interface HoldPartInput {
   name: string;
   quantity: number;
   supplier?: string;
+  /** The Parts list value picked (spec 0051, AC-12). */
+  partId?: string;
 }
 
 export interface StartHoldBody {

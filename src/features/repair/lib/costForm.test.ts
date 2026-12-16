@@ -12,6 +12,24 @@ const values = (over: Partial<CostValues> = {}): CostValues => ({
 });
 const problem = (over: Partial<CostValues>) => costsSchema.safeParse(values(over)).error?.issues[0]?.message ?? null;
 
+describe('the Parts list link in the costs form (spec 0051, AC-12)', () => {
+  it('goes back with every loaded line, through the form’s own check', () => {
+    const line = { unitCost: 250, quantity: 2, subtotal: 500 };
+    const loaded = formValues(
+      ticket({
+        isLumpSum: false,
+        laborCost: 0,
+        repairParts: [
+          { id: 'a', description: 'Front brake pad set', ...line, partId: 'p1' },
+          { id: 'b', description: 'Horn', ...line, partId: null },
+        ],
+      }),
+    );
+    const sent = costsPayload(costsSchema.parse(loaded), AT).parts;
+    expect(sent?.map((p) => p.partId)).toEqual(['p1', undefined]);
+  });
+});
+
 describe('the outside shop cost in the costs form (spec 0038, 0003 AC-39)', () => {
   it('starts from the stored cost and is sent with the save', () => {
     expect(values()).toMatchObject({ editsShopCost: true, outsourcedCost: '8000' });
