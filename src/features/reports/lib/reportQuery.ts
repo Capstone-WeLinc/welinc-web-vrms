@@ -8,7 +8,7 @@ export const MAX_COLUMNS = 40;
 export const PAGE_SIZE = 50;
 
 /** The multi value filters (comma separated in the address). */
-export const LIST_FILTERS = ['garageId', 'status', 'priority', 'vehicleId', 'mechanicId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'dueResult', 'repeatRepair', 'fixedFirstTime', 'decision'] as const;
+export const LIST_FILTERS = ['garageId', 'status', 'priority', 'vehicleId', 'mechanicId', 'categoryId', 'model', 'sourcing', 'shopId', 'reasonId', 'verifiedBy', 'dueResult', 'repeatRepair', 'fixedFirstTime', 'decision'] as const;
 export type ListFilter = (typeof LIST_FILTERS)[number];
 
 export interface ReportQuery {
@@ -37,7 +37,8 @@ export function parseQuery(params: URLSearchParams): ReportQuery {
   const asked = params.get('period');
   const filters: ReportQuery['filters'] = {};
   for (const name of LIST_FILTERS) {
-    const values = csv(params.get(name));
+    // Spec 0051, AC-19: a model key is one value and may hold a comma
+    const values = name === 'model' ? [params.get(name)?.trim().toLowerCase() ?? ''].filter(Boolean) : csv(params.get(name));
     if (values.length) filters[name] = values;
   }
   const cols = csv(params.get('cols')).slice(0, MAX_COLUMNS);

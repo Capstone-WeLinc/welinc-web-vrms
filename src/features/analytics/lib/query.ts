@@ -45,6 +45,8 @@ export interface AnalyticsQuery {
   to: string;
   garageId: string | null;
   categoryId: string | null;
+  /** A truck model key (spec 0051, AC-18). */
+  model: string | null;
 }
 
 export function isAnalyticsPeriod(value: string | null | undefined): value is AnalyticsPeriod {
@@ -228,6 +230,7 @@ export function parseAnalyticsQuery(
       : DEFAULT_ANALYTICS_PERIOD;
   const garageId = params.get('garageId')?.trim() || null;
   const categoryId = params.get('categoryId')?.trim() || null;
+  const model = params.get('model')?.trim().toLowerCase() || null;
 
   return {
     rawNumber,
@@ -237,11 +240,12 @@ export function parseAnalyticsQuery(
     to: period === 'custom' ? to : '',
     garageId,
     categoryId,
+    model,
   };
 }
 
 export function toAnalyticsParams(
-  query: Pick<AnalyticsQuery, 'period' | 'from' | 'to' | 'garageId' | 'categoryId'>,
+  query: Pick<AnalyticsQuery, 'period' | 'from' | 'to' | 'garageId' | 'categoryId' | 'model'>,
   options: { number?: NumberKey | null; keepDefaultNumber?: boolean } = {},
 ): URLSearchParams {
   const out = new URLSearchParams();
@@ -259,11 +263,12 @@ export function toAnalyticsParams(
   }
   if (query.garageId) out.set('garageId', query.garageId);
   if (query.categoryId) out.set('categoryId', query.categoryId);
+  if (query.model) out.set('model', query.model);
   return out;
 }
 
 export function toRequestParams(
-  query: Pick<AnalyticsQuery, 'period' | 'from' | 'to' | 'garageId' | 'categoryId'>,
+  query: Pick<AnalyticsQuery, 'period' | 'from' | 'to' | 'garageId' | 'categoryId' | 'model'>,
 ): AnalyticsQueryParams {
   const out: AnalyticsQueryParams = { period: query.period };
   if (query.period === 'custom') {
@@ -272,16 +277,18 @@ export function toRequestParams(
   }
   if (query.garageId) out.garageId = query.garageId;
   if (query.categoryId) out.categoryId = query.categoryId;
+  if (query.model) out.model = query.model;
   return out;
 }
 
 export function hasActiveFilters(
-  query: Pick<AnalyticsQuery, 'period' | 'garageId' | 'categoryId'>,
+  query: Pick<AnalyticsQuery, 'period' | 'garageId' | 'categoryId' | 'model'>,
 ): boolean {
   return (
     query.period !== DEFAULT_ANALYTICS_PERIOD ||
     query.garageId !== null ||
-    query.categoryId !== null
+    query.categoryId !== null ||
+    query.model !== null
   );
 }
 
@@ -293,5 +300,6 @@ export function resetAnalyticsFilters(query: AnalyticsQuery): AnalyticsQuery {
     to: '',
     garageId: null,
     categoryId: null,
+    model: null,
   };
 }

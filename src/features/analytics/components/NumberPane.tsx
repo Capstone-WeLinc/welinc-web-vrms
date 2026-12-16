@@ -26,10 +26,12 @@ interface NumberPaneProps {
   closedRepairsCount?: number;
   garageId: string | null;
   categoryId: string | null;
+  model?: string | null;
   hasFilters: boolean;
   canViewReports: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
   onSelectGarage: (garageId: string) => void;
+  onSelectModel?: (modelKey: string) => void;
   onResetFilters: () => void;
   onRetry: () => void;
 }
@@ -85,10 +87,12 @@ export function NumberPane({
   closedRepairsCount,
   garageId,
   categoryId,
+  model = null,
   hasFilters,
   canViewReports,
   headingRef,
   onSelectGarage,
+  onSelectModel,
   onResetFilters,
   onRetry,
 }: NumberPaneProps) {
@@ -167,7 +171,7 @@ export function NumberPane({
     categoryFiltered,
   });
   const comeBackNote = canStillComeBackNote(numberKey, detail.period.to, detail.repeatDays);
-  const drillHref = buildDrillHref(numberKey, detail.period, { garageId, categoryId });
+  const drillHref = buildDrillHref(numberKey, detail.period, { garageId, categoryId, model });
 
   const totalMetric = isTotalNumber(numberKey);
   const legendRanges = formatLegendRanges(detail.period);
@@ -262,10 +266,13 @@ export function NumberPane({
           garages={detail.garages}
           issueTypes={detail.issueTypes}
           trucks={detail.trucks}
+          models={detail.models}
           guides={detail.guides}
           garageFiltered={garageFiltered}
           categoryFiltered={categoryFiltered}
+          modelFiltered={model !== null}
           onSelectGarage={onSelectGarage}
+          onSelectModel={onSelectModel}
         />
       </div>
 

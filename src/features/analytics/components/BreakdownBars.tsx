@@ -6,6 +6,7 @@ import type {
   AnalyticsGarageRow,
   AnalyticsGuideRow,
   AnalyticsIssueTypeRow,
+  AnalyticsModelRow,
   AnalyticsTruckRow,
   NumberKey,
 } from '@/lib/api/analyticsApi';
@@ -25,10 +26,13 @@ interface BreakdownBarsProps {
   garages: AnalyticsGarageRow[];
   issueTypes: AnalyticsIssueTypeRow[];
   trucks: AnalyticsTruckRow[];
+  models?: AnalyticsModelRow[];
   guides?: AnalyticsGuideRow[];
   garageFiltered: boolean;
   categoryFiltered: boolean;
+  modelFiltered?: boolean;
   onSelectGarage: (garageId: string) => void;
+  onSelectModel?: (modelKey: string) => void;
 }
 
 function sampleLabel(numberKey: NumberKey, count: number): string {
@@ -52,19 +56,26 @@ export function BreakdownBars({
   garages,
   issueTypes,
   trucks,
+  models,
   guides,
   garageFiltered,
   categoryFiltered,
+  modelFiltered = false,
   onSelectGarage,
+  onSelectModel,
 }: BreakdownBarsProps) {
   const showGarages = !garageFiltered;
   const showIssueTypes = !categoryFiltered;
   const money = isMoneyNumber(numberKey);
   const meta = NUMBER_META[numberKey];
 
-  const visibleColumns = (showGarages ? 1 : 0) + (showIssueTypes ? 1 : 0) + 1;
+  // Spec 0051, AC-20: a By truck model list on the Comeback rate pane, until a model is picked
+  const showModels = !modelFiltered && models !== undefined && onSelectModel !== undefined;
+  const visibleColumns = (showGarages ? 1 : 0) + (showIssueTypes ? 1 : 0) + (showModels ? 1 : 0) + 1;
   const gridCols =
-    visibleColumns === 3
+    visibleColumns === 4
+      ? 'grid-cols-1 md:grid-cols-2 2xl:grid-cols-4'
+      : visibleColumns === 3
       ? money
         ? 'analytics-money-lists'
         : 'grid-cols-1 lg:grid-cols-3'
@@ -83,6 +94,10 @@ export function BreakdownBars({
     ? 100
     : Math.max(1, ...typeValues.map((c) => c.value));
 
+  const shownModels = (models ?? []).slice(0, 7);
+  const modelMax = usesHundredScale(numberKey)
+    ? 100
+    : Math.max(1, ...shownModels.map((m) => m.value ?? 0));
   const shownTrucks = trucks.slice(0, 7);
   const truckMax = Math.max(1, ...shownTrucks.map((t) => t.value));
   const shownGuides = (guides ?? []).slice(0, 7);
@@ -228,6 +243,62 @@ export function BreakdownBars({
                 </Tooltip>
               ))}
             </div>
+          </div>
+        )}
+
+        {showModels && (
+          <div>
+            <h3 className="text-group text-foreground">By truck model</h3>
+            {shownModels.length === 0 ? (
+              <p className="mt-2 text-small text-muted-foreground">None in these dates.</p>
+            ) : (
+              <div className="mt-2 flex flex-col gap-0.5">
+                {shownModels.map((model) => (
+                  <Tooltip key={model.key}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => onSelectModel(model.key)}
+                        className="-mx-2 flex flex-col gap-1 rounded-md px-2 py-1.5 text-left transition-colors duration-(--duration-press) ease-enter outline-none hover:bg-accent motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-body text-foreground">{model.label}</span>
+                          {model.value === null ? (
+                            <span className="shrink-0 text-caption text-muted-foreground">
+                              {tooFewText(numberKey)}
+                            </span>
+                          ) : (
+                            <span className="shrink-0 text-small font-medium text-foreground tabular-nums">
+                              {formatBreakdownValue(numberKey, model.value)}
+                            </span>
+                          )}
+                        </span>
+                        <span aria-hidden="true" className="block h-2 w-full overflow-hidden rounded-sm bg-track">
+                          {model.value !== null && model.value > 0 && (
+                            <span
+                              className="block h-full rounded-r-sm bg-chart-1"
+                              style={{ width: barWidthPercent(model.value, modelMax) }}
+                            />
+                          )}
+                        </span>
+                        <span className="text-caption text-muted-foreground tabular-nums">
+                          {model.count.toLocaleString('en-US')} of {sampleLabel(numberKey, model.sample)}
+                        </span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={4}>
+                      <div className="flex flex-col">
+                        <span>Show only {model.label}</span>
+                        <span>
+                          {model.trucks.toLocaleString('en-US')}{' '}
+                          {model.trucks === 1 ? 'truck' : 'trucks'} of this model
+                        </span>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

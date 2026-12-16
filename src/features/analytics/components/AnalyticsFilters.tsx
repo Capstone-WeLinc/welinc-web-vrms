@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Check, ChevronDown, Warehouse, Wrench } from 'lucide-react';
+import { Calendar, Check, ChevronDown, Truck, Warehouse, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -70,6 +70,9 @@ export function AnalyticsFilters({
 
   const selectedType = choices.issueTypes.find((c) => c.id === query.categoryId);
   const typeLabel = selectedType?.name ?? 'All issue types';
+
+  const selectedModel = choices.models.find((m) => m.id === query.model);
+  const modelLabel = selectedModel?.name ?? 'All truck models';
 
   const handleDatesOpenChange = (open: boolean) => {
     if (open) {
@@ -258,6 +261,46 @@ export function AnalyticsFilters({
                   {selected && <Check aria-hidden="true" className="size-4 text-primary" />}
                 </span>
                 {cat.name}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Truck model: ${modelLabel}`}
+            className={triggerClass(query.model !== null)}
+          >
+            <Truck aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span>{modelLabel}</span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-80 min-w-52 overflow-y-auto">
+          <DropdownMenuItem
+            onSelect={() => onChange({ ...query, model: null })}
+            className={cn(query.model === null && 'font-semibold text-primary')}
+          >
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              {query.model === null && <Check aria-hidden="true" className="size-4 text-primary" />}
+            </span>
+            All truck models
+          </DropdownMenuItem>
+          {choices.models.map((model) => {
+            const selected = query.model === model.id;
+            return (
+              <DropdownMenuItem
+                key={model.id}
+                onSelect={() => onChange({ ...query, model: model.id })}
+                className={cn(selected && 'font-semibold text-primary')}
+              >
+                <span className="flex size-4 shrink-0 items-center justify-center">
+                  {selected && <Check aria-hidden="true" className="size-4 text-primary" />}
+                </span>
+                {model.name}
               </DropdownMenuItem>
             );
           })}
