@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, UserRound } from 'lucide-react';
+import { ListChecks, LogOut, UserRound } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,17 +11,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { getOwnPicture } from '../../lib/api/authApi';
 import { useAuthStore } from '../../store/authStore';
+import { useHelp } from '../../features/help/helpContext';
 import { OwnPhoto } from './OwnPhoto';
 import { useShellActions } from './useShellActions';
 
 /**
  * Spec 0027, AC-10 (board `Switcher16`, the portal's light `AccountMenu`): your photo or initials
- * top right, opening Your profile and Sign out. No `aria-label`: the spoken name holds the visible
+ * top right, opening Your profile, Getting started (spec 0054) and Sign out. No `aria-label`: the spoken name holds the visible
  * initials (axe label-content-name-mismatch).
  */
 export function AccountMenu() {
   const user = useAuthStore((state) => state.user);
   const { signOut } = useShellActions();
+  const help = useHelp();
   const userId = user?.id;
 
   // Suite spec 0021: the session answer carries no photo, so it is read once; a failure shows initials
@@ -57,6 +59,13 @@ export function AccountMenu() {
             Your profile
           </Link>
         </DropdownMenuItem>
+        {/* Spec 0054, AC-7: brings Getting started back, dismissed or not; hidden with no steps */}
+        {help && help.steps.length > 0 && (
+          <DropdownMenuItem onSelect={help.openWelcome}>
+            <ListChecks aria-hidden="true" />
+            Getting started
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut aria-hidden="true" />
