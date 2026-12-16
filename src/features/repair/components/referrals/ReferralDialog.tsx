@@ -8,10 +8,12 @@ import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog
 import { PlateText } from '../../../../components/shared/PlateText';
 import { formatDateTime } from '../../../../lib/utils/format';
 import { useCan } from '../../../../lib/permissions/usePermissions';
-import { addReferralToTicket, referralLabel } from '../../../../lib/api/referralsApi';
+import { getApiErrorMessage } from '../../../../lib/api/errors';
+import { addReferralToTicket, referralLabel, retryReferralPhotos } from '../../../../lib/api/referralsApi';
 import { useToast } from '../../../../context/toast';
 import { AddReferralDialog } from './AddReferralDialog';
 import { DeclineReferralDialog } from './DeclineReferralDialog';
+import { Fact, ReferralInspection } from './ReferralInspection';
 import { useReferral } from '../../hooks/useReferral';
 import { referralBlocker } from '../../lib/referralPrefill';
 import { REFERRAL_STATUS_LABEL } from '../../lib/referrals';
@@ -66,24 +68,25 @@ export function ReferralDialog({
       {referral.state === 'error' && (
         <ErrorState kind="tile" subject="trucks" title="We couldn’t load this referral" message={referral.message} onRetry={referral.retry} />
       )}
-      {ready && <ReferralBody referral={ready} />}
+      {referral.state === 'ready' && <ReferralBody referral={referral.referral} refresh={referral.refresh} canRespond={canRespond} />}
     </ResponsiveDialog>
   );
 }
 
 type Ready = Extract<ReturnType<typeof useReferral>, { state: 'ready' }>['referral'];
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-label text-muted-strong">{label}</dt>
-      <dd className="text-body text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function ReferralBody({ referral }: { referral: Ready }) {
+function ReferralBody({ referral, refresh, canRespond }: { referral: Ready; refresh: () => Promise<void>; canRespond: boolean }) {
   const { vehicle } = referral;
+  const { showToast } = useToast();
+  // Spec 0052, AC-12
+  const retry = async () => {
+    try {
+      await retryReferralPhotos(referral.id);
+      await refresh();
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Couldn’t ask for the photos again. Try again.'), 'error');
+    }
+  };
   return (
     <div className="flex flex-col gap-5">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
@@ -110,28 +113,7 @@ function ReferralBody({ referral }: { referral: Ready }) {
         )}
       </dl>
 
-      <section aria-labelledby="referral-findings" className="flex flex-col gap-2">
-        <h3 id="referral-findings" className="text-group text-foreground">
-          Findings <span className="tabular-nums text-muted-foreground">{referral.findings.length}</span>
-        </h3>
-        <ul className="flex flex-col divide-y divide-divider">
-          {referral.findings.map((finding, index) => (
-            <li key={`${finding.checklistItemId}-${index}`} className="flex flex-col gap-0.5 py-2.5 first:pt-0">
-              <span className="text-body font-medium text-foreground">{finding.label}</span>
-              {finding.note && <span className="text-small text-muted-foreground">{finding.note}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {referral.chiefMechanicRemarks && (
-        <section aria-labelledby="referral-remarks" className="flex flex-col gap-1">
-          <h3 id="referral-remarks" className="text-group text-foreground">
-            Chief Mechanic’s remarks
-          </h3>
-          <p className="text-body whitespace-pre-line text-foreground">{referral.chiefMechanicRemarks}</p>
-        </section>
-      )}
+      <ReferralInspection referral={referral} onRetryPhotos={canRespond ? retry : undefined} onLinkError={refresh} />
 
       {referral.rejectionReason && (
         <Fact label="Why it was declined">{referral.rejectionReason}</Fact>

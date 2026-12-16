@@ -139,7 +139,8 @@ export function photoGroups(list: Pick<AttachmentList, 'items' | 'limits'>): Pho
   return order.map((kind) => ({
     kind,
     label: PHOTO_GROUP_LABELS[kind],
-    photos: list.items.filter((item) => item.kind === kind),
+    // Spec 0052, AC-32: the photos from the VMMS inspection lead
+    photos: list.items.filter((item) => item.kind === kind).sort((a, b) => Number(!!b.fromVmms) - Number(!!a.fromVmms)),
     ...groupLimit(list.limits, kind),
   }));
 }
@@ -253,8 +254,10 @@ export function photosInFlight(items: readonly { kind: string; status: string }[
 
 /**
  * An After photo removed from a closed ticket (the server offers it only on an unlocked one, for a
- * photo added since the unlock) needs a reason, asked in place of the plain confirm.
+ * photo added since the unlock) needs a reason, asked in place of the plain confirm. A photo from
+ * the VMMS inspection always does (spec 0052, AC-29).
  */
-export function removeNeedsReason(ticket: Pick<RepairTicket, 'status'>, photo: Pick<Attachment, 'kind'>): boolean {
+export function removeNeedsReason(ticket: Pick<RepairTicket, 'status'>, photo: Pick<Attachment, 'kind' | 'fromVmms'>): boolean {
+  if (photo.fromVmms) return true;
   return isFinishedStatus(ticket.status) && photo.kind === 'PROOF';
 }

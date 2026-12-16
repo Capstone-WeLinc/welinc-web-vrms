@@ -35,6 +35,8 @@ export interface Attachment {
   addedAfterWorkStarted?: boolean;
   /** Spec 0038, 0003 AC-33: the outside shop job a receipt or job order belongs to. */
   outsourcedJobId?: string | null;
+  /** Spec 0052, AC-32: the VMMS inspection a Before photo came from. Nobody moves it, and removing it needs a reason. */
+  fromVmms?: { workOrderNumber: string | null; checklistLabel: string } | null;
 }
 
 export interface AttachmentKindInfo {

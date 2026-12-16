@@ -26,7 +26,7 @@ import { useIssueHints } from '../hooks/useIssueHints';
 import { toCreateProblem, type CreateProblem } from './createErrors';
 import { formatClockTime, formatHours, formatNearDateTime } from '@/lib/utils/format';
 import { computeDueAt } from '../lib/computeDueAt';
-import { findingDescription, referralBlocker } from '../lib/referralPrefill';
+import { findingDescription, referralBlocker, referralGarageId } from '../lib/referralPrefill';
 import { MAX_ISSUES } from '../lib/repairFormSchema';
 import {
   clearNewTicketDraft,
@@ -81,6 +81,8 @@ interface InitialBootstrap {
   referralBlockerNote: string | null;
   /** The referral the ticket answers, null when the link's referral can't be used. */
   referralId: string | null;
+  /** Spec 0052, AC-19: VMMS's own priority for that referral, shown and never applied. */
+  vmmsPriority: 'HIGH' | 'MEDIUM' | 'LOW' | null;
 }
 
 export interface NewTicketBase {
@@ -116,6 +118,7 @@ function resolveInitialState(
     referralSourceLine: null,
     referralBlockerNote: null,
     referralId: null,
+    vmmsPriority: null,
   };
 
   // AC-5: ?referral=<id> prefills truck, garage, odometer and findings, starts on step 2 (driver optional).
@@ -139,7 +142,7 @@ function resolveInitialState(
       return {
         step: inRepair ? 1 : 2,
         values: {
-          ...createInitialFormState(ref.vehicle.garage?.id ?? refTruck?.homeGarage?.id ?? defaultGarageId),
+          ...createInitialFormState(referralGarageId(ref, base.garages) ?? refTruck?.homeGarage?.id ?? defaultGarageId),
           vehicleId: refTruck?.id ?? '',
           odometerReading: String(ref.odometerReading),
           issues,
@@ -151,6 +154,7 @@ function resolveInitialState(
           ? (blocker ?? 'This truck already has an open ticket. Add the findings there instead.')
           : null,
         referralId: ref.id,
+        vmmsPriority: ref.details?.priority ?? null,
       };
   }
 
@@ -172,6 +176,7 @@ function resolveInitialState(
         referralSourceLine: null,
         referralBlockerNote: null,
         referralId: null,
+        vmmsPriority: null,
       };
     }
   }
@@ -1180,6 +1185,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             garageName={selectedGarage?.name ?? ''}
             selectedSchedule={data.selectedSchedule}
             priorityDues={priorityDues}
+            vmmsPriority={initial.vmmsPriority}
             activeDueAt={activeDueAt}
             workHours={workHours}
             categories={data.categories}

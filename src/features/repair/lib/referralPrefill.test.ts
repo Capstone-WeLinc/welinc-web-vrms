@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReferralDetail } from '../../../lib/api/referralsApi';
-import { findingDescription, referralBlocker } from './referralPrefill';
+import { findingDescription, referralBlocker, referralGarageId } from './referralPrefill';
 
 // covers: spec 0029 AC-8 (what a VMMS referral fills in on the new ticket form)
 
@@ -35,6 +35,26 @@ describe('findingDescription', () => {
     expect(findingDescription(referral().findings[0])).toBe('Front brake pads: Worn to 2 mm');
     expect(findingDescription(referral().findings[1])).toBe('Air dryer');
     expect(findingDescription({ checklistItemId: 'x', label: 'L', note: 'n'.repeat(900) })).toHaveLength(500);
+  });
+});
+
+// covers: spec 0052 AC-18
+describe('the reading and the garage of an inspection', () => {
+  const measurement = { label: null, unit: 'mm', value: 2, min: 3, max: 12, outOfRange: true };
+
+  it('adds the reading after the note, and keeps it when a long note is cut', () => {
+    const finding = { checklistItemId: 'x', label: 'Brake pads', note: 'Worn', measurement };
+    expect(findingDescription(finding)).toBe('Brake pads: Worn. Reading 2 mm, allowed 3 to 12 mm');
+    const long = findingDescription({ ...finding, note: 'n'.repeat(900) });
+    expect(long).toHaveLength(500);
+    expect(long.endsWith('Reading 2 mm, allowed 3 to 12 mm')).toBe(true);
+  });
+
+  it('starts at the inspection’s garage when the person may use it, else the truck’s', () => {
+    const inspected = referral({ details: { garage: { id: 'g2', name: 'Marikina' } } });
+    expect(referralGarageId(inspected, [{ id: 'g1' }, { id: 'g2' }])).toBe('g2');
+    expect(referralGarageId(inspected, [{ id: 'g1' }])).toBe('g1');
+    expect(referralGarageId(referral(), [{ id: 'g1' }, { id: 'g2' }])).toBe('g1');
   });
 });
 

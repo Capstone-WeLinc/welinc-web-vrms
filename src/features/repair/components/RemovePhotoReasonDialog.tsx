@@ -18,13 +18,15 @@ interface RemovePhotoReasonDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Returns an inline error message to keep in the dialog, or null when handled. */
   onRemove: (reason: string) => Promise<string | null>;
+  /** Spec 0052, AC-29: a photo from the VMMS inspection, which asks on an open ticket too. */
+  fromVmms?: boolean;
 }
 
 /**
  * An After photo added since a closed ticket was unlocked: Remove asks why, like every edit on an
  * unlocked closed ticket (spec 0019, AC-3), and the reason becomes the activity note.
  */
-export function RemovePhotoReasonDialog({ open, onOpenChange, onRemove }: RemovePhotoReasonDialogProps) {
+export function RemovePhotoReasonDialog({ open, onOpenChange, onRemove, fromVmms = false }: RemovePhotoReasonDialogProps) {
   const formId = useId();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -45,7 +47,11 @@ export function RemovePhotoReasonDialog({ open, onOpenChange, onRemove }: Remove
       open={open}
       onOpenChange={(next) => void changeOpen(next)}
       title="Remove this photo?"
-      description="It was added after this ticket was unlocked. It disappears from the ticket for everyone."
+      description={
+        fromVmms
+          ? 'It came with the VMMS inspection. It disappears from the ticket and the referral for everyone.'
+          : 'It was added after this ticket was unlocked. It disappears from the ticket for everyone.'
+      }
       footer={
         <>
           <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={isSubmitting} onClick={() => void changeOpen(false)}>
@@ -60,7 +66,7 @@ export function RemovePhotoReasonDialog({ open, onOpenChange, onRemove }: Remove
       <form id={formId} noValidate onSubmit={handleSubmit(submit)} className="flex flex-col gap-5">
         <FieldRequiredNote />
         {formError && <FormAlert message={formError} />}
-        <EditReasonField control={control} />
+        {fromVmms ? <EditReasonField control={control} label="Reason" why="It shows in the ticket’s Activity." /> : <EditReasonField control={control} />}
       </form>
     </ResponsiveDialog>
   );

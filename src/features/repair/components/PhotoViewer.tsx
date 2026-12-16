@@ -23,6 +23,8 @@ interface PhotoViewerProps {
   onMove?: (photo: Attachment) => void;
   /** The photo whose move is in flight, so its button waits. */
   movingId?: string | null;
+  /** Where to render it instead of the page body: an open dialog's own full screen layer (spec 0052). */
+  portalRoot?: HTMLElement;
 }
 
 /** The text button in the viewer's toolbar: reachable by Tab, named by its text (AC-19). */
@@ -96,7 +98,7 @@ function LinkError({ onError }: { onError: () => Promise<unknown> }) {
 }
 
 /** Every live photo on the ticket, with swipe, arrows, pinch and double tap zoom (spec 0017, AC-24). */
-export function PhotoViewer({ photos, index, issueNames, onIndexChange, onLinkError, onClosed, onMove, movingId = null }: PhotoViewerProps) {
+export function PhotoViewer({ photos, index, issueNames, onIndexChange, onLinkError, onClosed, onMove, movingId = null, portalRoot }: PhotoViewerProps) {
   const still = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
   const shown = index >= 0 ? photos[index] : undefined;
   const move = onMove && shown?.canMove ? <MoveButton key="move" photo={shown} moving={movingId === shown.id} onMove={onMove} /> : null;
@@ -124,6 +126,7 @@ export function PhotoViewer({ photos, index, issueNames, onIndexChange, onLinkEr
       zoom={{ doubleTapDelay: 300, scrollToZoom: true }}
       captions={{ descriptionTextAlign: 'start', descriptionMaxLines: 6 }}
       render={{ iconError: () => <LinkError onError={onLinkError} /> }}
+      portal={portalRoot ? { root: portalRoot } : undefined}
       controller={{ closeOnBackdropClick: true }}
       toolbar={{ buttons: move ? [move, 'close'] : ['close'] }}
       styles={{ root: THEME }}
