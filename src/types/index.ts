@@ -169,7 +169,7 @@ export interface RepairIssue {
   // Spec 0044, AC-35 and AC-36: on a single ticket's linked issues only.
   knowledgeVersion?: number | null;
   knowledgeLatestVersion?: number | null;
-  knowledgeHeadline?: { percent: number | null; label: string } | null;
+  knowledgeHeadline?: { uses: number; label: string } | null;
   knowledgeUnsafe?: { flaggedAt: string; note: string | null } | null;
   knowledgeParts?: GuidePartLine[];
   /** Spec 0023, AC-6: the checklist lock the Edit steps dialog sends back. */

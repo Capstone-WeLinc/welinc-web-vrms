@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { KnowledgeEntrySummary } from '../../../lib/api/knowledgeApi';
-import { didntComeBackHelp } from '../lib/guideHeadline';
+import { lastUsedLine } from '../lib/guideHeadline';
 import { firstSentence } from '../lib/libraryFilters';
 import { appliesLabel, ROW_GRID } from '../lib/rowLayout';
 
@@ -48,7 +48,7 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
           </span>
           <span className="hidden text-body text-foreground lg:col-span-3 lg:block">{appliesLabel(entry.appliesTo)}</span>
           <span className="text-caption text-muted-foreground tabular-nums lg:col-span-2 lg:text-body lg:text-foreground">
-            <FixedFirstTime entry={entry} />
+            <UsedCell entry={entry} />
           </span>
         </span>
       </Link>
@@ -56,13 +56,13 @@ export function EntryRow({ entry, isEditor, from }: EntryRowProps) {
   );
 }
 
-/** The share of trucks that didn't come back, with "18 of 23" when the counts are there, or a plain note below the minimum number of uses. */
-export function FixedFirstTime({ entry }: { entry: Pick<KnowledgeEntrySummary, 'fixedFirstTime' | 'fixedFirstTimeCount' | 'ratedUses' | 'repeatWindowDays'> }) {
-  const { fixedFirstTime: value, fixedFirstTimeCount: fixed, ratedUses: rated } = entry;
-  if (value == null) return <span title={didntComeBackHelp(entry.repeatWindowDays)}>Too few uses</span>;
+/** The Used column: the 12 month use count with the last use under it, or "Not used yet". */
+export function UsedCell({ entry }: { entry: Pick<KnowledgeEntrySummary, 'uses' | 'lastUsedAt'> }) {
+  if (!entry.uses) return <span>Not used yet</span>;
   return (
-    <span title={didntComeBackHelp(entry.repeatWindowDays)}>
-      {value}%{fixed != null && rated != null && <span className="ml-1.5 text-caption font-normal text-muted-foreground">{`${fixed} of ${rated}`}</span>}
+    <span className="flex flex-col">
+      <span>{entry.uses}</span>
+      <span className="text-caption font-normal text-muted-foreground">{lastUsedLine(entry.lastUsedAt).toLowerCase()}</span>
     </span>
   );
 }

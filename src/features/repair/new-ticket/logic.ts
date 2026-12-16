@@ -603,7 +603,7 @@ export function buildAiHelp(
         categoryId: category.id,
         categoryName: category.name,
         hours: entry.typicalHours ?? entry.estimatedHours,
-        fixedFirstTime: null,
+        uses: 0,
         match: fix.match,
       },
     ];

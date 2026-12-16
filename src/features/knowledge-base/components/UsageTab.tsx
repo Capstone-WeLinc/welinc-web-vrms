@@ -12,21 +12,15 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import { decideTicketChange, type EntryUsage, type TrendBucket, type UsagePeriod, type UsageRange } from '../../../lib/api/knowledgeApi';
 import { formatReadableDate } from '../../../lib/utils/format';
 import { useEntryUsage } from '../hooks/useKnowledgeData';
-import { didntComeBackHelp } from '../lib/guideHeadline';
 import {
-  dayWord,
   funnelSteps,
   isUsableRange,
   monthBars,
-  shortNumber,
   ticketChangeHeading,
   trendHeading,
   USAGE_PERIODS,
-  type UsageHighlight,
 } from '../lib/usageView';
 
-const DEFINITION = 'cursor-help underline decoration-dotted underline-offset-4';
-const DIM_TRANSITION = 'transition-opacity duration-150 motion-reduce:transition-none';
 
 /** One period for the whole tab: a preset, or two days. A custom range is sent only once both days are valid. */
 function PeriodPicker({ range, onRange, shown }: { range: UsageRange; onRange: (r: UsageRange) => void; shown: string | null }) {
@@ -131,12 +125,10 @@ export function Funnel({
   usage,
   range,
   onRange,
-  onHighlight,
 }: {
   usage: EntryUsage;
   range: UsageRange;
   onRange: (r: UsageRange) => void;
-  onHighlight: (h: UsageHighlight) => void;
 }) {
   const f = funnelSteps(usage);
   const first = usage.range?.from;
@@ -155,48 +147,13 @@ export function Funnel({
         <Tile value={f.picked} label="Picked" note={`${f.skipped} skipped`} tone="bg-primary/10" />
         <Arrow />
         <Tile value={f.followed} label="Followed to the end" note={`${f.stoppedEarly} stopped early`} tone="bg-primary/25" />
-        <Arrow />
-        <Tile
-          value={f.fixed}
-          label={
-            <span title={didntComeBackHelp(usage.repeatWindowDays)} className={DEFINITION}>
-              Didn’t come back
-            </span>
-          }
-          note={
-            f.cameBack != null ? (
-              <span
-                tabIndex={0}
-                onMouseEnter={(e) => {
-                  e.stopPropagation();
-                  onHighlight('cameBack');
-                }}
-                onMouseLeave={() => onHighlight('fixed')}
-                onFocus={(e) => {
-                  e.stopPropagation();
-                  onHighlight('cameBack');
-                }}
-                onBlur={() => onHighlight(null)}
-                className="inline-block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring-on-dark"
-              >
-                {`${f.cameBack} came back`}
-              </span>
-            ) : undefined
-          }
-          tone="bg-primary"
-          dark
-          onMouseEnter={() => onHighlight('fixed')}
-          onMouseLeave={() => onHighlight(null)}
-          onFocus={() => onHighlight('fixed')}
-          onBlur={() => onHighlight(null)}
-        />
       </div>
     </Card>
   );
 }
 
-/** Uses per day, week or month: the stack of trucks that didn't come back below the ones that did; hover shows the numbers. */
-export function UsageBars({ trend, bucket, highlight }: { trend: EntryUsage['trend']; bucket: TrendBucket; highlight: UsageHighlight }) {
+/** Uses per day, week or month; hover shows the number. */
+export function UsageBars({ trend, bucket }: { trend: EntryUsage['trend']; bucket: TrendBucket }) {
   const { peak, bars } = monthBars(trend, bucket);
   const mid = Math.round(peak / 2);
   const dense = bars.length > 14;
@@ -219,23 +176,9 @@ export function UsageBars({ trend, bucket, highlight }: { trend: EntryUsage['tre
                   <div
                     className="flex h-32 w-full items-end justify-center"
                     role="img"
-                    aria-label={`${b.tooltipDate}: ${b.uses} uses, ${b.fixed} didn’t come back, ${b.cameBack} came back`}
+                    aria-label={`${b.tooltipDate}: ${b.uses} ${b.uses === 1 ? 'use' : 'uses'}`}
                   >
-                    <div
-                      className="flex w-full max-w-11 flex-col-reverse overflow-hidden rounded-t-md group-hover:outline-2 group-hover:outline-primary"
-                      style={{ height: `${b.height}%` }}
-                    >
-                      <div
-                        data-bar-part="fixed"
-                        className={cn(DIM_TRANSITION, highlight === 'fixed' ? 'bg-primary' : 'bg-primary/50', highlight === 'cameBack' && 'opacity-40')}
-                        style={{ height: `${100 - b.backShare}%` }}
-                      />
-                      <div
-                        data-bar-part="cameBack"
-                        className={cn(DIM_TRANSITION, highlight === 'cameBack' ? 'bg-primary/35' : 'bg-primary/15', highlight === 'fixed' && 'opacity-40')}
-                        style={{ height: `${b.backShare}%` }}
-                      />
-                    </div>
+                    <div className="w-full max-w-11 rounded-t-md bg-primary/50 group-hover:bg-primary" style={{ height: `${b.height}%` }} />
                   </div>
                   <span aria-hidden={!b.showLabel || undefined} className="h-4 text-caption whitespace-nowrap text-muted-foreground">
                     {b.showLabel ? b.label : ''}
@@ -243,84 +186,62 @@ export function UsageBars({ trend, bucket, highlight }: { trend: EntryUsage['tre
                   <div className="pointer-events-none absolute bottom-full z-10 hidden rounded-lg bg-foreground px-2.5 py-2 text-small leading-snug whitespace-nowrap text-background group-hover:block">
                     <b className="font-semibold">{b.tooltipDate}</b>
                     <br />
-                    {b.uses} {b.uses === 1 ? 'use' : 'uses'}, {b.fixed} didn’t come back
-                    <br />
-                    {b.cameBack} came back
+                    {b.uses} {b.uses === 1 ? 'use' : 'uses'}
                   </div>
                 </li>
               ))}
             </ol>
           </div>
-          <p className="flex gap-3.5 pl-8 text-caption text-muted-foreground">
-            <span className={cn('flex items-center gap-1.5', DIM_TRANSITION, highlight === 'cameBack' && 'opacity-40')}>
-              <span aria-hidden="true" className="size-2.5 rounded-xs bg-primary/50" />
-              Didn’t come back
-            </span>
-            <span className={cn('flex items-center gap-1.5', DIM_TRANSITION, highlight === 'fixed' && 'opacity-40')}>
-              <span aria-hidden="true" className="size-2.5 rounded-xs bg-primary/15" />
-              Came back
-            </span>
-          </p>
         </>
       )}
     </Card>
   );
 }
 
-/** Repairs that came back: the truck, where, how long after, and the two tickets. */
-export function CameBackTable({ repeats, highlight }: { repeats: EntryUsage['repeatRepairs']; highlight: UsageHighlight }) {
+/** Repairs that used the guide: newest first, with the ticket, the truck, the garage and the closed day. */
+export function RepairsTable({ repairs }: { repairs: EntryUsage['repairs'] }) {
   const [all, setAll] = useState(false);
-  const rows = all ? repeats.links : repeats.links.slice(0, 4);
+  const rows = all ? repairs.rows : repairs.rows.slice(0, 4);
   return (
     <Card className="min-w-0 gap-1.5 px-5 py-3.5 lg:col-span-3">
       <h2 className="flex items-baseline justify-between gap-3 text-group font-semibold text-foreground">
-        Repairs that came back
-        <span className="text-small font-normal text-muted-foreground tabular-nums">{repeats.count} in this period</span>
+        Repairs that used it
+        <span className="text-small font-normal text-muted-foreground tabular-nums">{repairs.count} in this period</span>
       </h2>
-      {repeats.links.length === 0 ? (
-        <p className="text-body text-muted-foreground">Nothing came back in this period.</p>
+      {repairs.rows.length === 0 ? (
+        <p className="text-body text-muted-foreground">No repair used this guide in this period.</p>
       ) : (
         <>
           <table className="w-full border-collapse text-small">
             <thead>
               <tr className="text-left text-muted-foreground">
+                <th className="border-b border-border py-1.5 pr-2 font-medium">Ticket</th>
                 <th className="border-b border-border py-1.5 pr-2 font-medium">Truck</th>
                 <th className="border-b border-border py-1.5 pr-2 font-medium">Garage</th>
-                <th className="border-b border-border py-1.5 pr-2 font-medium">Back after</th>
-                <th className="border-b border-border py-1.5 font-medium">Tickets</th>
+                <th className="border-b border-border py-1.5 font-medium">Closed</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((l) => (
-                <tr
-                  key={`${l.fromTicketId}-${l.laterTicketId}`}
-                  className={cn(
-                    'border-b border-divider align-baseline transition-colors duration-150 motion-reduce:transition-none',
-                    highlight === 'cameBack' && 'bg-info-bg',
-                  )}
-                >
-                  <td className="py-1.5 pr-2">
-                    {l.plate && <span className="font-semibold text-foreground">{l.plate}</span>}{' '}
-                    <span className="text-muted-foreground">{[l.make, l.model].filter(Boolean).join(' ')}</span>
-                  </td>
-                  <td className="py-1.5 pr-2">{l.garage ?? ''}</td>
-                  <td className="py-1.5 pr-2 tabular-nums">{l.backAfterDays != null ? dayWord(l.backAfterDays) : ''}</td>
-                  <td className="py-1.5 font-mono text-caption font-medium whitespace-nowrap text-muted-strong">
-                    <Link to={`/repairs/${l.fromTicketId}`} className="hover:underline">
-                      {l.fromNumber}
-                    </Link>{' '}
-                    →{' '}
-                    <Link to={`/repairs/${l.laterTicketId}`} className="hover:underline" title={l.laterNumber}>
-                      {shortNumber(l.laterNumber)}
+              {rows.map((r) => (
+                <tr key={r.ticketId} className="border-b border-divider align-baseline">
+                  <td className="py-1.5 pr-2 font-mono text-caption font-medium whitespace-nowrap text-muted-strong">
+                    <Link to={`/repairs/${r.ticketId}`} className="hover:underline" title={r.number}>
+                      {r.number}
                     </Link>
                   </td>
+                  <td className="py-1.5 pr-2">
+                    <span className="font-semibold text-foreground">{r.plate}</span>{' '}
+                    <span className="text-muted-foreground">{[r.make, r.model].filter(Boolean).join(' ')}</span>
+                  </td>
+                  <td className="py-1.5 pr-2">{r.garage ?? ''}</td>
+                  <td className="py-1.5 tabular-nums">{formatReadableDate(r.closedAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {repeats.links.length > 4 && (
+          {repairs.rows.length > 4 && (
             <button type="button" onClick={() => setAll((v) => !v)} className="self-start rounded-md text-small font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-              {all ? 'Show fewer' : `Show all ${repeats.links.length}`}
+              {all ? 'Show fewer' : `Show all ${repairs.rows.length}`}
             </button>
           )}
         </>
@@ -383,10 +304,9 @@ export function TicketChanges({ entryId, groups, canDecide, onDecided }: { entry
   );
 }
 
-/** The Usage tab (AC-17): one period for the whole tab, the funnel, uses per bucket, repairs that came back, and steps changed on tickets. Editors only. */
+/** The Usage tab (AC-17): one period for the whole tab, the funnel, uses per bucket, repairs that used it, and steps changed on tickets. Editors only. */
 export function UsageTab({ entryId, range, onRange, canDecide }: { entryId: string; range: UsageRange; onRange: (r: UsageRange) => void; canDecide: boolean }) {
   const usage = useEntryUsage(entryId, range);
-  const [highlight, setHighlight] = useState<UsageHighlight>(null);
   if (usage.state === 'error') {
     return <ErrorState kind="page" title="Couldn’t load usage." message={usage.errorMessage ?? 'Check your connection, then try again.'} onRetry={usage.retry} retryText="Retry" />;
   }
@@ -401,10 +321,10 @@ export function UsageTab({ entryId, range, onRange, canDecide }: { entryId: stri
   const isRefreshing = usage.state === 'loading';
   return (
     <div aria-busy={isRefreshing || undefined} className={cn('flex flex-col gap-4 transition-opacity motion-reduce:transition-none', isRefreshing && 'opacity-60')}>
-      <Funnel usage={usage.data} range={range} onRange={onRange} onHighlight={setHighlight} />
+      <Funnel usage={usage.data} range={range} onRange={onRange} />
       <div className="grid gap-4 lg:grid-cols-5">
-        <UsageBars trend={usage.data.trend} bucket={usage.data.trendBucket ?? 'month'} highlight={highlight} />
-        <CameBackTable repeats={usage.data.repeatRepairs} highlight={highlight} />
+        <UsageBars trend={usage.data.trend} bucket={usage.data.trendBucket ?? 'month'} />
+        <RepairsTable repairs={usage.data.repairs} />
       </div>
       <TicketChanges entryId={entryId} groups={usage.data.ticketChanges} canDecide={canDecide} onDecided={usage.retry} />
     </div>

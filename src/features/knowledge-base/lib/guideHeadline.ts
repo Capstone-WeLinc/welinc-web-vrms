@@ -1,18 +1,12 @@
 import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
+import { formatShortDate } from '../../../lib/utils/format';
 
-type Headline = NonNullable<KnowledgeEntryDetail['headline']>;
-
-/** What "didn't come back" means; the number of days is the comeback window when the server sends it. */
-export function didntComeBackHelp(days?: number) {
-  return `The truck didn’t come back for the same issue${days ? ` within ${days} days` : ' within the comeback window'}.`;
+/** "Last used Dec 3", or "Not used yet" when no repair used the guide. */
+export function lastUsedLine(lastUsedAt: string | null | undefined) {
+  return lastUsedAt ? `Last used ${formatShortDate(lastUsedAt)}` : 'Not used yet';
 }
 
-/** `18 of 23 trucks, within 30 days`; falls back to what the server sent. */
-export function headlineCounts(h: Headline) {
-  const fixed = h.fixedFirstTimeCount ?? h.fixedFirstTime;
-  const rated = h.ratedUses ?? h.uses;
-  return `${fixed} of ${rated} trucks${h.repeatWindowDays ? `, within ${h.repeatWindowDays} days` : ''}`;
-}
+export const USED_HELP = 'Closed repairs that used this guide in the last 12 months.';
 
 /** The yearly check line and the other warnings, split so the page can show them as separate rows. */
 export function reviewLines(entry: Pick<KnowledgeEntryDetail, 'needsReview'>) {

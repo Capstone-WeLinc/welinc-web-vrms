@@ -33,12 +33,12 @@ describe('isUsableRange', () => {
 
 describe('funnelSteps', () => {
   it('uses the server funnel', () => {
-    const f = funnelSteps({ ...base, funnel: { suggested: 31, picked: 25, skipped: 6, followedToEnd: 23, stoppedEarly: 2, fixedFirstTime: 18, cameBack: 5 } });
-    expect([f.followed, f.stoppedEarly, f.fixed, f.cameBack]).toEqual([23, 2, 18, 5]);
+    const f = funnelSteps({ ...base, funnel: { suggested: 31, picked: 25, skipped: 6, followedToEnd: 23, stoppedEarly: 2 } });
+    expect([f.suggested, f.followed, f.stoppedEarly]).toEqual([31, 23, 2]);
   });
   it('falls back without the funnel', () => {
     const f = funnelSteps(base);
-    expect([f.followed, f.stoppedEarly, f.fixed, f.cameBack]).toEqual([23, 2, null, null]);
+    expect([f.followed, f.stoppedEarly]).toEqual([23, 2]);
   });
 });
 
@@ -72,22 +72,22 @@ describe('bar labels per bucket', () => {
 });
 
 describe('monthBars', () => {
-  it('stacks came back on top, scaled to the busiest bar, and marks multi-year months', () => {
+  it('scales to the busiest bar, and marks multi-year months', () => {
     const { bars } = monthBars(
       [
-        { start: '2025-12-01', month: '2025-12', uses: 4, fixedFirstTime: 3, cameBack: 1 },
-        { start: '2026-01-01', month: '2026-01', uses: 2, fixedFirstTime: 2 },
+        { start: '2025-12-01', month: '2025-12', uses: 4 },
+        { start: '2026-01-01', month: '2026-01', uses: 2 },
       ],
       'month',
     );
-    expect(bars[0]).toMatchObject({ height: 100, backShare: 25, fixed: 3, label: 'Dec 2025', showLabel: true });
-    expect(bars[1]).toMatchObject({ height: 50, backShare: 0, cameBack: 0, label: 'Jan 2026', showLabel: true });
+    expect(bars[0]).toMatchObject({ height: 100, label: 'Dec 2025', showLabel: true });
+    expect(bars[1]).toMatchObject({ height: 50, label: 'Jan 2026', showLabel: true });
   });
 
   it('hides intermediate labels for 30 daily bars', () => {
     const days = Array.from({ length: 30 }, (_, i) => {
       const day = String(i + 1).padStart(2, '0');
-      return { start: `2026-11-${day}`, month: '2026-11', uses: i % 3, fixedFirstTime: i % 3 };
+      return { start: `2026-11-${day}`, month: '2026-11', uses: i % 3 };
     });
     const { bars } = monthBars(days, 'day');
     expect(bars.filter((b) => b.showLabel)).toHaveLength(6);

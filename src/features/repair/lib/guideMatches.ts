@@ -1,9 +1,9 @@
 import type { KnowledgeEntrySummary, Offer } from '../../../lib/api/knowledgeApi';
 import { formatHours } from '../../../lib/utils/format';
 
-/** "78% fixed first time, about 2.5 h" */
-export function matchLine({ fixedFirstTime, usualHours }: Pick<KnowledgeEntrySummary, 'fixedFirstTime' | 'usualHours'>) {
-  const result = fixedFirstTime == null ? 'Not enough uses yet' : `${fixedFirstTime}% fixed first time`;
+/** "Used on 23 repairs, about 2.5 h" */
+export function matchLine({ uses, usualHours }: Pick<KnowledgeEntrySummary, 'uses' | 'usualHours'>) {
+  const result = uses > 0 ? `Used on ${uses} ${uses === 1 ? 'repair' : 'repairs'}` : 'Not used yet';
   return usualHours == null ? result : `${result}, about ${formatHours(usualHours)}`;
 }
 

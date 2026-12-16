@@ -8,7 +8,7 @@ import { refreshNavCounts } from '../navCounts';
 export type KnowledgeEntryStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE';
 export type RepairPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type EntryStatusFilter = KnowledgeEntryStatus | 'ALL';
-export type EntrySort = 'used' | 'lowest_rate' | 'name' | 'updated' | 'seen';
+export type EntrySort = 'used' | 'name' | 'updated' | 'seen';
 /** The search adds Best match (AC-8). */
 export type SearchSort = EntrySort | 'best';
 /** The usage presets; `custom` sends the day range instead of a period. */
@@ -54,12 +54,9 @@ export interface KnowledgeEntrySummary {
   component: { id: string; name: string } | null;
   /** Up to the labels of its truck models, then the plates of pinned trucks (retired ones left out). */
   appliesTo: { models: string[]; plates: string[] };
-  /** Whole percent fixed first time, or null below the minimum number of uses. */
-  fixedFirstTime: number | null;
-  /** The counts behind the percent, and the repeat window; older servers leave them out. */
-  fixedFirstTimeCount?: number;
-  ratedUses?: number;
-  repeatWindowDays?: number;
+  /** Spec 0051 AC-2: closed repairs in the last 12 months that used the guide, and the newest close. */
+  uses: number;
+  lastUsedAt: string | null;
   usualHours: number | null;
   symptom: string;
   partNames: string[];
@@ -161,16 +158,10 @@ export interface KnowledgeEntryDetail {
   draft?: EntryDraftSummary | null;
   /** Spec 0044, AC-20: the one plain result. */
   headline?: {
-    percent: number | null;
     uses: number;
-    fixedFirstTime: number;
-    minUses: number;
+    lastUsedAt: string | null;
     period: UsagePeriod;
     label: string;
-    /** The counts behind the percent and the repeat window; older servers leave them out. */
-    fixedFirstTimeCount?: number;
-    ratedUses?: number;
-    repeatWindowDays?: number;
   };
   /** The red strip while an Unsafe flag is open, for everyone. */
   openUnsafe?: { flaggedAt: string; note: string | null } | null;
@@ -453,7 +444,6 @@ export async function sendFeedback(body: { entryId: string; kind: FeedbackKind; 
 
 export interface EntryUsage {
   period: UsagePeriod;
-  headline: number | null;
   uses: number;
   suggested: number;
   picked: number;
@@ -462,29 +452,16 @@ export interface EntryUsage {
   followed: { count: number; of: number; share: number | null };
   notFollowed: { reason: string; count: number }[];
   flags: { reason: string; count: number }[];
-  repeatRepairs: {
+  /** Spec 0051 AC-4: the closed repairs that used the guide, newest first (at most 50). */
+  repairs: {
     count: number;
-    links: {
-      fromTicketId: string;
-      fromNumber: string;
-      laterTicketId: string;
-      laterNumber: string;
-      plate?: string;
-      make?: string | null;
-      model?: string;
-      garage?: string | null;
-      backAfterDays?: number;
-    }[];
+    rows: { ticketId: string; number: string; plate: string; make: string | null; model: string; garage: string | null; closedAt: string }[];
   };
-  returnedAtVerify: { count: number; of: number };
   trendBucket: TrendBucket;
-  trend: { start: string; month: string; uses: number; fixedFirstTime: number; cameBack?: number }[];
+  trend: { start: string; month: string; uses: number }[];
   /** The days counted (ISO); `to` is null while the range runs to today. Older servers leave these out. */
   range?: { from: string | null; to: string | null };
-  repeatWindowDays?: number;
-  fixedFirstTimeCount?: number;
-  ratedUses?: number;
-  funnel?: { suggested: number; picked: number; skipped: number; followedToEnd: number; stoppedEarly: number; fixedFirstTime: number; cameBack: number };
+  funnel?: { suggested: number; picked: number; skipped: number; followedToEnd: number; stoppedEarly: number };
   /** Every group on this guide's tickets; `inReview` once it reached the threshold. */
   ticketChanges: (TicketChangeGroup & { decided: boolean; inReview: boolean })[];
 }

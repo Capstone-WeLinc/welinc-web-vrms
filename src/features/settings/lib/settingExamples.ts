@@ -6,8 +6,6 @@ export const SETTING_EXAMPLES: Record<string, string> = {
   'knowledge.repeat_window_days': "365 means only the last year of repairs counts toward a repeat.",
   'knowledge.group_min_size': "3 means 3 similar loose issues must exist before a group is suggested.",
   'knowledge.review_months': "6 means a guide published in January is due for review in July.",
-  'knowledge.rate_min_uses': "5 means a guide's Fixed first time % appears after 5 closed repairs used it.",
-  'knowledge.rate_warn_percent': "70 means a guide that fixes the problem first time in 7 of 10 repairs or fewer needs review.",
   'knowledge.skip_min_offers': "5 means a guide must have been suggested and answered 5 times before skipping can flag it.",
   'knowledge.skip_warn_percent': "50 means a guide skipped in half of its suggestions needs review.",
   'knowledge.reason_repeat_count': "3 means the same reason given 3 times sends the guide to review.",
