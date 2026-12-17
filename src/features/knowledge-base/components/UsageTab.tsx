@@ -20,6 +20,7 @@ import {
   trendHeading,
   USAGE_PERIODS,
 } from '../lib/usageView';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 
 /** One period for the whole tab: a preset, or two days. A custom range is sent only once both days are valid. */
@@ -231,7 +232,7 @@ export function RepairsTable({ repairs }: { repairs: EntryUsage['repairs'] }) {
                   </td>
                   <td className="py-1.5 pr-2">
                     <span className="font-semibold text-foreground">{r.plate}</span>{' '}
-                    <span className="text-muted-foreground">{[r.make, r.model].filter(Boolean).join(' ')}</span>
+                    <span className="text-muted-foreground">{truckModelText(r.make, r.model)}</span>
                   </td>
                   <td className="py-1.5 pr-2">{r.garage ?? ''}</td>
                   <td className="py-1.5 tabular-nums">{formatReadableDate(r.closedAt)}</td>

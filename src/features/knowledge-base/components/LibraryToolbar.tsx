@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { SearchSort, TruckModelOption } from '../../../lib/api/knowledgeApi';
 import { SEARCH_MAX_LENGTH, sortsFor, STATUS_VIEWS, type LibraryView } from '../lib/libraryFilters';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 interface LibraryToolbarProps {
   searchText: string;
@@ -63,7 +64,7 @@ export function LibraryToolbar({ searchText, sort, q, model, models, onModelChan
           emptyText="No truck model matches."
           options={[
             { value: 'all', label: 'All truck models' },
-            ...models.map((m) => ({ value: m.key, label: `${m.label} (${m.count})`, keywords: [m.label] })),
+            ...models.map((m) => ({ value: m.key, label: `${truckModelText(m.label)} (${m.count})`, keywords: [m.label] })),
           ]}
         />
       )}

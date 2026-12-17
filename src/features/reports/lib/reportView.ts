@@ -151,6 +151,9 @@ export const FILTER_LABELS: Record<string, string> = {
 
 const FILTER_ORDER = ['period', 'dateBy', 'group', 'garageId', 'priority', 'mechanicId', 'dueResult', 'status', 'vehicleId', 'categoryId', 'sourcing', 'shopId', 'reasonId', 'decision', 'verifiedBy', 'repeatRepair', 'fixedFirstTime'];
 
+/** Spec 0051, AC-19: filters with no picker, set only by a link. Their chip shows with the panel open too. */
+export const PICKERLESS_FILTERS = ['model'] as const;
+
 /** The report's filters split: the first five in the spec's order show, the rest sit under More filters. */
 export function splitFilters(supported: string[]): { panel: string[]; more: string[] } {
   const ordered = FILTER_ORDER.filter((f) => supported.includes(f));
