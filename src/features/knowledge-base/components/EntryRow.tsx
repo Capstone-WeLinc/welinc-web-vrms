@@ -62,7 +62,7 @@ export function UsedCell({ entry }: { entry: Pick<KnowledgeEntrySummary, 'uses' 
   return (
     <span className="flex flex-col">
       <span>{entry.uses}</span>
-      <span className="text-caption font-normal text-muted-foreground">{lastUsedLine(entry.lastUsedAt).toLowerCase()}</span>
+      <span className="text-caption font-normal text-muted-foreground">{lastUsedLine(entry.lastUsedAt)}</span>
     </span>
   );
 }

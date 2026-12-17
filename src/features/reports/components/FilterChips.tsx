@@ -5,10 +5,13 @@ import { FILTER_LABELS } from '../lib/reportView';
 import { summary } from '../lib/options';
 import type { Choices } from '../hooks/useChoices';
 
-/** One removable chip per active filter, for the hidden panel: "Garage: Marikina ×", "Last month ×". */
-export function FilterChips({ query, snapshot, choices, onChange }: { query: ReportQuery; snapshot: boolean; choices: Choices; onChange: (q: ReportQuery) => void }) {
+/**
+ * One removable chip per active filter, for the hidden panel: "Garage: Marikina ×", "Last month ×".
+ * With `only`, just those filters, for the ones the open panel has no picker for.
+ */
+export function FilterChips({ query, snapshot, choices, onChange, only }: { query: ReportQuery; snapshot: boolean; choices: Choices; onChange: (q: ReportQuery) => void; only?: readonly ListFilter[] }) {
   const chips: { id: string; text: string; remove: () => void }[] = [];
-  if (!snapshot && query.period !== DEFAULT_PERIOD) {
+  if (!only && !snapshot && query.period !== DEFAULT_PERIOD) {
     const range = query.period === 'custom' ? null : presetRange(query.period, new Date());
     chips.push({
       id: 'period',
@@ -17,7 +20,7 @@ export function FilterChips({ query, snapshot, choices, onChange }: { query: Rep
     });
   }
   for (const [name, values] of Object.entries(query.filters) as [ListFilter, string[]][]) {
-    if (!values?.length) continue;
+    if (!values?.length || (only && !only.includes(name))) continue;
     chips.push({ id: name, text: `${FILTER_LABELS[name] ?? name}: ${summary(choices(name), values)}`, remove: () => onChange(setFilter(query, name, [])) });
   }
   if (chips.length === 0) return null;

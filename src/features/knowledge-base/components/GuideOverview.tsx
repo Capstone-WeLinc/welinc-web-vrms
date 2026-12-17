@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import type { KnowledgeEntryDetail } from '../../../lib/api/knowledgeApi';
 import { formatPeso, formatReadableDate } from '../../../lib/utils/format';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 const PLATE = 'text-small font-semibold tracking-wide text-foreground tabular-nums';
 const MONO = 'font-mono text-caption font-medium text-muted-strong';
@@ -27,13 +28,13 @@ function AppliesTo({ appliesTo, count, isEditor }: { appliesTo: KnowledgeEntryDe
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {truckModels.map((m) => (
           <li key={`${m.make}|${m.model}`}>
-            {m.label} {m.years && <span className="text-caption text-muted-foreground">{m.years}</span>}
+            {truckModelText(m.label)} {m.years && <span className="text-caption text-muted-foreground">{m.years}</span>}
           </li>
         ))}
         {pins.map((t) => (
           <li key={t.vehicleId}>
             <span className={PLATE}>{t.plate}</span>{' '}
-            <span className="text-caption text-muted-foreground">{t.retired ? `${t.model}, retired` : `${t.model}, pinned truck`}</span>
+            <span className="text-caption text-muted-foreground">{`${truckModelText(t.model)}, ${t.retired ? 'retired' : 'pinned truck'}`}</span>
           </li>
         ))}
       </ul>
@@ -163,7 +164,7 @@ export function GuideSideCard({ entry }: { entry: KnowledgeEntryDetail }) {
                   {t.repairNumber}
                 </Link>
                 <span className="text-caption text-muted-foreground tabular-nums">
-                  <span className={PLATE}>{t.plate}</span> {[t.make, t.model].filter(Boolean).join(' ')}
+                  <span className={PLATE}>{t.plate}</span> {truckModelText(t.make, t.model)}
                   {t.garage && ` · ${t.garage}`} {formatReadableDate(t.createdAt)}
                 </span>
               </div>

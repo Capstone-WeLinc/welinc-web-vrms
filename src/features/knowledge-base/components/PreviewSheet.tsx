@@ -3,6 +3,7 @@ import { useWatch } from 'react-hook-form';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Callout } from '../../../components/shared/Callout';
 import type { EntryFormInput, EntryFormValues } from '../lib/entryFormSchema';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 interface PreviewSheetProps {
   control: Control<EntryFormInput, unknown, EntryFormValues>;
@@ -15,7 +16,7 @@ export function PreviewSheet({ control, open, onOpenChange }: PreviewSheetProps)
   const values = useWatch({ control });
   const steps = (values.steps ?? []).map((s) => s.text?.trim()).filter(Boolean);
   const parts = (values.parts ?? []).filter((p) => p.text?.trim());
-  const applies = [...(values.truckModels ?? []).map((m) => m.label), ...(values.trucks ?? []).map((t) => t.plate)].join(', ');
+  const applies = [...(values.truckModels ?? []).map((m) => truckModelText(m.label)), ...(values.trucks ?? []).map((t) => t.plate)].join(', ');
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">

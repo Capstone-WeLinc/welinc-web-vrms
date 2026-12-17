@@ -35,6 +35,7 @@ function row(patch: Partial<ReferralRow> = {}): ReferralRow {
 describe('the referral triage row', () => {
   it('names the truck by make and model beside the plate', () => {
     expect(referralTruckModel(row())).toBe('Isuzu Elf NKR');
+    expect(referralTruckModel(row({ vehicle: { make: 'Isuzu', model: 'Isuzu Forward FRR' } }))).toBe('Isuzu Forward FRR');
     expect(referralTruckModel(row({ vehicle: { make: null, model: 'Elf NKR' } }))).toBe('Elf NKR');
     expect(referralTruckModel(row({ vehicle: { make: null, model: '  ' } }))).toBeNull();
     expect(referralTruckModel(row({ vehicle: undefined }))).toBeNull();

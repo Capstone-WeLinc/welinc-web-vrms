@@ -10,6 +10,7 @@ import { MAX_APPLIES, type EntryFormControl, type EntryFormInput } from '../lib/
 import { coveredByModel } from '../lib/appliesTo';
 import { useLoad } from '../hooks/useLoad';
 import { PlateText } from '../../../components/shared/PlateText';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 const fetchModels = () => getEntries({}).then((list) => list.truckModels);
 const fetchTrucks = (key: string) => searchTrucks(key.slice('trucks:'.length));
@@ -36,8 +37,8 @@ export function AppliesToSection({ control, setValue }: { control: EntryFormCont
   const open = showTrucks || trucks.length > 0;
   const found = useLoad(open ? `trucks:${query.trim()}` : null, fetchTrucks, 'The trucks didn’t load.');
 
-  const modelOptions = (models.data ?? []).filter((m) => !truckModels.some((p) => p.key === m.key)).map((m) => ({ value: m.key, label: m.label }));
-  const truckOptions = (found.data ?? []).filter((t) => !trucks.some((p) => p.vehicleId === t.vehicleId)).map((t) => ({ value: t.vehicleId, label: t.plate, description: t.model }));
+  const modelOptions = (models.data ?? []).filter((m) => !truckModels.some((p) => p.key === m.key)).map((m) => ({ value: m.key, label: truckModelText(m.label) }));
+  const truckOptions = (found.data ?? []).filter((t) => !trucks.some((p) => p.vehicleId === t.vehicleId)).map((t) => ({ value: t.vehicleId, label: t.plate, description: truckModelText(t.model) }));
   const covered = coveredByModel(truckModels, trucks);
 
   return (
@@ -48,8 +49,8 @@ export function AppliesToSection({ control, setValue }: { control: EntryFormCont
         {truckModels.length > 0 && (
           <ul className="flex flex-col divide-y divide-divider">
             {truckModels.map((m) => (
-              <Picked key={m.key} label={m.label} onRemove={() => setValue('truckModels', truckModels.filter((p) => p.key !== m.key), { shouldDirty: true })}>
-                {m.label}
+              <Picked key={m.key} label={truckModelText(m.label)} onRemove={() => setValue('truckModels', truckModels.filter((p) => p.key !== m.key), { shouldDirty: true })}>
+                {truckModelText(m.label)}
               </Picked>
             ))}
           </ul>
@@ -63,8 +64,9 @@ export function AppliesToSection({ control, setValue }: { control: EntryFormCont
           emptyText={models.state === 'error' ? 'The truck models didn’t load.' : 'No match found.'}
           disabled={truckModels.length >= MAX_APPLIES}
           onValueChange={(key) => {
-            const option = modelOptions.find((o) => o.value === key);
-            if (option) setValue('truckModels', [...truckModels, { key, label: option.label }], { shouldDirty: true });
+            // The server's own label, not the shown one: saving splits the make back out of it
+            const model = models.data?.find((m) => m.key === key);
+            if (model) setValue('truckModels', [...truckModels, { key, label: model.label }], { shouldDirty: true });
           }}
         />
         {errors.truckModels?.message && <FieldError errors={[{ message: errors.truckModels.message }]} />}
@@ -78,7 +80,7 @@ export function AppliesToSection({ control, setValue }: { control: EntryFormCont
             <ul className="flex flex-col divide-y divide-divider">
               {trucks.map((t) => (
                 <Picked key={t.vehicleId} label={t.plate} onRemove={() => setValue('trucks', trucks.filter((p) => p.vehicleId !== t.vehicleId), { shouldDirty: true })}>
-                  <PlateText plate={t.plate} /> <span className="text-muted-foreground">{t.model}</span>
+                  <PlateText plate={t.plate} /> <span className="text-muted-foreground">{truckModelText(t.model)}</span>
                 </Picked>
               ))}
             </ul>

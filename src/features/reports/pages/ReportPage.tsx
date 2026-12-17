@@ -38,7 +38,7 @@ import { readPanelOpen, writePanelOpen } from '../lib/panelState';
 import { activeCount, addressFromSaved, clearFilters, defaultSortOf, differsFromSaved, nextSort, PAGE_SIZE, parseQuery, savedBody, scheduleFilters, setFilter, toExportQuery, toParams, toRequest, withChange, type ReportQuery } from '../lib/reportQuery';
 import { emptyText, FREQUENCY_LABELS } from '../lib/reports';
 import { monthText } from '../lib/period';
-import { drilledHeadline, drilledTotal, drillOf, rowNoun } from '../lib/reportView';
+import { drilledHeadline, drilledTotal, drillOf, PICKERLESS_FILTERS, rowNoun } from '../lib/reportView';
 import { MoreMenu } from '@/components/shared/MoreMenu';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { exportBlocked } from '../lib/reports';
@@ -99,6 +99,7 @@ export function ReportPage() {
   const filters = info?.filters ?? [];
   const choices = useChoices({ reportKey: key, filters, snapshot: !!snapshot, withModel: !!query.filters.model });
   const count = activeCount(query, { snapshot });
+  const pickerless = PICKERLESS_FILTERS.some((name) => (query.filters[name]?.length ?? 0) > 0);
   const shown = report.data ?? report.stale;
   // A caption link's filter is on: the same report without it gives the "of 27" and "Show all 27"
   const drilled = drilledHeadline(key, shown?.summary ?? [], query.filters);
@@ -249,14 +250,16 @@ export function ReportPage() {
           </div>
           {/* Spec 0049, AC-24: the breakdown under the summary strip, under the same filters */}
           {!report.error && shown?.breakdown && <ReportBreakdown breakdown={shown.breakdown} />}
-          {(!panelOpen || phone) && (
+          {(!panelOpen || phone || pickerless) && (
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-              <Button variant="outline" size="sm" onClick={() => (phone ? setSheetOpen(true) : setPanel(true))} aria-expanded={phone ? sheetOpen : false}>
-                <FilterIcon aria-hidden="true" />
-                {count > 0 ? `Filters (${count})` : 'Filters'}
-                <ChevronRight aria-hidden="true" />
-              </Button>
-              {!phone && <FilterChips query={query} snapshot={!!snapshot} choices={choices} onChange={setQuery} />}
+              {(!panelOpen || phone) && (
+                <Button variant="outline" size="sm" onClick={() => (phone ? setSheetOpen(true) : setPanel(true))} aria-expanded={phone ? sheetOpen : false}>
+                  <FilterIcon aria-hidden="true" />
+                  {count > 0 ? `Filters (${count})` : 'Filters'}
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              )}
+              <FilterChips query={query} snapshot={!!snapshot} choices={choices} onChange={setQuery} only={phone || panelOpen ? PICKERLESS_FILTERS : undefined} />
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-auto">

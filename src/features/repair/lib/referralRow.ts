@@ -1,5 +1,6 @@
 import type { ReferralRow } from '../../../lib/api/referralsApi';
 import { formatClockTime, formatShortDate } from '../../../lib/utils/format';
+import { truckModelText } from '@/lib/utils/truckModel';
 
 // The Referrals list row (ticket list QA, Dec 2026): what a chief needs to triage a
 // referral without opening it. Every triage field the server sends is read here and nowhere else,
@@ -19,8 +20,7 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 
 /** Make and model beside the plate ("Isuzu Elf NKR"), or null when the server sent neither. */
 export function referralTruckModel(row: ReferralRow): string | null {
-  const parts = [text(row.vehicle?.make), text(row.vehicle?.model)].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(' ') : null;
+  return truckModelText(text(row.vehicle?.make), text(row.vehicle?.model)) || null;
 }
 
 /** The first finding and how many more ("+2 more findings"); null text when the server sent none. */
