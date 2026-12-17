@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useId, useRef, useState, type ReactNode } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -240,16 +240,25 @@ function ViewerOverDialog({
 }) {
   const [index, setIndex] = useState(start);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  // Before the viewer has loaded it can't play its closing, so Escape closes the layer at once
-  const [loading, setLoading] = useState(true);
+  const [opener] = useState(() => document.activeElement);
   return (
-    <DialogPrimitive.Root open onOpenChange={(open) => !open && (loading ? onClosed() : setIndex(-1))}>
+    // Escape lands here, not in the viewer. Closing the viewer by its index never reports back, which
+    // would leave this empty layer over the page, so the whole layer closes at once
+    <DialogPrimitive.Root open onOpenChange={(open) => !open && onClosed()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content ref={setRoot} aria-describedby={undefined} className="fixed inset-0 z-70 outline-none">
+        <DialogPrimitive.Content
+          ref={setRoot}
+          aria-describedby={undefined}
+          className="fixed inset-0 z-70 outline-none"
+          onCloseAutoFocus={(event) => {
+            // No trigger to go back to by itself: back to the photo that opened it
+            event.preventDefault();
+            if (opener instanceof HTMLElement) opener.focus();
+          }}
+        >
           <DialogPrimitive.Title className="sr-only">Inspection photos</DialogPrimitive.Title>
           {root && (
             <Suspense fallback={null}>
-              <Loaded onLoaded={() => setLoading(false)} />
               <PhotoViewer
                 photos={photos}
                 index={index}
@@ -265,11 +274,4 @@ function ViewerOverDialog({
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
-}
-
-/** Mounts only once everything beside it in the `Suspense` has loaded. */
-function Loaded({ onLoaded }: { onLoaded: () => void }) {
-  const loaded = useEffectEvent(onLoaded);
-  useEffect(() => loaded(), []);
-  return null;
 }
