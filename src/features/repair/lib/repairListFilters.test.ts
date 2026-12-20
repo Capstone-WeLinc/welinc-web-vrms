@@ -106,7 +106,7 @@ describe('linkFilterChips', () => {
   it('adds the removed trucks chip, and nothing without a link filter', () => {
     expect(linkFilterChips({ ...DEFAULT_REPAIR_LIST_FILTERS, stage: 'working', truckRemoved: true }).map((chip) => chip.label)).toEqual([
       'Being worked on, late left out',
-      'Truck removed in VMMS',
+      'Truck removed in VMMMS',
     ]);
     expect(linkFilterChips(DEFAULT_REPAIR_LIST_FILTERS)).toEqual([]);
   });

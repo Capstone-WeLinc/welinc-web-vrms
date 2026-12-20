@@ -19,7 +19,7 @@ export const DELIVERY_KINDS: DeliveryKind[] = [
 
 /** The target filter's words (spec 0031, AC-25: email shows as target Email). */
 export const DELIVERY_TARGET_LABEL: Record<DeliveryTarget, string> = {
-  VMMS: 'VMMS',
+  VMMS: 'VMMMS',
   BMS: 'BMS',
   EMAIL: 'Email',
   PUSH: 'Phone',

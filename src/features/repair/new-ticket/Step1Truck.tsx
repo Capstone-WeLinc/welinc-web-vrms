@@ -425,7 +425,7 @@ export function Step1Truck({
                 </div>
                 {shownSummary?.retirementPending ? (
                   <p className="text-small font-medium text-warning">
-                    VMMS is deciding whether to retire this truck. It takes no new ticket until VMMS answers.
+                    VMMMS is deciding whether to retire this truck. It takes no new ticket until VMMMS answers.
                   </p>
                 ) : inRepair ? (
                   <div className="inline-flex items-center gap-1.5 text-small font-medium text-warning">
@@ -519,7 +519,7 @@ export function Step1Truck({
                             Odometer (km)
                           </label>
                           <span className="text-caption text-muted-foreground tabular-nums">
-                            VMMS last read{' '}
+                            VMMMS last read{' '}
                             <strong className="font-medium text-muted-strong">
                               {(shownSummary?.vmmsOdometer ?? shownTruck.lastOdometer)?.toLocaleString('en-US') ?? '—'}
                             </strong>

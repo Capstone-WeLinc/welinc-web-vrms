@@ -188,7 +188,7 @@ export interface FilterChip {
   value: string;
 }
 
-const NOT_A_PERSON: Record<string, string> = { SYSTEM: 'System', VMMS: 'VMMS', BMS: 'BMS' };
+const NOT_A_PERSON: Record<string, string> = { SYSTEM: 'System', VMMS: 'VMMMS', BMS: 'BMS' };
 
 export const personName = (id: string, choices: AuditChoices | null) =>
   NOT_A_PERSON[id] ?? (choices ? (choices.people.find((p) => p.id === id)?.name ?? 'Deleted user') : '…');

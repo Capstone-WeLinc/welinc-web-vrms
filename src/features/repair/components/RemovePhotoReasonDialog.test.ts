@@ -62,23 +62,23 @@ describe('RemovePhotoReasonDialog', () => {
   });
 
   // covers: spec 0052 AC-29
-  it('asks for a VMMS photo’s reason without saying the ticket is closed', () => {
+  it('asks for a VMMMS photo’s reason without saying the ticket is closed', () => {
     const html = renderToStaticMarkup(
       createElement(RemovePhotoReasonDialog, { open: true, fromVmms: true, onOpenChange: () => {}, onRemove: () => Promise.resolve(null) }),
     );
-    expect(html).toContain('VMMS inspection');
+    expect(html).toContain('VMMMS inspection');
     expect(html).not.toContain('This ticket is closed');
     expect(html).toContain('5 to 500 characters');
   });
 });
 
 // covers: spec 0052 AC-32
-describe('a photo from the VMMS inspection', () => {
+describe('a photo from the VMMMS inspection', () => {
   const vmms = photo({ kind: 'VEHICLE_PHOTO', fromVmms: { workOrderNumber: 'WO-1', checklistLabel: 'Brake pads' } });
 
-  it('carries the VMMS mark and its checklist item, and Remove only when the server allows it', () => {
-    expect(thumb(vmms)).toContain('VMMS</span>');
-    expect(thumb(vmms)).toContain('photo from the VMMS inspection, Brake pads');
+  it('carries the VMMMS mark and its checklist item, and Remove only when the server allows it', () => {
+    expect(thumb(vmms)).toContain('VMMMS</span>');
+    expect(thumb(vmms)).toContain('photo from the VMMMS inspection, Brake pads');
     expect(thumb(vmms)).not.toContain('aria-label="Remove ');
     expect(thumb({ ...vmms, canRemove: true })).toContain('aria-label="Remove ');
     expect(thumb(photo({}))).not.toContain('VMMS');

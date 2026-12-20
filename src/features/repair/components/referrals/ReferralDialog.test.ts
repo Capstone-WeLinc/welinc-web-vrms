@@ -41,7 +41,7 @@ describe('ReferralActions (the popup footer)', () => {
 
   it('says why a removed truck can’t get a ticket, and still offers Decline', () => {
     const html = render(referral({ isActive: false }));
-    expect(html).toContain('This truck was removed in VMMS.');
+    expect(html).toContain('This truck was removed in VMMMS.');
     expect(html).not.toContain('Open a ticket');
     expect(html).toContain('Decline');
   });

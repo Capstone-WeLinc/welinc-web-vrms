@@ -153,7 +153,7 @@ export function DeliveriesTab({ data, filters, openId, canRespond, phone, onFilt
     <>
       {/* QA: one line so people know what this tab is */}
       <p className="text-small text-muted-foreground">
-        Messages VRMS sends to VMMS and BMS, plus notification emails and phone alerts, and whether each one arrived. Failed ones can be sent again.
+        Messages VRMS sends to VMMMS and BMS, plus notification emails and phone alerts, and whether each one arrived. Failed ones can be sent again.
       </p>
       <DeliveryToolbar filters={filters} onChange={onFilter} />
       <div className="flex min-h-0 flex-1 gap-3.5">

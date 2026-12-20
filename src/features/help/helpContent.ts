@@ -69,7 +69,7 @@ const STEPS: readonly StepRule[] = [
   {
     id: 'referrals',
     title: 'Referrals',
-    line: 'Trucks VMMS sends for repair. Accept or reject them here.',
+    line: 'Trucks VMMMS sends for repair. Accept or reject them here.',
     to: '/repairs/referrals',
     shows: (can) => can('integration.respond'),
   },
@@ -162,7 +162,7 @@ export function tipFor(id: TipId, can: Can): HelpTip {
     case 'referrals':
       return {
         title: 'Referrals',
-        text: 'Trucks VMMS sends for repair. Accepting one opens a ticket in its garage; rejecting it sends your reason back to VMMS.',
+        text: 'Trucks VMMMS sends for repair. Accepting one opens a ticket in its garage; rejecting it sends your reason back to VMMMS.',
       };
     case 'history':
       return { title: 'Repair history', text: "Closed and cancelled repairs. Search by plate to see a truck's whole repair record." };

@@ -31,7 +31,7 @@ function flagText(flag: TicketFlag, ticket: RepairTicket) {
   switch (flag) {
     // Spec 0029, AC-35
     case 'truckRemoved':
-      return 'Truck removed in VMMS';
+      return 'Truck removed in VMMMS';
     // Spec 0034, AC-4
     case 'transfer':
       return 'Transfer requested';
@@ -44,8 +44,8 @@ function flagText(flag: TicketFlag, ticket: RepairTicket) {
     // Spec 0029, AC-12
     case 'fromVmms':
       return ticket.fromVmmsSource === 'FUEL_ANOMALY' || !ticket.fromVmmsWorkOrder
-        ? 'From a VMMS fuel anomaly'
-        : `From VMMS work order ${ticket.fromVmmsWorkOrder}`;
+        ? 'From a VMMMS fuel anomaly'
+        : `From VMMMS work order ${ticket.fromVmmsWorkOrder}`;
   }
 }
 
@@ -89,7 +89,7 @@ export function IssueCell({ ticket }: { ticket: RepairTicket }) {
             <span key={flag}>
               {index > 0 && ', '}
               <span className={BAD_FLAGS.includes(flag) ? 'font-medium text-destructive' : undefined}>
-                {flag === 'fromVmms' ? 'From VMMS' : flagText(flag, ticket)}
+                {flag === 'fromVmms' ? 'From VMMMS' : flagText(flag, ticket)}
               </span>
             </span>
           ))}

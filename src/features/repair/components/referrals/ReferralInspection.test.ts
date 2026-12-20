@@ -47,7 +47,7 @@ describe('ReferralInspection', () => {
       ],
     });
     expect(out).toMatch(/bg-error-bg[^>]*>2 mm, below 3 mm/);
-    for (const text of ['VMMS priority', 'At least 3 mm', 'Slide pin is dry', 'Brake fluid, 0.5 L', 'Pulls to the left']) {
+    for (const text of ['VMMMS priority', 'At least 3 mm', 'Slide pin is dry', 'Brake fluid, 0.5 L', 'Pulls to the left']) {
       expect(out).toContain(text);
     }
   });
@@ -59,7 +59,7 @@ describe('ReferralInspection', () => {
       { id: 'p3', checklistItemId: 'a1', fileName: 'c.jpg', state: 'COPIED', reason: null, removed: true, url: null, thumbnailUrl: null },
     ];
     const out = html({ ...base, photos });
-    expect(out).toContain('1 photo could not be copied from VMMS');
+    expect(out).toContain('1 photo could not be copied from VMMMS');
     expect(out).toContain('Retry');
     expect(out).toContain('aria-label="Open photo 1 of 2, Brake pads"');
     expect(out).toContain('Removed on the ticket');

@@ -49,7 +49,7 @@ export function RemovePhotoReasonDialog({ open, onOpenChange, onRemove, fromVmms
       title="Remove this photo?"
       description={
         fromVmms
-          ? 'It came with the VMMS inspection. It disappears from the ticket and the referral for everyone.'
+          ? 'It came with the VMMMS inspection. It disappears from the ticket and the referral for everyone.'
           : 'It was added after this ticket was unlocked. It disappears from the ticket for everyone.'
       }
       footer={

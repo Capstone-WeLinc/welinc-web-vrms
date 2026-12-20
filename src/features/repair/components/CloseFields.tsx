@@ -52,7 +52,7 @@ export function CloseFields({ control, opening, canRetire }: CloseFieldsProps) {
           required
           description={
             <>
-              VMMS is asked to retire the truck. It stays Under repair there until VMMS answers. 5 to {NOTE_MAX}&nbsp;characters.
+              VMMMS is asked to retire the truck. It stays Under repair there until VMMMS answers. 5 to {NOTE_MAX}&nbsp;characters.
             </>
           }
           render={({ field, controlProps }) => <Textarea {...field} {...controlProps} value={field.value ?? ''} rows={3} />}
@@ -63,7 +63,7 @@ export function CloseFields({ control, opening, canRetire }: CloseFieldsProps) {
           control={control}
           name="close.cost"
           label="Estimated repair cost (₱)"
-          description="Optional. What fixing it would cost, so VMMS can weigh it against retiring the truck."
+          description="Optional. What fixing it would cost, so VMMMS can weigh it against retiring the truck."
           render={({ field, controlProps }) => (
             <Input {...field} {...controlProps} value={field.value ?? ''} inputMode="decimal" autoComplete="off" className="tabular-nums" />
           )}

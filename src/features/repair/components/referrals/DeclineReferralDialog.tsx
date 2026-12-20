@@ -18,7 +18,7 @@ export function DeclineReferralDialog({
   const decline = async (reason: string) => {
     await rejectReferral(referral.id, reason.trim());
     onOpenChange(false);
-    showToast('Referral sent back to VMMS', 'success', { body: referralLabel(referral) });
+    showToast('Referral sent back to VMMMS', 'success', { body: referralLabel(referral) });
     onDeclined();
   };
   return (
@@ -26,7 +26,7 @@ export function DeclineReferralDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={`Decline ${referralLabel(referral)}?`}
-      description="VMMS gets the referral back with your reason, and no ticket is opened."
+      description="VMMMS gets the referral back with your reason, and no ticket is opened."
       fieldLabel="Why"
       requiredMessage="Say why you’re sending it back."
       minLength={5}

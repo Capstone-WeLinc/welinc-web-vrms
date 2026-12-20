@@ -519,7 +519,7 @@ export function RepairDetailPage() {
       replace(updated);
       showToast(
         updated.retirement?.status === 'WAITING'
-          ? `${rep} is closed. VMMS is asked to retire the truck.`
+          ? `${rep} is closed. VMMMS is asked to retire the truck.`
           : `${rep} moved to ${statusLabel(updated.status)}.`,
         'success',
       );

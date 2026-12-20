@@ -35,8 +35,8 @@ export function VmmsInspectionDialog({ ticketId, onClose }: { ticketId: string; 
     <ResponsiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="VMMS inspection"
-      description="What VMMS found before it sent this truck for repair."
+      title="VMMMS inspection"
+      description="What VMMMS found before it sent this truck for repair."
     >
       {!loaded && (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -65,7 +65,7 @@ export function VmmsInspectionDialog({ ticketId, onClose }: { ticketId: string; 
 }
 
 export function InspectionSections({ items, onLinkError }: { items: ReferralInspectionData[]; onLinkError: () => Promise<unknown> }) {
-  if (items.length === 0) return <p className="text-body text-muted-foreground">VMMS sent no inspection for this ticket.</p>;
+  if (items.length === 0) return <p className="text-body text-muted-foreground">VMMMS sent no inspection for this ticket.</p>;
   return (
     <div className="flex flex-col gap-8">
       {items.map((referral) => (

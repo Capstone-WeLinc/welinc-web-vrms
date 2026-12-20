@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useRef, useState } from 'react';
 import { ExternalLink, FilePlus, FileText, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ function DocumentRow({ doc, kindLabel, onRemove }: { doc: Attachment; kindLabel:
         <span className="text-caption font-medium text-muted-foreground">{kindLabel}</span>
         <span className="text-body wrap-break-word text-foreground">{doc.fileName}</span>
         {/* Spec 0024, AC-19: the uploader on one line, the date on the next */}
-        <span className="text-caption text-muted-foreground">{doc.uploadedBy.name}</span>
+        <span className="text-caption text-muted-foreground">{systemLabel(doc.uploadedBy.name)}</span>
         <time dateTime={doc.createdAt} className="text-caption text-muted-foreground">
           {formatManilaDateTime(doc.createdAt)}
         </time>

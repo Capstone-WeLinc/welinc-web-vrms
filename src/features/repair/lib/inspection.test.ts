@@ -71,7 +71,7 @@ describe('inspectionFacts', () => {
     ).toEqual([
       { label: 'Schedule', value: 'Monthly check' },
       { label: 'Checklist', value: 'Brakes, version 3' },
-      { label: 'VMMS priority', value: 'High' },
+      { label: 'VMMMS priority', value: 'High' },
       { label: 'Referred by', value: 'Arturo' },
     ]);
     expect(inspectionFacts(null)).toEqual([]);
@@ -113,8 +113,8 @@ describe('the photos', () => {
       photos: [photo('1', { state: 'PENDING' }), photo('2', { state: 'FAILED' }), photo('3', { state: 'SKIPPED' }), photo('4')],
       photosCut: { kept: 20, sent: 27 },
     });
-    expect(lines.copying).toBe('Copying 1 photo from VMMS');
-    expect(lines.missing).toBe('2 photos could not be copied from VMMS');
+    expect(lines.copying).toBe('Copying 1 photo from VMMMS');
+    expect(lines.missing).toBe('2 photos could not be copied from VMMMS');
     expect(lines.cut).toContain('20 of 27 photos');
     expect(photoLines({})).toEqual({ copying: null, missing: null, cut: null });
   });

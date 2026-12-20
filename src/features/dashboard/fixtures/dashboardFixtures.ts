@@ -45,7 +45,7 @@ function rows(now: number, list: [string, string, DashboardNeedKind, string, num
 
 const ADMIN_NEEDS: [string, string, DashboardNeedKind, string, number][] = [
   ['NDG 5821', 'Sta. Rosa', 'signoff', 'Pedro finished, waiting for sign off', 45],
-  ['CUF 2051', 'Pulilan', 'vmms', 'VMMS found a fuel problem', 30],
+  ['CUF 2051', 'Pulilan', 'vmms', 'VMMMS found a fuel problem', 30],
   ['NPT 4471', 'Pulilan', 'bms', 'BMS needs it by Wed', 27],
   ['NTW 6685', 'Sta. Rosa', 'shopQuote', 'Shop quote ₱12,750.00 to approve', 26],
   ['NGA 2074', 'Pulilan', 'costs', 'Costs to add before sign off', 18],
@@ -64,7 +64,7 @@ const CHIEF_NEEDS: [string, string, DashboardNeedKind, string, number][] = [
   ['NHW 4417', 'Sta. Rosa', 'noMechanic', 'Moved here from Pulilan, no mechanic', 2],
   ['NMV 3318', 'Sta. Rosa', 'holdToConfirm', 'The mechanic put it on hold, waiting for parts', 27],
   ['NEB 6613', 'Sta. Rosa', 'handoff', 'Arvin wants to hand it off', 2],
-  ['NPD 4092', 'Sta. Rosa', 'vmms', 'VMMS found a brake problem', 1],
+  ['NPD 4092', 'Sta. Rosa', 'vmms', 'VMMMS found a brake problem', 1],
   ['NRX 5126', 'Sta. Rosa', 'signoff', 'Isabel finished, ready to sign off', 1],
 ];
 

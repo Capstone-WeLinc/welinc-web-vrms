@@ -73,7 +73,7 @@ describe('referralBlocker', () => {
       ),
     ).toContain('REP-1');
     expect(referralBlocker(referral({ vehicle: { ...referral().vehicle, isActive: false } }))).toBe(
-      'This truck was removed in VMMS.',
+      'This truck was removed in VMMMS.',
     );
   });
 });

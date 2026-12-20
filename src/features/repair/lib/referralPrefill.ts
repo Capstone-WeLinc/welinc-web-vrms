@@ -34,6 +34,6 @@ export function referralBlocker(referral: ReferralDetail): string | null {
   if (referral.vehicle.openTicket) {
     return `This truck already has an open ticket, ${referral.vehicle.openTicket.repairNumber}. Add the findings there instead.`;
   }
-  if (!referral.vehicle.isActive) return 'This truck was removed in VMMS.';
+  if (!referral.vehicle.isActive) return 'This truck was removed in VMMMS.';
   return null;
 }

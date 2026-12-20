@@ -66,15 +66,15 @@ export function RegisterRequestDialog({ open, onOpenChange, garages, onSubmit }:
     <ResponsiveDialog
       open={open}
       onOpenChange={(next) => !isSubmitting && onOpenChange(next)}
-      title="Ask VMMS to add a truck"
-      description="VMMS Operations add it to the fleet. It shows here as Ready once it arrives."
+      title="Ask VMMMS to add a truck"
+      description="VMMMS Operations add it to the fleet. It shows here as Ready once it arrives."
       footer={
         <>
           <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button type="submit" form={formId} size="touch" className="md:h-10 md:text-body" loading={isSubmitting}>
-            Send to VMMS
+            Send to VMMMS
           </Button>
         </>
       }
@@ -117,8 +117,8 @@ export function RegisterRequestDialog({ open, onOpenChange, garages, onSubmit }:
         <FormField
           control={control}
           name="note"
-          label="Note for VMMS"
-          description="Where the truck came from, or anything VMMS needs to add it."
+          label="Note for VMMMS"
+          description="Where the truck came from, or anything VMMMS needs to add it."
           render={({ field, controlProps }) => <Textarea {...field} {...controlProps} rows={3} />}
         />
         {formError && <FormAlert message={formError} />}

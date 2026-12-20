@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import {
   Activity,
   ArrowLeftRight,
@@ -176,10 +177,10 @@ const EVENT_PHRASES: Record<string, EventPhrase> = {
   TIME_ADDED: { verb: 'added time on', passive: ['Time was added on ', ''] },
   TIME_REMOVED: { verb: 'removed time on', passive: ['Time was removed on ', ''] },
   // Spec 0029, AC-8
-  REFERRAL_OPENED_TICKET: { verb: 'opened', tail: ' from a VMMS referral', passive: ['', ' was opened from a VMMS referral'] },
+  REFERRAL_OPENED_TICKET: { verb: 'opened', tail: ' from a VMMMS referral', passive: ['', ' was opened from a VMMMS referral'] },
   // Spec 0029, AC-9, AC-10 and AC-22. A rejection names its referral instead of a ticket
-  REFERRAL_ADDED: { verb: 'added a VMMS referral to', passive: ['A VMMS referral was added to ', ''] },
-  REFERRAL_PHOTOS_ADDED: { verb: 'added inspection photos to', passive: ['VMMS inspection photos were added to ', ''] },
+  REFERRAL_ADDED: { verb: 'added a VMMMS referral to', passive: ['A VMMMS referral was added to ', ''] },
+  REFERRAL_PHOTOS_ADDED: { verb: 'added inspection photos to', passive: ['VMMMS inspection photos were added to ', ''] },
   REFERRAL_REJECTED: { verb: 'sent back', passive: ['', ' was sent back'] },
   DELIVERY_RETRIED: { verb: 'retried a failed message for', passive: ['A failed message for ', ' was retried'] },
   DELIVERY_DISMISSED: { verb: 'dismissed a failed message for', passive: ['A failed message for ', ' was dismissed'] },
@@ -249,7 +250,7 @@ export function ticketlessSubject(event: Pick<AuditEvent, 'changes'>): string {
   const personName = person && (person.after ?? person.before);
   if (personName) return `${personName}’s garages`;
   const referral = changeOf(event, 'referral')?.after;
-  return referral ? `VMMS referral ${referral}` : 'a VMMS referral';
+  return referral ? `VMMMS referral ${referral}` : 'a VMMMS referral';
 }
 
 /** Spec 0039, AC-17 and AC-27: time log audit event types (CHECKLIST category). */
@@ -391,7 +392,7 @@ export function photoMoveLine(event: Pick<AuditEvent, 'changes'>): string | null
 /** Spec 0052, AC-24: "3 photos from VMMS WO-20261216-000123". */
 export function referralPhotosLine(event: Pick<AuditEvent, 'changes'>): string {
   const count = Number(changeOf(event, 'photos')?.after ?? 0);
-  return [`${count} ${count === 1 ? 'photo' : 'photos'} from VMMS`, changeOf(event, 'referral')?.after].filter(Boolean).join(' ');
+  return [`${count} ${count === 1 ? 'photo' : 'photos'} from VMMMS`, changeOf(event, 'referral')?.after].filter(Boolean).join(' ');
 }
 
 /** The moved file's name, for the line under the move. */
@@ -572,7 +573,7 @@ const withoutSystem = (text: string) => text.replace(/^\[[^\]]*\]\s*/, '');
 /** The system that prefix named, as a quiet line of its own. */
 const systemLine = (text: string) => {
   const system = /^\[([^\]]*)\]/.exec(text)?.[1];
-  return system ? [`System: ${system}`] : [];
+  return system ? [`System: ${systemLabel(system)}`] : [];
 };
 
 /** The lines under an issue event: its text, and what else changed or went with it. */

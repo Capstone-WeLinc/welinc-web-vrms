@@ -1,9 +1,9 @@
 import { Check, Inbox, X } from 'lucide-react';
 
 const STEPS = [
-  { icon: Inbox, title: 'VMMS sends a truck', text: 'An inspection or a fuel check finds a problem and refers the truck here.' },
+  { icon: Inbox, title: 'VMMMS sends a truck', text: 'An inspection or a fuel check finds a problem and refers the truck here.' },
   { icon: Check, title: 'You accept', text: 'A repair ticket opens with the truck and the findings filled in.' },
-  { icon: X, title: 'Or you decline', text: 'Give a reason. VMMS gets it back with the referral.' },
+  { icon: X, title: 'Or you decline', text: 'Give a reason. VMMMS gets it back with the referral.' },
 ];
 
 /** List board r1, Referrals A: what the page is for, shown while at most one referral waits. */

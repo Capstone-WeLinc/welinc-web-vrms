@@ -44,8 +44,8 @@ export function ReferralDialog({
     <ResponsiveDialog
       open={!!referralId}
       onOpenChange={(open) => !open && onClose()}
-      title="VMMS referral"
-      description={ready ? referralLabel(ready) : 'A truck a VMMS inspection sent for repair.'}
+      title="VMMMS referral"
+      description={ready ? referralLabel(ready) : 'A truck a VMMMS inspection sent for repair.'}
       footer={
         answers ? (
           <ReferralActions
@@ -135,7 +135,7 @@ export function ReferralActions({ referral, canCreate, onDecided }: { referral: 
     await addReferralToTicket(referral.id, { issues, updatedAt: open.updatedAt });
     setDialog(null);
     showToast(`Added to ${open.repairNumber}`, 'success', {
-      body: 'VMMS sees the link to this ticket.',
+      body: 'VMMMS sees the link to this ticket.',
       action: { label: 'Open ticket', onClick: () => navigate(`/repairs/${open.id}`) },
     });
     onDecided();

@@ -40,7 +40,7 @@ export function inspectionFacts(details: ReferralDetails | null | undefined): { 
   const facts: [string, string | null | undefined][] = [
     ['Schedule', details.scheduleTitle],
     ['Checklist', checklist && checklist.charAt(0).toUpperCase() + checklist.slice(1)],
-    ['VMMS priority', details.priority && VMMS_PRIORITY_LABEL[details.priority]],
+    ['VMMMS priority', details.priority && VMMS_PRIORITY_LABEL[details.priority]],
     ['Serviced by', details.mechanicName],
     ['Referred by', details.chiefMechanicName],
     ['Serviced at', details.outsourcedProvider],
@@ -86,8 +86,8 @@ export function photoLines(referral: Pick<ReferralInspectionData, 'photos' | 'ph
   const missing = all.filter((photo) => photo.state === 'FAILED' || photo.state === 'SKIPPED').length;
   const cut = referral.photosCut;
   return {
-    copying: copying ? `Copying ${photos(copying)} from VMMS` : null,
-    missing: missing ? `${photos(missing)} could not be copied from VMMS` : null,
+    copying: copying ? `Copying ${photos(copying)} from VMMMS` : null,
+    missing: missing ? `${photos(missing)} could not be copied from VMMMS` : null,
     cut: cut ? `${cut.kept} of ${cut.sent} photos. VRMS keeps the first ${cut.kept}.` : null,
   };
 }
@@ -116,13 +116,13 @@ export function viewerPhoto(referral: ReferralInspectionData, photo: ShownPhoto)
     sizeBytes: 0,
     width: null,
     height: null,
-    uploadedBy: { id: '', name: 'VMMS' },
+    uploadedBy: { id: '', name: 'VMMMS' },
     createdAt: referral.details?.inspectedAt ?? referral.receivedAt,
     url: photo.url,
     thumbnailUrl: photo.thumbnailUrl,
     canRemove: false,
     canMove: false,
     returnedAfter: false,
-    fromVmms: { workOrderNumber: referral.workOrderNumber, checklistLabel: label ?? 'VMMS inspection' },
+    fromVmms: { workOrderNumber: referral.workOrderNumber, checklistLabel: label ?? 'VMMMS inspection' },
   };
 }

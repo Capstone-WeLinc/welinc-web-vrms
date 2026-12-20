@@ -164,7 +164,7 @@ function DeliveryBody({ delivery }: { delivery: DeliveryDetail }) {
               </Link>
             </Fact>
           ) : (
-            referral && <Fact label="Referral">{referral.workOrderNumber ?? 'VMMS fuel anomaly'}</Fact>
+            referral && <Fact label="Referral">{referral.workOrderNumber ?? 'VMMMS fuel anomaly'}</Fact>
           )}
           <Fact label="Created">
             <span className="tabular-nums">{manilaDateTime(delivery.createdAt)}</span>

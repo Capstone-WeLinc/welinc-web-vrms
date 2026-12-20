@@ -62,7 +62,7 @@ export function overrideConsequences(ticket: OverrideTicket, to: OverrideTarget,
   const reopens = isFinishedStatus(ticket.status) && !isFinishedStatus(to);
   if (reopens) {
     lines.push('Reopens the ticket.');
-    if (truckInVmms) lines.push('VMMS will show the truck Under Repair again.');
+    if (truckInVmms) lines.push('VMMMS will show the truck Under Repair again.');
   }
   if (to === 'CLOSED') lines.push('Closes without a Chief’s check.');
   const due = ticket.dueAt ? new Date(ticket.dueAt).getTime() : null;
