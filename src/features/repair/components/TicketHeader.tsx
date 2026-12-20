@@ -54,14 +54,14 @@ export function TicketHeader({ ticket, badge, actions }: { ticket: RepairTicket;
       {ticket.retirement && <RetirementCallout ticket={ticket} />}
       {ticket.previousTicket && (
         <p className="text-body text-muted-foreground">
-          Opened after VMMS declined retiring the truck. Follows{' '}
+          Opened after VMMMS declined retiring the truck. Follows{' '}
           <TicketLinkText link={ticket.previousTicket} />.
         </p>
       )}
       {/* Spec 0029, AC-35: worked out by the server on every read, so it clears on the next sync */}
       {ticket.truckRemoved && (
-        <Callout tone="warning" title="Truck removed in VMMS" className="mt-2">
-          VMMS no longer lists this truck, so it can’t take repair updates for it. Cancel this ticket, or ask VMMS Operations to add the
+        <Callout tone="warning" title="Truck removed in VMMMS" className="mt-2">
+          VMMMS no longer lists this truck, so it can’t take repair updates for it. Cancel this ticket, or ask VMMMS Operations to add the
           truck back.
         </Callout>
       )}
@@ -84,21 +84,21 @@ function RetirementCallout({ ticket }: { ticket: RepairTicket }) {
     retirement.estimatedRepairCost !== null ? ` Estimated repair cost ${formatPeso(retirement.estimatedRepairCost)}.` : '';
   if (retirement.status === 'WAITING') {
     return (
-      <Callout tone="info" title="Waiting on VMMS to retire the truck" className="mt-2">
-        Closed as beyond repair: “{retirement.reason}”.{costNote} The truck stays Under repair in VMMS, and VRMS takes no new ticket for
-        it until VMMS answers.
+      <Callout tone="info" title="Waiting on VMMMS to retire the truck" className="mt-2">
+        Closed as beyond repair: “{retirement.reason}”.{costNote} The truck stays Under repair in VMMMS, and VRMS takes no new ticket for
+        it until VMMMS answers.
       </Callout>
     );
   }
   if (retirement.status === 'APPROVED') {
     return (
-      <Callout tone="info" title="VMMS retired the truck" className="mt-2">
+      <Callout tone="info" title="VMMMS retired the truck" className="mt-2">
         Closed as beyond repair: “{retirement.reason}”.{costNote}
       </Callout>
     );
   }
   return (
-    <Callout tone="warning" title="VMMS declined retiring the truck" className="mt-2">
+    <Callout tone="warning" title="VMMMS declined retiring the truck" className="mt-2">
       <span className="flex flex-col gap-1">
         <span>“{retirement.decisionReason}”</span>
         {ticket.followUpTicket && (

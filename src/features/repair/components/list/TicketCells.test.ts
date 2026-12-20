@@ -51,8 +51,8 @@ describe('Issue cell', () => {
     const out = html(createElement(IssueCell, { ticket: ticket({ transferPending: true, isRepeatRepair: true, fromVmmsWorkOrder: 'WO-9' }) }));
     expect(out).toContain('Transfer requested');
     expect(out).toMatch(/text-destructive[^>]*>Came back</);
-    expect(out).toContain('>From VMMS<');
-    expect(out).toContain('From VMMS work order WO-9');
+    expect(out).toContain('>From VMMMS<');
+    expect(out).toContain('From VMMMS work order WO-9');
   });
 });
 

@@ -155,7 +155,7 @@ export function repairListParams(filters: RepairListFilterValues, page: number):
 export function linkFilterChips(filters: RepairListFilterValues): { id: 'stage' | 'truckRemoved'; label: string; patch: Partial<RepairListFilterValues> }[] {
   const chips: { id: 'stage' | 'truckRemoved'; label: string; patch: Partial<RepairListFilterValues> }[] = [];
   if (filters.stage) chips.push({ id: 'stage', label: STAGE_LABELS[filters.stage], patch: { stage: null } });
-  if (filters.truckRemoved) chips.push({ id: 'truckRemoved', label: 'Truck removed in VMMS', patch: { truckRemoved: false } });
+  if (filters.truckRemoved) chips.push({ id: 'truckRemoved', label: 'Truck removed in VMMMS', patch: { truckRemoved: false } });
   return chips;
 }
 

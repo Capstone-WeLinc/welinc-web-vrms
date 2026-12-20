@@ -24,8 +24,8 @@ export function ReferralsPage() {
         help="referrals"
         context={
           picker.single
-            ? `Trucks VMMS inspections sent for repair to ${picker.label}. Accept to open a repair ticket with the findings.`
-            : 'Trucks VMMS inspections sent for repair. Accept to open a repair ticket with the findings.'
+            ? `Trucks VMMMS inspections sent for repair to ${picker.label}. Accept to open a repair ticket with the findings.`
+            : 'Trucks VMMMS inspections sent for repair. Accept to open a repair ticket with the findings.'
         }
       />
       <NoGarageNotice />

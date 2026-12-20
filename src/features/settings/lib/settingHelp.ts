@@ -15,7 +15,7 @@ export const SHORT_HELP: Record<string, string> = {
   'uploads.max_file_mb': 'The biggest photo or document a ticket takes.',
   'integration.retryWindowHours': 'How long VRMS resends a message before marking it failed.',
   'integration.deliveryRetentionDays': 'How long sent messages stay on the Deliveries tab.',
-  'fleet.reconcileMinutes': 'How often VRMS reads the full list from VMMS.',
+  'fleet.reconcileMinutes': 'How often VRMS reads the full list from VMMMS.',
   'repairs.repeatCount': 'Closed tickets on one truck with the same issue category.',
   'repairs.repeatWindowDays': 'How far back closed tickets count toward a recurring issue.',
   'outsource.approvalThreshold': 'A job that costs at least this waits for approval.',

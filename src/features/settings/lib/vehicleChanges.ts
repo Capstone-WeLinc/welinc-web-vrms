@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import type { VehicleChange } from '../../../lib/api/vehiclesApi';
 
@@ -27,7 +28,7 @@ const FIELD_NAMES: Record<string, string> = {
   capacity: 'Capacity',
   truckSizeCategory: 'Size',
   garage: 'Garage',
-  isActive: 'In VMMS',
+  isActive: 'In VMMMS',
   vehicleType: 'Type',
 };
 
@@ -37,7 +38,7 @@ export const FLEET_ACTOR = 'VMMS';
 function valueWord(field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return NOT_SET;
   if (typeof value === 'object' && 'name' in value && typeof value.name === 'string') return value.name;
-  if (field === 'isActive' && typeof value === 'boolean') return value ? 'In the fleet' : 'Removed in VMMS';
+  if (field === 'isActive' && typeof value === 'boolean') return value ? 'In the fleet' : 'Removed in VMMMS';
   if (field === 'capacity' && typeof value === 'number') return `${value.toLocaleString()} kg`;
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   return NOT_SET;
@@ -48,8 +49,8 @@ function statusWord(value: unknown): string {
 }
 
 export function describeChange(change: VehicleChange): ChangeEntry {
-  const who = change.actorName?.trim() || 'System';
-  const fromSync = who === FLEET_ACTOR;
+  const who = systemLabel(change.actorName?.trim() || 'System');
+  const fromSync = who === systemLabel(FLEET_ACTOR);
   if (change.field === 'status') {
     return {
       what: 'Status',

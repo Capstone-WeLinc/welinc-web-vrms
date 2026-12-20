@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { Link } from 'react-router-dom';
 import { Grip, LayoutGrid, ShieldCheck } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -79,7 +80,7 @@ export function SystemSwitcher() {
                     <span aria-hidden="true" className={OTHER_TILE}>
                       <SystemIcon system={system} />
                     </span>
-                    <CardText title={system} line={SYSTEM_LINES[system] ?? system} />
+                    <CardText title={systemLabel(system)} line={SYSTEM_LINES[system] ?? system} />
                     {tag && <span className={OTHER_TAG}>{tag}</span>}
                   </a>
                 </li>

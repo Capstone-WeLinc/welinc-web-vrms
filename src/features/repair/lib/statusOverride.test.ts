@@ -17,9 +17,9 @@ describe('overrideTargets (spec 0033, AC-2)', () => {
 });
 
 describe('overrideConsequences (spec 0033, AC-10)', () => {
-  it('says a reopen reopens, and that VMMS shows the truck only when linked', () => {
+  it('says a reopen reopens, and that VMMMS shows the truck only when linked', () => {
     const closed = { status: 'CLOSED' as const, mechanics: one, dueAt: FUTURE };
-    expect(overrideConsequences(closed, 'IN_PROGRESS', NOW, true)).toEqual(['Reopens the ticket.', 'VMMS will show the truck Under Repair again.']);
+    expect(overrideConsequences(closed, 'IN_PROGRESS', NOW, true)).toEqual(['Reopens the ticket.', 'VMMMS will show the truck Under Repair again.']);
     expect(overrideConsequences(closed, 'IN_PROGRESS', NOW, false)).toEqual(['Reopens the ticket.']);
     // Closed to Cancelled is no reopen
     expect(overrideConsequences(closed, 'CANCELLED', NOW, true)).toEqual([]);

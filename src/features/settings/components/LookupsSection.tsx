@@ -90,7 +90,7 @@ export function LookupsSection() {
         {...panels.vehicleTypes}
         list="vehicle_type"
         title="Vehicle types"
-        help="Comes from VMMS with the trucks. Change a truck’s type there."
+        help="Comes from VMMMS with the trucks. Change a truck’s type there."
         noun="vehicle type"
         readOnly
       />

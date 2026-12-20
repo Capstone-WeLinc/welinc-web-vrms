@@ -75,7 +75,7 @@ export function AddReferralDialog({ open, onOpenChange, referral, ticket, onSave
       open={open}
       onOpenChange={(next) => void changeOpen(next)}
       title={`Add to ${ticket.repairNumber}`}
-      description={`The findings from ${referralLabel(referral)} join this ticket’s work list, and VMMS sees the link.`}
+      description={`The findings from ${referralLabel(referral)} join this ticket’s work list, and VMMMS sees the link.`}
       footer={
         <>
           <Button type="button" variant="outline" size="touch" className="md:h-10 md:text-body" disabled={isSubmitting} onClick={() => void changeOpen(false)}>

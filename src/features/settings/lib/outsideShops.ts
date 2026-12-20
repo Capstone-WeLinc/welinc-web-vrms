@@ -23,7 +23,7 @@ export function onTimeText(share: number | null): string {
 }
 
 /** 0001 AC-11: said while VMMS has no contact for the shop. */
-export const NO_CONTACT = 'Contact details not in VMMS yet';
+export const NO_CONTACT = 'Contact details not in VMMMS yet';
 
 /** A phone number as VMMS wrote it, for a tel: link. Null when it holds no number to dial. */
 export function dialable(phone: string | null): string | null {

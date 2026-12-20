@@ -8,7 +8,7 @@ import { CheckMark, ChoicesFailed, FilterButton } from './MenuParts';
 
 const SOURCES = [
   { id: 'SYSTEM', name: 'System', source: 'SYSTEM' as const },
-  { id: 'VMMS', name: 'VMMS', source: 'VMMS' as const },
+  { id: 'VMMS', name: 'VMMMS', source: 'VMMS' as const },
   { id: 'BMS', name: 'BMS', source: 'BMS' as const },
 ];
 

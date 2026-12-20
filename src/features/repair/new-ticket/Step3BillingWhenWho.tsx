@@ -286,7 +286,7 @@ export function Step3BillingWhenWho({
             )}
           </div>
 
-          {vmmsPriority && <p className="text-caption text-muted-foreground">VMMS priority: {VMMS_PRIORITY_LABEL[vmmsPriority]}</p>}
+          {vmmsPriority && <p className="text-caption text-muted-foreground">VMMMS priority: {VMMS_PRIORITY_LABEL[vmmsPriority]}</p>}
 
           {isCustom && (
             <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-info-bg px-3 py-2">

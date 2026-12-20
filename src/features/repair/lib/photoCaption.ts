@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { Attachment } from '../../../lib/api/attachmentsApi';
 import { formatDateTime } from '../../../lib/utils/format';
 
@@ -36,8 +37,8 @@ export function photoMarks(photo: Pick<Attachment, 'takenBeforeWork' | 'returned
 /** `Before photo by Jo, Nov 1 10:42`: how a photo is named to a screen reader (thumbnail and viewer). */
 export function photoName(photo: Pick<Attachment, 'uploadedBy' | 'createdAt' | 'fromVmms'>, groupLabel: string): string {
   // Spec 0052, AC-32: what the inspection found matters more than when the copy came in
-  if (photo.fromVmms) return `${groupLabel} photo from the VMMS inspection, ${photo.fromVmms.checklistLabel}`;
-  return `${groupLabel} photo by ${photo.uploadedBy.name}, ${formatManilaDateTime(photo.createdAt)}`;
+  if (photo.fromVmms) return `${groupLabel} photo from the VMMMS inspection, ${photo.fromVmms.checklistLabel}`;
+  return `${groupLabel} photo by ${systemLabel(photo.uploadedBy.name)}, ${formatManilaDateTime(photo.createdAt)}`;
 }
 
 /** The name plus its evidence marks, as the image's alt text. */
@@ -61,8 +62,8 @@ export function photoCaption(photo: Attachment, issueNames: Map<string, string>)
   // Spec 0052, AC-32: the checklist item it shows is the title
   if (photo.fromVmms) {
     const { checklistLabel, workOrderNumber } = photo.fromVmms;
-    return { title: checklistLabel, description: `${group}\nFrom VMMS${workOrderNumber ? ` ${workOrderNumber}` : ''}` };
+    return { title: checklistLabel, description: `${group}\nFrom VMMMS${workOrderNumber ? ` ${workOrderNumber}` : ''}` };
   }
   const lines = [group, formatManilaDateTime(photo.createdAt), ...(issue ? [issue] : []), ...photoMarks(photo).map((mark) => mark.long)];
-  return { title: photo.uploadedBy.name, description: lines.join('\n') };
+  return { title: systemLabel(photo.uploadedBy.name), description: lines.join('\n') };
 }

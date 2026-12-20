@@ -147,7 +147,7 @@ export function VehiclesSection() {
         {/* Spec 0029, AC-4: how fresh the copy is */}
         {synced && (
           <p className="text-small text-muted-foreground">
-            Updated from VMMS{' '}
+            Updated from VMMMS{' '}
             <time dateTime={synced} title={formatDateTime(synced)}>
               {formatRelativeTime(synced)}
             </time>
@@ -169,8 +169,8 @@ export function VehiclesSection() {
         rowActionsLabel={(v) => `Actions for ${v.plateNumber}`}
         pagination={{ page: currentPage, pageSize: PAGE_SIZE, total: matching.length, onPageChange: setPage, hideGoTo: true, hideWhenSingle: true, pageInfo: (at) => pageRange(at, PAGE_SIZE, matching.length) }}
         empty={{
-          title: filtered ? 'No vehicle matches.' : 'No trucks from VMMS yet.',
-          description: filtered ? 'Try another search or status.' : 'Trucks appear here once VMMS Operations adds them.',
+          title: filtered ? 'No vehicle matches.' : 'No trucks from VMMMS yet.',
+          description: filtered ? 'Try another search or status.' : 'Trucks appear here once VMMMS Operations adds them.',
           icon: Truck,
         }}
       />

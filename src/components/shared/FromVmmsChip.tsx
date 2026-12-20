@@ -19,10 +19,10 @@ export function FromVmmsChip({
   const chip = (
     <BadgePill className="bg-info-bg text-primary">
       {source === 'FUEL_ANOMALY' || !workOrderNumber ? (
-        'From VMMS fuel anomaly'
+        'From VMMMS fuel anomaly'
       ) : (
         <>
-          From VMMS{' '}
+          From VMMMS{' '}
           <span translate="no" className="font-mono whitespace-nowrap">
             {workOrderNumber}
           </span>
@@ -36,7 +36,7 @@ export function FromVmmsChip({
     <button
       type="button"
       aria-haspopup="dialog"
-      title="See the VMMS inspection"
+      title="See the VMMMS inspection"
       onClick={onOpen}
       className="inline-flex items-center rounded-md outline-none transition-opacity duration-150 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
     >

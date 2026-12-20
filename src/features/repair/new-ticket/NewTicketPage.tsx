@@ -149,7 +149,7 @@ function resolveInitialState(
         },
         seen: { 1: true, 2: !inRepair, 3: false },
         openedFromTruckPlate: null,
-        referralSourceLine: ref.workOrderNumber ? `VMMS referral ${ref.workOrderNumber}` : referralLabel(ref),
+        referralSourceLine: ref.workOrderNumber ? `VMMMS referral ${ref.workOrderNumber}` : referralLabel(ref),
         referralBlockerNote: inRepair
           ? (blocker ?? 'This truck already has an open ticket. Add the findings there instead.')
           : null,
@@ -774,8 +774,8 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
         showToast(`${ticket.repairNumber} created.`, 'success');
         // Spec 0029, AC-5: saved on the last copy of the truck; the sync catches up later
         if (ticket.fleetStale) {
-          showToast('VMMS can’t be reached, using the last copy', 'warning', {
-            body: 'The truck’s details on this ticket come from VRMS’s last copy and update once VMMS is back.',
+          showToast('VMMMS can’t be reached, using the last copy', 'warning', {
+            body: 'The truck’s details on this ticket come from VRMS’s last copy and update once VMMMS is back.',
           });
         }
         navigate(`/repairs/${ticket.id}`, { replace: true });
@@ -1283,7 +1283,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
         open={jumpDialogOpen}
         onOpenChange={setJumpDialogOpen}
         title="Check the odometer"
-        description={jumpMessage ?? `${selectedTruck?.plateNumber ?? 'The truck'} read ${lastReading.toLocaleString('en-US')} km in VMMS. ${typedReading.toLocaleString('en-US')} km is ${(typedReading - lastReading).toLocaleString('en-US')} km more, a jump the server asks you to confirm.`}
+        description={jumpMessage ?? `${selectedTruck?.plateNumber ?? 'The truck'} read ${lastReading.toLocaleString('en-US')} km in VMMMS. ${typedReading.toLocaleString('en-US')} km is ${(typedReading - lastReading).toLocaleString('en-US')} km more, a jump the server asks you to confirm.`}
         footer={
           <>
             <Button type="button" variant="outline" onClick={() => setJumpDialogOpen(false)}>

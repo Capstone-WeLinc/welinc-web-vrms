@@ -125,7 +125,7 @@ describe('NewTicketPage render', () => {
     expect(html).not.toContain('<kbd');
   });
 
-  it('starts ?truck= on step 2 with the VMMS reading, so step 1 asks for nothing', () => {
+  it('starts ?truck= on step 2 with the VMMMS reading, so step 1 asks for nothing', () => {
     const html = renderPage('/repairs/new?truck=veh-ncv-3390');
     expect(html).toContain('Help for issue 1');
     expect(html).toContain('Opened from NCV 3390');
@@ -134,11 +134,11 @@ describe('NewTicketPage render', () => {
   });
 
   it('fills a waiting referral and ignores one already handled', () => {
-    expect(renderPage('/repairs/new?referral=ref-sample-1')).toContain('From VMMS referral');
+    expect(renderPage('/repairs/new?referral=ref-sample-1')).toContain('From VMMMS referral');
 
     const handled = renderPage('/repairs/new?referral=ref-handled-1');
     expect(handled).toContain('This referral was already handled.');
-    expect(handled).not.toContain('From VMMS referral');
+    expect(handled).not.toContain('From VMMMS referral');
     expect(handled).not.toContain('Wiper arm loose');
     expect(handled).toContain('aria-label="Trucks"');
   });

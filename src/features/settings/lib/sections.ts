@@ -45,7 +45,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     path: 'vehicles',
     label: 'Vehicles',
-    description: 'The trucks and their history. VMMS Operations adds and changes them.',
+    description: 'The trucks and their history. VMMMS Operations adds and changes them.',
     icon: Truck,
     permission: 'vehicle.manage',
   },

@@ -92,23 +92,23 @@ export function OutsideShopsSection() {
       {list?.stale && (
         <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-body text-muted-foreground">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {list.vmmsReached ? 'VMMS didn’t answer just now, so this is the list it gave last.' : 'VMMS can’t be reached, so only shops with VRMS jobs show.'}
+          {list.vmmsReached ? 'VMMMS didn’t answer just now, so this is the list it gave last.' : 'VMMMS can’t be reached, so only shops with VRMS jobs show.'}
         </p>
       )}
-      <SettingsCard title="Shops in VMMS" help="Shops are added and changed in VMMS. Open one to see its jobs.">
+      <SettingsCard title="Shops in VMMMS" help="Shops are added and changed in VMMMS. Open one to see its jobs.">
         <ShopTable
-          label="Shops in VMMS"
+          label="Shops in VMMMS"
           shops={found.filter((s) => s.listed)}
           state={!current ? 'loading' : 'error' in current ? 'error' : 'ready'}
           errorMessage={current && 'error' in current ? current.error : undefined}
           onRetry={() => setAttempt((n) => n + 1)}
-          empty={searching ? 'No shop here matches.' : 'VMMS lists no outside shops yet.'}
+          empty={searching ? 'No shop here matches.' : 'VMMMS lists no outside shops yet.'}
           onOpen={setOpen}
         />
       </SettingsCard>
       {unlisted.length > 0 && (
-        <SettingsCard title="No longer listed in VMMS" help="You sent them jobs before, so their numbers stay.">
-          <ShopTable label="No longer listed in VMMS" shops={unlisted} state="ready" empty="" onOpen={setOpen} />
+        <SettingsCard title="No longer listed in VMMMS" help="You sent them jobs before, so their numbers stay.">
+          <ShopTable label="No longer listed in VMMMS" shops={unlisted} state="ready" empty="" onOpen={setOpen} />
         </SettingsCard>
       )}
       {open && <ShopJobsDialog shop={open} garageId={garageId} onClose={() => setOpen(null)} />}

@@ -37,7 +37,7 @@ const RULES: GroupRule[] = [
   { id: 'knowledge-base', title: 'Knowledge base', help: 'Suggestions, and when a guide needs review.', from: ['Knowledge base'] },
   { id: 'ai', title: 'AI', help: 'How AI matches issues, and how often it runs.', from: ['AI'] },
   { id: 'analytics', title: 'Analytics', help: 'How much data a rate needs.', from: ['Analytics'] },
-  { id: 'integration', title: 'Integration', help: 'How VRMS keeps in step with VMMS and BMS.', from: ['Integration'] },
+  { id: 'integration', title: 'Integration', help: 'How VRMS keeps in step with VMMMS and BMS.', from: ['Integration'] },
   { id: 'reports', title: 'Reports', help: 'When subscribed reports go out.', keys: ['reports.subscription_hour'] },
   { id: 'mechanic-dashboard', title: 'Mechanic dashboard', help: 'What mechanics see on their dashboard.', from: ['Mechanic dashboard'] },
   { id: 'email', title: 'Email by default', help: 'On means it starts on, off means it starts off. Anyone can still change their own.', from: ['Email by default'] },

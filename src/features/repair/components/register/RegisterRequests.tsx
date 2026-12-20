@@ -40,7 +40,7 @@ export function RegisterRequests({ garages, plates, onUse }: RegisterRequestsPro
   const send = async (body: Parameters<typeof createRegisterRequest>[0]) => {
     const created = await createRegisterRequest(body);
     setOpen(false);
-    showToast(`Asked VMMS to add ${created.plateNumber}.`, 'success');
+    showToast(`Asked VMMMS to add ${created.plateNumber}.`, 'success');
     load();
   };
 
@@ -55,10 +55,10 @@ export function RegisterRequests({ garages, plates, onUse }: RegisterRequestsPro
           setOpen(true);
         }}
       >
-        Truck not listed? Ask VMMS to add it
+        Truck not listed? Ask VMMMS to add it
       </Button>
       {items.length > 0 && (
-        <ul aria-label="Trucks asked from VMMS" className="flex flex-col divide-y divide-divider text-body">
+        <ul aria-label="Trucks asked from VMMMS" className="flex flex-col divide-y divide-divider text-body">
           {items.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
               <PlateText plate={r.plateNumber} />
@@ -67,8 +67,8 @@ export function RegisterRequests({ garages, plates, onUse }: RegisterRequestsPro
                 {r.status === 'READY'
                   ? 'Ready'
                   : r.deliveryStatus === 'FAILED'
-                    ? 'Waiting, VMMS can’t take requests yet'
-                    : 'Waiting on VMMS'}
+                    ? 'Waiting, VMMMS can’t take requests yet'
+                    : 'Waiting on VMMMS'}
               </span>
               {r.status === 'READY' && plates.includes(r.plateNumber) && (
                 <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => onUse(r.plateNumber)}>

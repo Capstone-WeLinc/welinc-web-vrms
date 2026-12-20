@@ -208,7 +208,7 @@ export function ReferralsView({ tab, onTabChange, openId, onOpenChange, showGara
           tab === 'WAITING'
             ? {
                 title: 'No referrals waiting',
-                description: 'When a VMMS inspection sends a truck for repair, it shows up here.',
+                description: 'When a VMMMS inspection sends a truck for repair, it shows up here.',
                 icon: Inbox,
                 action: (
                   <Button variant="link" onClick={() => onTabChange('ACCEPTED')}>

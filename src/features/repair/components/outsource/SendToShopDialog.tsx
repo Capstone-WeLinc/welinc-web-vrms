@@ -37,7 +37,7 @@ interface SendToShopDialogProps {
 }
 
 /** VMMS down with no kept list, or a kept list only (0002 AC-16, AC-31). */
-const VMMS_DOWN = 'VMMS can’t be reached, so the shop list isn’t available. Try again in a minute.';
+const VMMS_DOWN = 'VMMMS can’t be reached, so the shop list isn’t available. Try again in a minute.';
 
 /**
  * Spec 0038, 0002 AC-15: send the ticket to an outside shop from VMMS's list, with a reason, the
@@ -144,7 +144,7 @@ export function SendToShopDialog({ open, onOpenChange, ticketId, repairNumber, l
           name="vmmsProviderId"
           label="Shop"
           required
-          description="Approved shops from VMMS."
+          description="Approved shops from VMMMS."
           render={({ field, controlProps }) => (
             <Combobox
               {...controlProps}
