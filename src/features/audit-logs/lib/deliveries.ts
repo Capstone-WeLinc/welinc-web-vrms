@@ -1,3 +1,4 @@
+import { systemLabel } from '../../../lib/systemLabel';
 import type { DeliveryFilters, DeliveryKind, DeliveryRow, DeliveryStatus, DeliveryTarget } from '../../../lib/api/deliveriesApi';
 
 // Spec 0029 (child 0004), AC-22: the Deliveries tab's words and URL filters. Pure, so they test
@@ -25,9 +26,9 @@ export const DELIVERY_TARGET_LABEL: Record<DeliveryTarget, string> = {
   PUSH: 'Phone',
 };
 
-/** Where a message went, after its kind: "to VMMS". Email and phone kinds already say it. */
+/** Where a message went, after its kind: "to VMMMS". Email and phone kinds already say it. */
 export function deliveryDestination(target: DeliveryTarget): string {
-  return target === 'EMAIL' || target === 'PUSH' ? '' : `to ${target}`;
+  return target === 'EMAIL' || target === 'PUSH' ? '' : `to ${systemLabel(target)}`;
 }
 
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
@@ -69,7 +70,7 @@ export function lastErrorText(row: Pick<DeliveryRow, 'lastStatusCode' | 'lastErr
 
 // Spec 0045: the Deliveries table's words
 
-/** The message and where it went: "Repair event to VMMS", "Notification email". */
+/** The message and where it went: "Repair event to VMMMS", "Notification email". */
 export function deliveryTitle({ kind, target }: Pick<DeliveryRow, 'kind' | 'target'>): string {
   return `${DELIVERY_KIND_LABEL[kind]} ${deliveryDestination(target)}`.trim();
 }
@@ -81,10 +82,11 @@ export function lastAnswer({ target, status, attempts, lastStatusCode: code }: A
   if (status === 'SENT' || attempts === 0) return '';
   if (target === 'EMAIL') return 'The email didn’t go out';
   if (target === 'PUSH') return 'The notification didn’t go out';
-  if (code === 404) return `${target} can’t receive this yet`;
-  if (code === 401 || code === 403) return `${target} didn’t let VRMS in`;
-  if (code && code >= 400 && code < 500) return `${target} refused this change`;
-  return `${target} is not answering`;
+  const system = systemLabel(target);
+  if (code === 404) return `${system} can’t receive this yet`;
+  if (code === 401 || code === 403) return `${system} didn’t let VRMS in`;
+  if (code && code >= 400 && code < 500) return `${system} refused this change`;
+  return `${system} is not answering`;
 }
 
 type Outcome = Pick<DeliveryRow, 'kind' | 'status' | 'lastStatusCode' | 'waitingBehind'>;

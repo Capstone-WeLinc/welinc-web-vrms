@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { PlateText } from '../../../components/shared/PlateText';
 import { cn } from '../../../lib/utils';
+import { systemLabel } from '../../../lib/systemLabel';
 import type { AuditRow } from '../../../lib/api/auditApi';
 import { dayHeading, manilaDay, manilaTime } from '../lib/auditQuery';
 import { ActorTile } from './ActorTile';
@@ -86,7 +87,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
                   </span>
                   <span className="flex max-w-full items-baseline gap-2 text-muted-foreground">
                     {row.truck && <PlateText plate={row.truck.plate} />}
-                    <span className="truncate">{row.actor.name}</span>
+                    <span className="truncate">{systemLabel(row.actor.name)}</span>
                   </span>
                 </button>
               ) : (
@@ -105,7 +106,7 @@ export function AuditTable({ rows, today, openId, panelOpen, singleGarage, phone
                 <span className="text-muted-foreground tabular-nums">{manilaTime(row.at)}</span>
                 <span className="flex min-w-0 items-center gap-2">
                   <ActorTile actor={row.actor} className={cn(panelOpen && 'max-wide:hidden')} />
-                  <span className="truncate" title={row.actor.name}>{row.actor.name}</span>
+                  <span className="truncate" title={systemLabel(row.actor.name)}>{systemLabel(row.actor.name)}</span>
                 </span>
                 <span className="min-w-0 overflow-hidden" title={summaryString(row.summary)}>
                   <SummaryText summary={row.summary} className="max-w-full" />
