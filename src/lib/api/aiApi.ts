@@ -60,8 +60,9 @@ export async function unflagSuggestion(id: string) {
 /** The payload of an `AI_FLAGS` review row. Costs are never sent here. */
 export interface AiFlagPayload {
   suggestionId: string;
-  ticketId: string;
-  repairNumber: string;
+  /** Null when the ticket is not one this person may read (another garage): no link, no number. */
+  ticketId: string | null;
+  repairNumber: string | null;
   issueText: string;
   kind: AiSuggestion['kind'];
   notes: string[] | null;
