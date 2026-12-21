@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RepairIssue } from '../../../types';
-import { hasSavedResolution, noteFormSchema, noteLongEnough, resolutionDefaults } from './resolutionForm';
+import { hasSavedResolution, noteFormSchema, noteLongEnough, resolutionDefaults, withKept } from './resolutionForm';
 
 // Spec 0014: the prefilled resend (AC-18), the kept notes after a Return to mechanic (AC-21) and the
 // Return to mechanic comment's limits (AC-16).
@@ -96,5 +96,26 @@ describe('the Return to mechanic comment (AC-16)', () => {
     const over = schema.safeParse({ note: `${body}y`, resolutions: [] });
     expect(over.success).toBe(false);
     expect(over.error?.issues[0].message).toBe('Keep it to 500 characters or fewer.');
+  });
+});
+
+// Spec 0004, AC-15: a refused send keeps what was typed
+describe('withKept', () => {
+  const rows = resolutionDefaults([issue(), issue({ id: 'i2', resolutionNote: 'Saved earlier', hoursSpent: 2 })]);
+
+  it('puts the typed note and hours back over the latest ticket', () => {
+    const [first] = withKept(rows, [{ issueId: 'i1', resolutionNote: 'Replaced the pads', hoursSpent: 1.5 }]);
+
+    expect(first).toMatchObject({ resolutionNote: 'Replaced the pads', hoursSpent: '1.5' });
+  });
+
+  it('leaves the ticket\u2019s values where nothing was typed, and ignores a removed issue', () => {
+    const result = withKept(rows, [{ issueId: 'i2' }, { issueId: 'gone', resolutionNote: 'x' }]);
+
+    expect(result).toEqual(rows);
+  });
+
+  it('changes nothing with nothing kept', () => {
+    expect(withKept(rows, undefined)).toEqual(rows);
   });
 });

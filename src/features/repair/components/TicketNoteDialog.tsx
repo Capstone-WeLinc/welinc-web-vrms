@@ -18,7 +18,9 @@ import {
   resolutionDefaults,
   toCloseExtras,
   toResolutions,
+  withKept,
   type CloseExtras,
+  type KeptNote,
   type NoteFormValues,
 } from '../lib/resolutionForm';
 import { CloseFields } from './CloseFields';
@@ -51,6 +53,8 @@ interface TicketNoteDialogProps {
    * whoever may ask VMMS, offers "Beyond repair" (AC-28).
    */
   close?: { opening: number; canRetire: boolean };
+  /** Typed text from a refused send, filled in again (spec 0004, AC-15). Read when the dialog mounts. */
+  kept?: KeptNote;
   /**
    * Sends the note. Resolve once the write is handled (the page closes the dialog itself);
    * throw to show the error inside the dialog with the typed note kept.
@@ -76,6 +80,7 @@ export function TicketNoteDialog({
   resolutionIssues,
   suggestedHours,
   close,
+  kept,
   onSubmit,
   finalFocusRef,
 }: TicketNoteDialogProps) {
@@ -89,8 +94,8 @@ export function TicketNoteDialog({
   } = useForm<NoteFormValues>({
     resolver: zodResolver(noteFormSchema(requiredMessage, minLength, close?.opening)),
     defaultValues: {
-      note: '',
-      resolutions: resolutionDefaults(resolutionIssues, suggestedHours),
+      note: kept?.note ?? '',
+      resolutions: withKept(resolutionDefaults(resolutionIssues, suggestedHours), kept?.resolutions),
       ...(close && { close: closeDefaults(close.opening) }),
     },
   });
