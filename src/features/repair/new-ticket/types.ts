@@ -164,6 +164,8 @@ export interface NewTicketIssueDraft {
 }
 
 export interface NewTicketFormState {
+  /** The VMMS referral the form was opened from, kept so a restored draft still answers it. */
+  referralId?: string;
   /** Selected garage id, or '' when "All garages" is chosen before picking a truck. */
   garageId: string;
   vehicleId: string;

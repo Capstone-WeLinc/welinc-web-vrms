@@ -419,6 +419,48 @@ export interface NewTicketValidation {
   firstCreateError: { step: NewTicketStep; message: string; issueIndex?: number } | null;
 }
 
+/**
+ * Spec 0048, AC-18: a saved draft as the form takes it back: a truck that left the fleet is cleared,
+ * a truck now in repair goes back to step 1, and a passed custom due date is dropped, each with a note.
+ */
+export function restoreDraft(
+  draft: { step: NewTicketStep; values: NewTicketFormState },
+  trucks: NewTicketTruck[],
+  nowMs: number,
+): { values: NewTicketFormState; step: NewTicketStep; note: string | null } {
+  const notes: string[] = [];
+  const values: NewTicketFormState = {
+    ...createInitialFormState(draft.values.garageId),
+    ...draft.values,
+    issues: draft.values.issues?.length > 0 ? draft.values.issues : [createEmptyIssue()],
+  };
+  let step = draft.step;
+
+  if (values.vehicleId) {
+    const truck = trucks.find((t) => t.id === values.vehicleId);
+    if (!truck) {
+      values.vehicleId = '';
+      notes.push('The truck in your draft is no longer in the fleet list.');
+      step = 1;
+    } else if (truck.openTicket) {
+      notes.push(`${truck.plateNumber} is now in repair (${truck.openTicket.repairNumber}).`);
+      step = 1;
+    }
+  }
+
+  if (values.dueMode === 'custom') {
+    const dt = customDueToDate(values.customDay, values.customTime);
+    if (!dt || dt.getTime() <= nowMs) {
+      values.dueMode = 'priority';
+      values.customDay = '';
+      values.customTime = '';
+      notes.push('The custom due date from your draft had passed and was cleared.');
+    }
+  }
+
+  return { values, step, note: notes.length > 0 ? notes.join(' ') : null };
+}
+
 export function validateNewTicket(values: NewTicketFormState, ctx: ValidationContext): NewTicketValidation {
   const { truck, summary, options, now, driverOptional } = ctx;
   const floor = summary?.vmmsOdometer ?? summary?.lastOdometer ?? truck?.lastOdometer ?? 0;

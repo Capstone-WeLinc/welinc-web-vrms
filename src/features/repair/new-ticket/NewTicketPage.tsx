@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -50,6 +50,7 @@ import {
   issuesToDueInputs,
   rankAssignees,
   resolveHighlight,
+  restoreDraft,
   shownMechanicIds,
   topBarGarageDefault,
   toManilaDayAndTime,
@@ -143,6 +144,7 @@ function resolveInitialState(
         step: inRepair ? 1 : 2,
         values: {
           ...createInitialFormState(referralGarageId(ref, base.garages) ?? refTruck?.homeGarage?.id ?? defaultGarageId),
+          referralId: ref.id,
           vehicleId: refTruck?.id ?? '',
           odometerReading: String(ref.odometerReading),
           issues,
@@ -183,6 +185,8 @@ function resolveInitialState(
 
   return blank;
 }
+
+const seenUpTo = (step: NewTicketStep): Record<NewTicketStep, boolean> => ({ 1: true, 2: step >= 2, 3: step === 3 });
 
 function PageSkeleton() {
   return (
@@ -279,9 +283,20 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
     [],
   );
 
-  const [step, setStep] = useState<NewTicketStep>(initial.step);
-  const [values, setValues] = useState<NewTicketFormState>(initial.values);
-  const [seen, setSeen] = useState<Record<NewTicketStep, boolean>>(initial.seen);
+  // Restore pressed on the plain page for a referral's draft: it lands here, on the referral's link
+  const location = useLocation();
+  const [restored] = useState(() => {
+    if (!referralParam || !(location.state as { restoreDraft?: boolean } | null)?.restoreDraft) return null;
+    const draft = loadNewTicketDraft(userId, openedAt.getTime());
+    if (!draft) return null;
+    const next = restoreDraft(draft, base.trucks, openedAt.getTime());
+    // A referral answered meanwhile is not answered again
+    return { ...next, values: { ...next.values, referralId: initial.referralId ?? undefined } };
+  });
+
+  const [step, setStep] = useState<NewTicketStep>(restored?.step ?? initial.step);
+  const [values, setValues] = useState<NewTicketFormState>(restored?.values ?? initial.values);
+  const [seen, setSeen] = useState<Record<NewTicketStep, boolean>>(restored ? seenUpTo(restored.step) : initial.seen);
   const [openIssueIndex, setOpenIssueIndex] = useState(0);
   const [highlightedVehicleId, setHighlightedVehicleId] = useState<string | null>(null);
   const [driverQuery, setDriverQuery] = useState('');
@@ -289,14 +304,14 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   const [jumpConfirmed, setJumpConfirmed] = useState(false);
   const [serverProblem, setServerProblem] = useState<CreateProblem | null>(null);
   /** True once the user changes something; only then is the draft written. */
-  const [isDirty, setIsDirty] = useState(false);
+  const [isDirty, setIsDirty] = useState(Boolean(restored));
   const editValues = useCallback((update: (prev: NewTicketFormState) => NewTicketFormState) => {
     setIsDirty(true);
     setServerProblem(null);
     setValues(update);
   }, []);
   const [needBanner, setNeedBanner] = useState<string | null>(null);
-  const [restoreNote, setRestoreNote] = useState<string | null>(null);
+  const [restoreNote, setRestoreNote] = useState<string | null>(restored?.note ?? null);
   const [droppedMechanicNote, setDroppedMechanicNote] = useState<string | null>(null);
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
   /** The server's words when it asked for the confirmation, else null. */
@@ -685,49 +700,23 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   // AC-18: restore draft and re-check truck open status, custom due date in past, and mechanic list.
   const handleRestoreDraft = useCallback(() => {
     if (!pendingDraft) return;
-    const notes: string[] = [];
-    const nextValues: NewTicketFormState = {
-      ...createInitialFormState(pendingDraft.values.garageId),
-      ...pendingDraft.values,
-      issues:
-        pendingDraft.values.issues?.length > 0
-          ? pendingDraft.values.issues
-          : [createEmptyIssue()],
-    };
-    let nextStep: NewTicketStep = pendingDraft.step;
-
-    if (nextValues.vehicleId) {
-      const truck = base.trucks.find((t) => t.id === nextValues.vehicleId);
-      if (!truck) {
-        nextValues.vehicleId = '';
-        notes.push('The truck in your draft is no longer in the fleet list.');
-        nextStep = 1;
-      } else if (truck.openTicket) {
-        notes.push(`${truck.plateNumber} is now in repair (${truck.openTicket.repairNumber}).`);
-        nextStep = 1;
-      }
+    // A draft from a referral opens on that referral's link, which brings the referral back with it
+    const from = pendingDraft.values.referralId;
+    if (from) {
+      navigate(`/repairs/new?referral=${encodeURIComponent(from)}`, { replace: true, state: { restoreDraft: true } });
+      return;
     }
-
-    if (nextValues.dueMode === 'custom') {
-      const dt = customDueToDate(nextValues.customDay, nextValues.customTime);
-      if (!dt || dt.getTime() <= Date.now()) {
-        nextValues.dueMode = 'priority';
-        nextValues.customDay = '';
-        nextValues.customTime = '';
-        notes.push('The custom due date from your draft had passed and was cleared.');
-      }
-    }
-
+    const next = restoreDraft(pendingDraft, base.trucks, Date.now());
     // Ticks no longer listed are dropped by the check above, with its note
     setDroppedMechanicNote(null);
     setGarageTouched(true);
     setIsDirty(true);
-    setValues(nextValues);
-    setStep(nextStep);
-    setSeen({ 1: true, 2: nextStep >= 2, 3: nextStep === 3 });
+    setValues(next.values);
+    setStep(next.step);
+    setSeen(seenUpTo(next.step));
     setPendingDraft(null);
-    setRestoreNote(notes.length > 0 ? notes.join(' ') : null);
-  }, [base.trucks, pendingDraft]);
+    setRestoreNote(next.note);
+  }, [base.trucks, navigate, pendingDraft]);
 
   const handleDiscardDraft = useCallback(() => {
     clearNewTicketDraft(userId);
