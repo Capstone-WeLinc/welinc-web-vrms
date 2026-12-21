@@ -56,7 +56,18 @@ function State({ delivery }: { delivery: DeliveryDetail }) {
 }
 
 /** Retry now and Dismiss; Dismiss opens a reason box first. */
-function Actions({ busy, onRetry, onDismiss }: { busy: boolean; onRetry: () => void; onDismiss: (reason: string) => void }) {
+function Actions({
+  busy,
+  note,
+  onRetry,
+  onDismiss,
+}: {
+  busy: boolean;
+  /** What dismissing this message also does, when it does more than set it aside. */
+  note?: string;
+  onRetry: () => void;
+  onDismiss: (reason: string) => void;
+}) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [short, setShort] = useState(false);
@@ -82,6 +93,7 @@ function Actions({ busy, onRetry, onDismiss }: { busy: boolean; onRetry: () => v
         onDismiss(reason.trim());
       }}
     >
+      {note && <p className="text-small text-warning">{note}</p>}
       <Label className="flex-col items-stretch gap-1">
         Why dismiss it?
         <Textarea autoFocus maxLength={500} aria-invalid={short || undefined} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -120,7 +132,17 @@ export function DeliveryPanel({ openId, state, headingRef, busy, onRetry, onDism
       headingRef={headingRef}
       footer={
         delivery?.status === 'FAILED' && onRetry && onDismiss ? (
-          <Actions key={delivery.id} busy={busy} onRetry={onRetry} onDismiss={onDismiss} />
+          <Actions
+            key={delivery.id}
+            busy={busy}
+            note={
+              delivery.kind === 'RETIREMENT_REQUEST'
+                ? 'Dismissing cancels the retirement request. The truck stays in service and can take new tickets.'
+                : undefined
+            }
+            onRetry={onRetry}
+            onDismiss={onDismiss}
+          />
         ) : undefined
       }
     >

@@ -97,6 +97,14 @@ function RetirementCallout({ ticket }: { ticket: RepairTicket }) {
       </Callout>
     );
   }
+  if (retirement.status === 'CANCELLED') {
+    return (
+      <Callout tone="warning" title="Retirement request cancelled" className="mt-2">
+        Closed as beyond repair: “{retirement.reason}”.{costNote} The request was dismissed: “{retirement.decisionReason}”. The truck can take
+        new tickets again.
+      </Callout>
+    );
+  }
   return (
     <Callout tone="warning" title="VMMMS declined retiring the truck" className="mt-2">
       <span className="flex flex-col gap-1">

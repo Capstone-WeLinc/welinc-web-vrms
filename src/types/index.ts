@@ -356,7 +356,8 @@ export interface TicketLink {
 
 /** Spec 0029 (child 0005), AC-28: VMMS decides whether to retire a truck closed beyond repair. */
 export interface TicketRetirement {
-  status: 'WAITING' | 'APPROVED' | 'DECLINED';
+  /** CANCELLED: an Admin dismissed the request before VMMS answered. */
+  status: 'WAITING' | 'APPROVED' | 'DECLINED' | 'CANCELLED';
   reason: string;
   /** Optional, pesos: what fixing the truck would cost. */
   estimatedRepairCost: number | null;
