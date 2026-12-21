@@ -80,6 +80,15 @@ export function clearNewTicketDraft(
   }
 }
 
+/**
+ * AC-18, one draft per person: whether the draft belongs to the truck's or referral's link that was
+ * opened. A link for anything else leaves the saved draft alone.
+ */
+export function isDraftForLink(values: NewTicketFormState, referralParam: string | null, vehicleId: string): boolean {
+  if (referralParam) return values.referralId === referralParam;
+  return !values.referralId && vehicleId !== '' && values.vehicleId === vehicleId;
+}
+
 /** True when the user has entered something worth keeping as a draft. */
 export function hasDraftContent(values: NewTicketFormState): boolean {
   if (values.vehicleId) return true;
