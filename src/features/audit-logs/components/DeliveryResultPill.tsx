@@ -1,6 +1,6 @@
 import { BadgePill } from '../../../components/shared/BadgePill';
 import type { DeliveryRow, DeliveryStatus } from '../../../lib/api/deliveriesApi';
-import { deliveryResult } from '../lib/deliveries';
+import { deliveryResult, notReadyYet } from '../lib/deliveries';
 
 const CLASSES: Record<DeliveryStatus, string> = {
   FAILED: 'bg-error-bg text-destructive',
@@ -9,6 +9,7 @@ const CLASSES: Record<DeliveryStatus, string> = {
   DISMISSED: 'bg-status-cancelled-bg text-status-cancelled-fg',
 };
 
-export function DeliveryResultPill({ row }: { row: Pick<DeliveryRow, 'status' | 'waitingBehind'> }) {
-  return <BadgePill className={CLASSES[row.status]}>{deliveryResult(row)}</BadgePill>;
+export function DeliveryResultPill({ row }: { row: Pick<DeliveryRow, 'kind' | 'status' | 'lastStatusCode' | 'waitingBehind'> }) {
+  const tone: DeliveryStatus = notReadyYet(row) ? 'PENDING' : row.status;
+  return <BadgePill className={CLASSES[tone]}>{deliveryResult(row)}</BadgePill>;
 }
