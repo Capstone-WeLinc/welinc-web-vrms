@@ -29,9 +29,11 @@ export function AiFlagRow({ row, busy, onReview }: { row: ReviewRow; busy: boole
       <div className="flex flex-col gap-1">
         <h2 className="text-group font-semibold break-words text-foreground">{row.title}</h2>
         <p className="text-body break-words text-foreground">{withoutSystemPrefix(p.issueText)}</p>
-        <Link to={`/repairs/${p.ticketId}`} className="self-start rounded-md font-mono text-caption font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {p.repairNumber}
-        </Link>
+        {p.ticketId && p.repairNumber && (
+          <Link to={`/repairs/${p.ticketId}`} className="self-start rounded-md font-mono text-caption font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            {p.repairNumber}
+          </Link>
+        )}
       </div>
       {p.kind === 'KNOWN_FIX' ? (
         <List title="AI notes" rows={p.notes ?? []} />

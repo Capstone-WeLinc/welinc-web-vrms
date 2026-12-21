@@ -42,19 +42,19 @@ export interface PendingEmailChange {
 
 /** Starts a change of your own email, or resends the code when `newEmail` is the pending one (AC-17, AC-19). */
 export async function startEmailChange(payload: { newEmail: string; currentPassword: string }): Promise<PendingEmailChange> {
-  const response = await api.post<PendingEmailChange>('/auth/profile/email', payload);
+  const response = await api.post<PendingEmailChange>('/auth/profile/email', payload, { quiet: true });
   return response.data;
 }
 
 /** The code sent to the new address; the answer is your profile with the new email (AC-18). */
 export async function verifyEmailChange(code: string): Promise<ManagedUser> {
-  const response = await api.post<ManagedUser>('/auth/profile/email/verify', { code });
+  const response = await api.post<ManagedUser>('/auth/profile/email/verify', { code }, { quiet: true });
   return response.data;
 }
 
 /** Drops a pending email change; fine when there is none (AC-19). */
 export async function cancelEmailChange(): Promise<void> {
-  await api.delete('/auth/profile/email');
+  await api.delete('/auth/profile/email', { quiet: true });
 }
 
 /** Every system's roles in display order; public and cached for a minute (spec 0004, AC-16). */
@@ -70,7 +70,7 @@ export async function updateOwnProfile(payload: { name?: string; contact?: strin
 }
 
 export async function changeOwnPassword(payload: { currentPassword: string; newPassword: string; confirmPassword: string }): Promise<ManagedUser> {
-  const response = await api.patch<ManagedUser>('/auth/profile/password', payload);
+  const response = await api.patch<ManagedUser>('/auth/profile/password', payload, { quiet: true });
   return response.data;
 }
 

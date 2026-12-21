@@ -320,6 +320,7 @@ function ShopJobsDialog({ shop, garageId, onClose }: { shop: ShopNumbers; garage
   const more = async () => {
     if (!next) return;
     setLoadingMore(true);
+    setError(null);
     try {
       const page = await getShopJobs(shop.vmmsProviderId, next, garageId);
       setRows((prev) => [...(prev ?? []), ...page.data]);
