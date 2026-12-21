@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DELIVERY_KIND_LABEL, deliveryDestination, deliveryFiltersFrom, lastErrorText, deliveryTitle, lastAnswer } from './deliveries';
+import { DELIVERY_KIND_LABEL, deliveryDestination, deliveryFiltersFrom, lastErrorText, deliveryTitle, lastAnswer, deliveryResult, notReadyYet } from './deliveries';
 
 // Spec 0029, AC-22: the Deliveries tab's URL filters and words.
 
@@ -64,5 +64,18 @@ describe('last answer wording (spec 0045)', () => {
   it('names the message and where it went', () => {
     expect(deliveryTitle({ kind: 'REPAIR_EVENT', target: 'VMMS' })).toBe('Repair event to VMMS');
     expect(deliveryTitle({ kind: 'NOTIFICATION_EMAIL', target: 'EMAIL' })).toBe('Notification email');
+  });
+});
+
+describe('a register request VMMS cannot receive yet', () => {
+  const row = { kind: 'REGISTER_REQUEST', status: 'FAILED', lastStatusCode: 404, waitingBehind: false } as const;
+
+  it('reads as not ready, not as failed', () => {
+    expect(deliveryResult(row)).toBe('Not ready yet');
+  });
+
+  it('keeps Failed for any other answer or message', () => {
+    expect(notReadyYet({ ...row, lastStatusCode: 500 })).toBe(false);
+    expect(deliveryResult({ ...row, kind: 'REPAIR_EVENT' })).toBe('Failed');
   });
 });

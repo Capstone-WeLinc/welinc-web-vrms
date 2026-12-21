@@ -10,7 +10,7 @@ import { cn } from '../../../lib/utils';
 import type { DeliveryDetail } from '../../../lib/api/deliveriesApi';
 import type { DeliveryState } from '../hooks/useDelivery';
 import { manilaDateTime, manilaTime } from '../lib/auditQuery';
-import { deliveryTitle, lastAnswer, lastErrorText } from '../lib/deliveries';
+import { deliveryTitle, lastAnswer, lastErrorText, notReadyYet } from '../lib/deliveries';
 import { DeliveryResultPill } from './DeliveryResultPill';
 import { Fact, PanelShell, type PanelNav } from './PanelShell';
 
@@ -28,6 +28,9 @@ function Notice({ bad, title, children }: { bad?: boolean; title: string; childr
 function State({ delivery }: { delivery: DeliveryDetail }) {
   const { status, target, ticket, attempts, waitingBehind, lastStatusCode } = delivery;
   const answer = lastAnswer(delivery);
+  if (notReadyYet(delivery)) {
+    return <Notice title={answer}>Retry once it can, or dismiss this message.</Notice>;
+  }
   if (status === 'FAILED') {
     return (
       <Notice bad title={answer || 'This message failed'}>

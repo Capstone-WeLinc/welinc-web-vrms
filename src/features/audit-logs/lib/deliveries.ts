@@ -87,8 +87,17 @@ export function lastAnswer({ target, status, attempts, lastStatusCode: code }: A
   return `${target} is not answering`;
 }
 
-export const deliveryResult = (row: Pick<DeliveryRow, 'status' | 'waitingBehind'>) =>
-  row.waitingBehind ? 'Waiting' : DELIVERY_STATUS_LABEL[row.status];
+type Outcome = Pick<DeliveryRow, 'kind' | 'status' | 'lastStatusCode' | 'waitingBehind'>;
+
+/** VMMS has no route for register requests yet: its 404 is something to wait for, not a fault. */
+export function notReadyYet(row: Pick<DeliveryRow, 'kind' | 'status' | 'lastStatusCode'>): boolean {
+  return row.status === 'FAILED' && row.kind === 'REGISTER_REQUEST' && row.lastStatusCode === 404;
+}
+
+export function deliveryResult(row: Outcome): string {
+  if (row.waitingBehind) return 'Waiting';
+  return notReadyYet(row) ? 'Not ready yet' : DELIVERY_STATUS_LABEL[row.status];
+}
 
 export const DELIVERY_SECTIONS: { label: string; statuses: DeliveryStatus[] }[] = [
   { label: 'Needs you', statuses: ['FAILED'] },
