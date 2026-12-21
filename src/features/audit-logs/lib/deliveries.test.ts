@@ -64,6 +64,10 @@ describe('last answer wording (spec 0045)', () => {
   it('names the message and where it went', () => {
     expect(deliveryTitle({ kind: 'REPAIR_EVENT', target: 'VMMS' })).toBe('Repair event to VMMMS');
     expect(deliveryTitle({ kind: 'NOTIFICATION_EMAIL', target: 'EMAIL' })).toBe('Notification email');
+    // Two messages for one truck read apart
+    const event = { kind: 'REPAIR_EVENT', target: 'VMMS' } as const;
+    expect(deliveryTitle({ ...event, eventType: 'OPENED', repairStatus: 'OPEN' })).toBe('Repair event to VMMMS: Opened');
+    expect(deliveryTitle({ ...event, eventType: 'STATUS_UPDATED', repairStatus: 'IN_PROGRESS' })).toBe('Repair event to VMMMS: In progress');
   });
 });
 

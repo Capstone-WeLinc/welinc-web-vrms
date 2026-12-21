@@ -1,5 +1,6 @@
+import { statusLabel } from '../../../components/shared/statusLabels';
 import { systemLabel } from '../../../lib/systemLabel';
-import type { DeliveryFilters, DeliveryKind, DeliveryRow, DeliveryStatus, DeliveryTarget } from '../../../lib/api/deliveriesApi';
+import type { DeliveryEventType, DeliveryFilters, DeliveryKind, DeliveryRow, DeliveryStatus, DeliveryTarget } from '../../../lib/api/deliveriesApi';
 
 // Spec 0029 (child 0004), AC-22: the Deliveries tab's words and URL filters. Pure, so they test
 // without a browser.
@@ -70,9 +71,23 @@ export function lastErrorText(row: Pick<DeliveryRow, 'lastStatusCode' | 'lastErr
 
 // Spec 0045: the Deliveries table's words
 
-/** The message and where it went: "Repair event to VMMMS", "Notification email". */
-export function deliveryTitle({ kind, target }: Pick<DeliveryRow, 'kind' | 'target'>): string {
-  return `${DELIVERY_KIND_LABEL[kind]} ${deliveryDestination(target)}`.trim();
+// A referral sent back says so in its kind; a status change shows the status instead
+const EVENT_WORDS: Partial<Record<DeliveryEventType, string>> = {
+  OPENED: 'Opened',
+  LINKS_UPDATED: 'Links updated',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  ACCEPTED: 'Accepted',
+  DECLINED: 'Declined',
+};
+
+type Titled = Pick<DeliveryRow, 'kind' | 'target' | 'eventType' | 'repairStatus'>;
+
+/** The message, where it went and what it said: "Repair event to VMMMS: In progress". */
+export function deliveryTitle({ kind, target, eventType, repairStatus }: Titled): string {
+  const title = `${DELIVERY_KIND_LABEL[kind]} ${deliveryDestination(target)}`.trim();
+  const said = (eventType && EVENT_WORDS[eventType]) || (repairStatus && statusLabel(repairStatus));
+  return said ? `${title}: ${said}` : title;
 }
 
 type Answered = Pick<DeliveryRow, 'target' | 'status' | 'attempts' | 'lastStatusCode'>;
