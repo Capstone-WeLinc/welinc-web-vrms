@@ -35,7 +35,8 @@ export function PersonalDetailsForm({ initialValues, email, onPendingEmailChange
     try {
       const updatedUser = await updateOwnProfile({
         name: values.name,
-        contact: values.contact || undefined,
+        // Empty on purpose: auth only changes the contact when it is sent, and stores an empty one as none
+        contact: values.contact,
       });
 
       // Keep the header in step with the new name (the store is memory only).

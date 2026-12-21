@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customError, presetRange, readableDay, resolvedText, monthText } from './period';
+import { customError, fromPicker, presetRange, readableDay, resolvedText, monthText, toPicker } from './period';
 
 // 2026-12-08 12:00 in Manila
 const now = new Date('2026-12-08T04:00:00Z');
@@ -49,5 +49,26 @@ describe('monthText', () => {
     expect(monthText('this_month', new Date('2026-11-30T17:00:00Z'))).toBe('Dec 2026');
     expect(monthText('last_month', new Date('2027-01-05T00:00:00Z'))).toBe('Dec 2026');
     expect(monthText('this_week', new Date('2026-12-08T00:00:00Z'))).toBe('');
+  });
+});
+
+describe('custom date boxes', () => {
+  it('keeps the last picked day in the report', () => {
+    const range = fromPicker({ from: '2026-12-01', last: '2026-12-31' });
+    expect(range).toEqual({ from: '2026-12-01', to: '2027-01-01' });
+    expect(resolvedText(range.from, range.to)).toBe('Dec 1 – Dec 31, 2026');
+    expect(toPicker(range)).toEqual({ from: '2026-12-01', last: '2026-12-31' });
+  });
+
+  it('allows a single day and still refuses a start after the end', () => {
+    const one = fromPicker({ from: '2026-12-08', last: '2026-12-08' });
+    expect(customError(one.from, one.to)).toBeNull();
+    const backwards = fromPicker({ from: '2026-12-09', last: '2026-12-08' });
+    expect(customError(backwards.from, backwards.to)).toBe('The start must be before the end');
+  });
+
+  it('leaves an empty box empty', () => {
+    expect(toPicker({ from: '', to: '' })).toEqual({ from: '', last: '' });
+    expect(fromPicker({ from: '', last: '' })).toEqual({ from: '', to: '' });
   });
 });

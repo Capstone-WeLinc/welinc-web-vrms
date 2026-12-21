@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { BadgePill } from '../../../components/shared/BadgePill';
 import { DataTable } from '../../../components/shared/data-table/DataTable';
-import type { Column, RowAction } from '../../../components/shared/data-table/types';
+import { lastPage, type Column, type RowAction } from '../../../components/shared/data-table/types';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { PlateText } from '../../../components/shared/PlateText';
 import { RemovableChips } from '../../../components/shared/RemovableChips';
@@ -213,6 +213,18 @@ export function HistoryPage() {
   const mine = readMine(searchParams);
   const params = withGarage(withMine(historyParams(filters, search, range, page), mine), picker.garageId);
   const history = useRepairHistory(params);
+  // Another garage has its own pages: back to the first (set while rendering, so no empty page flashes)
+  const [pageGarage, setPageGarage] = useState(picker.garageId);
+  if (pageGarage !== picker.garageId) {
+    setPageGarage(picker.garageId);
+    setPage(1);
+  }
+  // A page past the last one (fewer repairs than before) moves to the last page, as the repair list does
+  const last = lastPage(history.total, HISTORY_PAGE_SIZE);
+  const pastEnd = history.state === 'ready' && page > last;
+  useEffect(() => {
+    if (pastEnd) setPage(last);
+  }, [pastEnd, last]);
   const totals = useHistoryTotals(params, history);
   const dropMine = () => {
     const next = new URLSearchParams(searchParams);
