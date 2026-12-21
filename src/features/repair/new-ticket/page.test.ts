@@ -2,7 +2,7 @@ import { createMongoAbility } from '@casl/ability';
 import { AbilityProvider } from '@casl/react';
 import { createElement, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, parsePath } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearUserDrafts } from '../../../lib/drafts/drafts';
 import { opensAddIssue } from '../lib/ticketEdits';
@@ -80,7 +80,7 @@ vi.mock('./useNewTicketData', () => ({
   },
 }));
 
-function renderPage(path: string) {
+function renderPage(path: string, state?: unknown) {
   const referralId = new URLSearchParams(path.split('?')[1]).get('referral');
   const base = {
     options: bundle.options,
@@ -92,7 +92,7 @@ function renderPage(path: string) {
   return renderToStaticMarkup(
     createElement(AbilityProvider, {
       value: createMongoAbility([]),
-      children: createElement(MemoryRouter, { initialEntries: [path] }, form),
+      children: createElement(MemoryRouter, { initialEntries: [{ ...parsePath(path), state }] }, form),
     }),
   );
 }
@@ -152,6 +152,24 @@ describe('NewTicketPage render', () => {
     expect(html).toContain('You left a ticket half done');
     expect(html).toContain('Restore your draft');
     expect(html).toContain('Discard');
+  });
+
+  it('takes a referral draft back with its referral, on that referral\u2019s link', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('window', { localStorage: storage });
+    const values = {
+      ...createInitialFormState('g-marikina'),
+      referralId: 'ref-sample-1',
+      vehicleId: 'veh-ncv-3390',
+      issues: [{ ...createEmptyIssue(), description: 'Brake hose from my draft' }],
+    };
+    saveNewTicketDraft('local-user', 2, values, Date.now(), storage);
+    const html = renderPage('/repairs/new?referral=ref-sample-1', { restoreDraft: true });
+    expect(html).toContain('Brake hose from my draft');
+    expect(html).toContain('From VMMMS referral');
+    expect(html).not.toContain('You left a ticket half done');
+    // Opening the link itself still starts from the referral, not from the draft
+    expect(renderPage('/repairs/new?referral=ref-sample-1')).not.toContain('Brake hose from my draft');
   });
 });
 
