@@ -92,6 +92,11 @@ export function formValues(ticket: RepairTicket): CostValues {
   };
 }
 
+/** True when the ticket's saved costs are no longer the ones the person was shown. */
+export function costsChanged(shown: CostValues, ticket: RepairTicket): boolean {
+  return JSON.stringify(shown) !== JSON.stringify(formValues(ticket));
+}
+
 /** Parts, labor and what the outside shops charged (spec 0038, AC-6), as the form stands. */
 export function formTotal(values: Pick<CostValues, 'mode' | 'partsCost' | 'laborCost' | 'parts'>, shopCost: number): number {
   const parts =

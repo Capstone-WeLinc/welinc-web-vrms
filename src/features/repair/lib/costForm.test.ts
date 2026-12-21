@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../../../test/ticketFixture';
-import { costsPayload, costsSchema, formTotal, formValues, type CostValues } from './costForm';
+import { costsChanged, costsPayload, costsSchema, formTotal, formValues, type CostValues } from './costForm';
 
 const CAN = ticket().can;
 const AT = '2026-10-01T00:00:00.000Z';
@@ -71,5 +71,15 @@ describe('the outside shop cost in the costs form (spec 0038, 0003 AC-39)', () =
   it('adds to the total', () => {
     expect(formTotal(values(), 8000)).toBe(12000);
     expect(formTotal(values(), 0)).toBe(4000);
+  });
+});
+
+describe('costs saved by someone else while the form is open', () => {
+  const before = ticket({ isLumpSum: true, partsCost: 3000, laborCost: 1000 });
+
+  it('counts only a change to the costs', () => {
+    const shown = formValues(before);
+    expect(costsChanged(shown, ticket({ isLumpSum: true, partsCost: 3000, laborCost: 1000, updatedAt: AT }))).toBe(false);
+    expect(costsChanged(shown, ticket({ isLumpSum: true, partsCost: 3000, laborCost: 2500 }))).toBe(true);
   });
 });
