@@ -46,7 +46,10 @@ describe('ReferralActions (the popup footer)', () => {
     expect(html).toContain('Decline');
   });
 
-  it('leaves Open a ticket out without ticket.create', () => {
-    expect(render(referral(), false)).not.toContain('Open a ticket');
+  it('says who can open the ticket when the viewer lacks ticket.create', () => {
+    const html = render(referral(), false);
+    expect(html).not.toContain('Open a ticket');
+    expect(html).toContain('Only an admin can open the ticket for this referral.');
+    expect(html).toContain('Decline');
   });
 });
