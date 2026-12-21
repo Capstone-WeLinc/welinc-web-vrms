@@ -43,6 +43,9 @@ export function KnowledgeSuggestionsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const list = useLoad(`${type}|${page}`, fetchReview, 'The review list didn’t load.');
   const rows = list.data?.rows ?? [];
+  // The list shrank under the page (the last item on it was cleared): go to the last page that has items
+  const last = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
+  if (list.data && page > last) setPage(last);
   const current = rows.find((r) => `${r.type}|${r.key}` === selected) ?? null;
 
   const changed = () => {

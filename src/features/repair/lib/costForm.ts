@@ -5,12 +5,18 @@ import type { RepairTicket } from '../../../types';
 // Spec 0004, AC-21: the costs form's checks, its starting values, its total and what it sends.
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
+const WHOLE = /^[1-9]\d*$/;
+/** What the server stores for one amount (a decimal of 10 digits, 2 after the point) and a sensible quantity. */
+const MAX_AMOUNT = 99_999_999.99;
+const MAX_QUANTITY = 999_999;
 const amount = (label: string) =>
   z
     .string()
     .trim()
     .min(1, `Enter the ${label}.`)
-    .regex(AMOUNT, 'Enter an amount of 0 or more, with up to 2 decimals.');
+    .regex(AMOUNT, 'Enter an amount of 0 or more, with up to 2 decimals.')
+    // Only for a well formed number; the rule above has already spoken for the rest
+    .refine((v) => !AMOUNT.test(v) || Number(v) <= MAX_AMOUNT, 'Enter 99,999,999.99 or less.');
 
 /** The most a shop job may cost, as the server has it (spec 0038, 0003 AC-32). */
 const MAX_SHOP_COST = 10_000_000;
@@ -18,7 +24,11 @@ const MAX_SHOP_COST = 10_000_000;
 const partSchema = z.object({
   description: z.string().trim().min(1, 'Enter a description.').max(200, 'Keep it to 200 characters or fewer.'),
   unitCost: amount('unit cost'),
-  quantity: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number of 1 or more.'),
+  quantity: z
+    .string()
+    .trim()
+    .regex(WHOLE, 'Enter a whole number of 1 or more.')
+    .refine((v) => !WHOLE.test(v) || Number(v) <= MAX_QUANTITY, 'Enter 999,999 or fewer.'),
   // Carried through untouched, so editing costs by hand keeps the guide link (spec 0044, AC-24).
   knowledgeEntryPartId: z.string().optional(),
   // The Parts list link (spec 0051, AC-12); editing the name sets it again, anything else keeps it.
@@ -70,6 +80,22 @@ export function toNumber(value: string | undefined) {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** What a box counts for in the total: its number when it passes the form's own rules, else 0. */
+export function countedAmount(value: string | undefined) {
+  const v = (value ?? '').trim();
+  return AMOUNT.test(v) && Number(v) <= MAX_AMOUNT ? Number(v) : 0;
+}
+
+function countedQuantity(value: string | undefined) {
+  const v = (value ?? '').trim();
+  return WHOLE.test(v) && Number(v) <= MAX_QUANTITY ? Number(v) : 0;
+}
+
+/** One itemized row's subtotal, counted only when both boxes are valid. */
+export function partSubtotal(unitCost: string | undefined, quantity: string | undefined) {
+  return countedAmount(unitCost) * countedQuantity(quantity);
+}
+
 /** The form as the ticket has it now. */
 export function formValues(ticket: RepairTicket): CostValues {
   const parts = ticket.repairParts ?? [];
@@ -101,9 +127,9 @@ export function costsChanged(shown: CostValues, ticket: RepairTicket): boolean {
 export function formTotal(values: Pick<CostValues, 'mode' | 'partsCost' | 'laborCost' | 'parts'>, shopCost: number): number {
   const parts =
     values.mode === 'lump'
-      ? toNumber(values.partsCost)
-      : values.parts.reduce((sum, p) => sum + toNumber(p.unitCost) * Math.floor(toNumber(p.quantity)), 0);
-  return parts + toNumber(values.laborCost) + shopCost;
+      ? countedAmount(values.partsCost)
+      : values.parts.reduce((sum, p) => sum + partSubtotal(p.unitCost, p.quantity), 0);
+  return parts + countedAmount(values.laborCost) + shopCost;
 }
 
 export function costsPayload(values: CostValues, lastUpdatedAt: string): UpdateCostsPayload {

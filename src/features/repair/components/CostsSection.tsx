@@ -15,7 +15,7 @@ import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { usePartsList } from '../hooks/usePartsList';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, SAVE_COSTS_LOCK_DESCRIPTION, STALE_TICKET_MESSAGE } from '../lib/nextAction';
-import { costsChanged, costsPayload, costsSchema, EMPTY_PART, formTotal, formValues, toNumber, type CostValues } from '../lib/costForm';
+import { costsChanged, costsPayload, costsSchema, countedAmount, EMPTY_PART, formTotal, formValues, partSubtotal, type CostValues } from '../lib/costForm';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { HoldPartsDialog } from './hold/HoldPartsDialog';
@@ -29,7 +29,7 @@ function LiveTotal({ control, storedShopCost }: { control: Control<CostValues>; 
     control,
     name: ['mode', 'partsCost', 'laborCost', 'parts', 'editsShopCost', 'outsourcedCost'],
   });
-  const total = formTotal({ mode, partsCost, laborCost, parts }, editsShopCost ? toNumber(outsourcedCost) : storedShopCost);
+  const total = formTotal({ mode, partsCost, laborCost, parts }, editsShopCost ? countedAmount(outsourcedCost) : storedShopCost);
   return (
     <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-body" aria-live="polite">
       <span className="font-medium text-foreground">Total</span>
@@ -40,7 +40,7 @@ function LiveTotal({ control, storedShopCost }: { control: Control<CostValues>; 
 
 function PartSubtotal({ control, index }: { control: Control<CostValues>; index: number }) {
   const [unitCost, quantity] = useWatch({ control, name: [`parts.${index}.unitCost`, `parts.${index}.quantity`] });
-  return <span className="font-mono">{formatPeso(toNumber(unitCost) * Math.floor(toNumber(quantity)))}</span>;
+  return <span className="font-mono">{formatPeso(partSubtotal(unitCost, quantity))}</span>;
 }
 
 /** Spec 0051, AC-13: the part name over the Parts list; the link lives beside the name in the form. */
@@ -151,7 +151,11 @@ export function CostForm({ ticket, onSaved, onReload, onClose, onDirtyChange }: 
       variant={mode === value ? 'default' : 'outline'}
       size="sm"
       aria-pressed={mode === value}
-      onClick={() => setValue('mode', value)}
+      onClick={() => {
+        setValue('mode', value);
+        // An error about the other mode's boxes no longer applies
+        setFormError(null);
+      }}
     >
       {label}
     </Button>
@@ -185,7 +189,7 @@ export function CostForm({ ticket, onSaved, onReload, onClose, onDirtyChange }: 
                   name={`parts.${index}.description`}
                   label="Description"
                   required
-                  className="sm:col-span-5"
+                  className="sm:col-span-12 lg:col-span-5"
                   render={({ field, controlProps }) => (
                     <PartNameField {...field} {...controlProps} control={control} index={index} parts={partsList} setValue={setValue} />
                   )}
@@ -195,7 +199,7 @@ export function CostForm({ ticket, onSaved, onReload, onClose, onDirtyChange }: 
                   name={`parts.${index}.unitCost`}
                   label="Unit cost (₱)"
                   required
-                  className="sm:col-span-3"
+                  className="sm:col-span-4 lg:col-span-3"
                   render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="decimal" autoComplete="off" />}
                 />
                 <FormField
@@ -203,10 +207,10 @@ export function CostForm({ ticket, onSaved, onReload, onClose, onDirtyChange }: 
                   name={`parts.${index}.quantity`}
                   label="Qty"
                   required
-                  className="sm:col-span-2"
+                  className="sm:col-span-3 lg:col-span-2"
                   render={({ field, controlProps }) => <Input {...field} {...controlProps} inputMode="numeric" autoComplete="off" />}
                 />
-                <div className="flex items-center justify-between gap-2 text-body sm:col-span-2 sm:mt-7 sm:flex-col sm:items-end">
+                <div className="flex items-center justify-between gap-2 text-body sm:col-span-5 sm:mt-7 lg:col-span-2 lg:flex-col lg:items-end">
                   <PartSubtotal control={control} index={index} />
                   <Button
                     type="button"

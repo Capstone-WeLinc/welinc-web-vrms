@@ -246,7 +246,8 @@ export function RepairDetailPage() {
     let body;
     if (state === 'loading') {
       return <RepairDetailSkeleton />;
-    } else if (errorCode === 404) {
+    } else if (errorCode === 404 || errorCode === 400) {
+      // A link with a bad id answers 400 (not a UUID): the same page as a ticket that is gone
       body = (
         <RecordNotFound
           scenes="pair"

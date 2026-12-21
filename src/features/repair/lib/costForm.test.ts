@@ -83,3 +83,32 @@ describe('costs saved by someone else while the form is open', () => {
     expect(costsChanged(shown, ticket({ isLumpSum: true, partsCost: 3000, laborCost: 2500 }))).toBe(true);
   });
 });
+
+describe('amount size and the live total', () => {
+  const itemized = (unitCost: string, quantity: string): Partial<CostValues> => ({
+    mode: 'itemized',
+    parts: [{ description: 'Pad', unitCost, quantity }],
+  });
+
+  it('refuses an amount over what the server stores, in plain words', () => {
+    expect(problem({ partsCost: '999999999999999999' })).toBe('Enter 99,999,999.99 or less.');
+    expect(problem({ laborCost: '100000000' })).toBe('Enter 99,999,999.99 or less.');
+    expect(problem({ partsCost: '99999999.99' })).toBeNull();
+    expect(problem({ partsCost: 'abc' })).toBe('Enter an amount of 0 or more, with up to 2 decimals.');
+  });
+
+  it('keeps the quantity sensible', () => {
+    expect(problem(itemized('10', '1000000'))).toBe('Enter 999,999 or fewer.');
+    expect(problem(itemized('10', '999999'))).toBeNull();
+    expect(problem(itemized('10', '2.5'))).toBe('Enter a whole number of 1 or more.');
+  });
+
+  it('counts a box in the total only when the form accepts it', () => {
+    const total = (over: Partial<CostValues>) => formTotal(values({ laborCost: '0', ...over }), 0);
+    expect(total(itemized('1e3', '2'))).toBe(0);
+    expect(total(itemized('1000', '2.5'))).toBe(0);
+    expect(total(itemized(' 5', '2'))).toBe(10);
+    expect(total(itemized('100', '3'))).toBe(300);
+    expect(total({ mode: 'lump', partsCost: '0x10' })).toBe(0);
+  });
+});
