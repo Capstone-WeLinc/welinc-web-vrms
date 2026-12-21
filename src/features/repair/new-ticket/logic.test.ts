@@ -21,6 +21,7 @@ import {
   suggestedPriority,
   teamEarliestStart,
   tripDateTime,
+  startingOdometer,
   validateNewTicket,
 } from './logic';
 import type { NewTicketAssignee } from './types';
@@ -250,5 +251,19 @@ describe('new-ticket logic (spec 0048)', () => {
       options: { ...bundle.options, canAssign: false },
     });
     expect(noAssignPayload.mechanics).toEqual([]);
+  });
+});
+
+describe('startingOdometer', () => {
+  it('fills an empty field, and replaces a referral reading VMMS has passed', () => {
+    expect(startingOdometer('', 45_200)).toBe('45200');
+    expect(startingOdometer('44000', 45_200, 44_000)).toBe('45200');
+  });
+
+  it('keeps what was typed, a referral reading that is not behind, and everything with no VMMS reading', () => {
+    expect(startingOdometer('44100', 45_200, 44_000)).toBe('44100');
+    expect(startingOdometer('46000', 45_200, 46_000)).toBe('46000');
+    expect(startingOdometer('44000', 45_200)).toBe('44000');
+    expect(startingOdometer('44000', null, 44_000)).toBe('44000');
   });
 });

@@ -51,6 +51,7 @@ import {
   rankAssignees,
   resolveHighlight,
   shownMechanicIds,
+  startingOdometer,
   topBarGarageDefault,
   toManilaDayAndTime,
   totalWorkHours,
@@ -469,14 +470,19 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
 
   const driverOptional = Boolean(initial.referralId);
 
-  // Spec 0016, AC-12 and spec 0029, AC-31: once per picked truck, an empty reading starts at VMMS's
+  // Spec 0016, AC-12 and spec 0029, AC-31: once per picked truck, an empty reading (or a referral's
+  // older one) starts at VMMS's
   const [filledFor, setFilledFor] = useState<string | null>(null);
   const summary = data.selectedSummary;
   if (summary && summary.id === values.vehicleId && filledFor !== summary.id) {
     setFilledFor(summary.id);
     setValues((prev) => ({
       ...prev,
-      odometerReading: prev.odometerReading || (summary.vmmsOdometer ? String(summary.vmmsOdometer) : ''),
+      odometerReading: startingOdometer(
+        prev.odometerReading,
+        summary.vmmsOdometer,
+        initial.referralId ? base.referral?.odometerReading : undefined,
+      ),
     }));
   }
 
@@ -1250,7 +1256,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
                 {step === 1 && inRepair
                   ? 'This truck already has an open ticket'
                   : step === 1 && selectedTruck && validation.odometerError
-                    ? 'Enter the odometer reading'
+                    ? validation.odometerError.replace(/\.$/, '')
                     : step === 1 && selectedTruck && (validation.driverError || validation.newDriverNameError || validation.newDriverLicenseError)
                       ? 'Choose or add a driver'
                       : step === 2 && !validation.step2Ok
