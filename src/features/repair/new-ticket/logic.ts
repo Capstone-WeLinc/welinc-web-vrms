@@ -419,6 +419,16 @@ export interface NewTicketValidation {
   firstCreateError: { step: NewTicketStep; message: string; issueIndex?: number } | null;
 }
 
+/**
+ * The reading a truck starts with: VMMS's when the field is empty, or when it still holds a referral's
+ * reading that VMMS has since passed. Anything the person typed stays.
+ */
+export function startingOdometer(current: string, vmmsOdometer: number | null | undefined, referralReading?: number): string {
+  if (!vmmsOdometer) return current;
+  const staleReferral = referralReading !== undefined && current === String(referralReading) && referralReading < vmmsOdometer;
+  return !current || staleReferral ? String(vmmsOdometer) : current;
+}
+
 export function validateNewTicket(values: NewTicketFormState, ctx: ValidationContext): NewTicketValidation {
   const { truck, summary, options, now, driverOptional } = ctx;
   const floor = summary?.vmmsOdometer ?? summary?.lastOdometer ?? truck?.lastOdometer ?? 0;
