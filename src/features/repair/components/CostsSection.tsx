@@ -15,13 +15,14 @@ import { formatPeso } from '../../../lib/utils/format';
 import type { RepairTicket } from '../../../types';
 import { usePartsList } from '../hooks/usePartsList';
 import { canEditCosts, COSTS_SECTION_ID, hasCosts, isClosed, SAVE_COSTS_LOCK_DESCRIPTION, STALE_TICKET_MESSAGE } from '../lib/nextAction';
-import { costsPayload, costsSchema, EMPTY_PART, formTotal, formValues, toNumber, type CostValues } from '../lib/costForm';
+import { costsChanged, costsPayload, costsSchema, EMPTY_PART, formTotal, formValues, toNumber, type CostValues } from '../lib/costForm';
 import { formatLogged } from '../lib/timeLog';
 import { DetailItem, DetailSection } from '../../../components/shared/DetailSection';
 import { HoldPartsDialog } from './hold/HoldPartsDialog';
 import { PartNameInput } from './PartNameInput';
 
-const STALE_COSTS_MESSAGE = 'Costs changed since you opened this. Check the current values before saving again.';
+const changedCostsMessage = (latest: RepairTicket) =>
+  `Someone else changed the costs while you were editing. The saved total is now ${formatPeso(latest.totalCost ?? 0)}. Save again to replace it with yours, or Cancel to see it.`;
 
 function LiveTotal({ control, storedShopCost }: { control: Control<CostValues>; storedShopCost: number }) {
   const [mode, partsCost, laborCost, parts, editsShopCost, outsourcedCost] = useWatch({
@@ -84,6 +85,8 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
   const [formError, setFormError] = useState<string | null>(null);
   // Filled once, when editing starts: a reload after a 409 must not wipe what the admin typed.
   const [defaults] = useState(() => formValues(ticket));
+  // The saved costs the person knows about. A live refresh changes the ticket, never this.
+  const [shown, setShown] = useState(defaults);
   const {
     control,
     handleSubmit,
@@ -96,6 +99,12 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
 
   const save = async (values: CostValues) => {
     setFormError(null);
+    // A refresh may have brought another person's costs: say so before saving over them
+    if (costsChanged(shown, ticket)) {
+      setShown(formValues(ticket));
+      setFormError(changedCostsMessage(ticket));
+      return;
+    }
     if (isClosed(ticket)) {
       const ok = await confirm({
         title: `Save costs and lock ${ticket.repairNumber}?`,
@@ -121,7 +130,12 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
         onClose();
         return;
       }
-      setFormError(STALE_COSTS_MESSAGE);
+      if (latest && costsChanged(shown, latest)) {
+        setShown(formValues(latest));
+        setFormError(changedCostsMessage(latest));
+      } else {
+        setFormError('The ticket changed while you were editing. Save again.');
+      }
     }
   };
 
