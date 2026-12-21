@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps } from 'react';
+import { useEffect, useId, useState, type ComponentProps } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch, type Control, type UseFormSetValue } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
@@ -77,9 +77,11 @@ interface CostFormProps {
   /** Reloads the ticket after a 409; resolves with it, or null if the reload failed. */
   onReload: () => Promise<RepairTicket | null>;
   onClose: () => void;
+  /** Says whether there is typed work, so what holds the form can ask before closing it. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) {
+export function CostForm({ ticket, onSaved, onReload, onClose, onDirtyChange }: CostFormProps) {
   const formId = useId();
   const { showToast } = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -91,8 +93,12 @@ export function CostForm({ ticket, onSaved, onReload, onClose }: CostFormProps) 
     control,
     handleSubmit,
     setValue,
-    formState: { isSubmitting, errors },
+    formState: { isDirty, isSubmitting, errors },
   } = useForm<CostValues>({ resolver: zodResolver(costsSchema), defaultValues: defaults });
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
   const { fields, append, remove } = useFieldArray({ control, name: 'parts' });
   const mode = useWatch({ control, name: 'mode' });
   const partsList = usePartsList(mode === 'itemized');
@@ -318,10 +324,11 @@ interface CostsSectionProps {
   readOnly: boolean;
   onSaved: (ticket: RepairTicket) => void;
   onReload: () => Promise<RepairTicket | null>;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /** Admins only; the API never sends costs to mechanics (spec 0004, AC-21). */
-export function CostsSection({ ticket, readOnly, onSaved, onReload }: CostsSectionProps) {
+export function CostsSection({ ticket, readOnly, onSaved, onReload, onDirtyChange }: CostsSectionProps) {
   const [editing, setEditing] = useState(false);
   const [holdParts, setHoldParts] = useState(false);
   const { showToast } = useToast();
@@ -361,7 +368,13 @@ export function CostsSection({ ticket, readOnly, onSaved, onReload }: CostsSecti
         />
       )}
       {editing && editable ? (
-        <CostForm ticket={ticket} onSaved={onSaved} onReload={onReload} onClose={() => setEditing(false)} />
+        <CostForm
+          ticket={ticket}
+          onSaved={onSaved}
+          onReload={onReload}
+          onClose={() => setEditing(false)}
+          onDirtyChange={onDirtyChange}
+        />
       ) : (
         <CostSummary ticket={ticket} />
       )}
