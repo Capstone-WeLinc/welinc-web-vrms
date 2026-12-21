@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { SavedReport } from '@/lib/api/reportsApi';
-import { customError, PERIOD_LABELS, PERIOD_PRESETS, presetRange, resolvedText, type PeriodPreset } from '../lib/period';
+import { customError, fromPicker, PERIOD_LABELS, PERIOD_PRESETS, presetRange, resolvedText, toPicker, type PeriodPreset } from '../lib/period';
 import { setFilter, withChange, type ListFilter, type ReportQuery } from '../lib/reportQuery';
 import { DATE_BY_OPTIONS, FILTER_LABELS, GROUP_OPTIONS, isListFilter, splitFilters } from '../lib/reportView';
 import { MultiSelect } from './MultiSelect';
@@ -24,9 +24,16 @@ interface FilterControls {
 export function FilterFields(props: FilterControls) {
   const { filters, query, onChange, choices } = props;
   const { panel, more } = splitFilters(filters);
-  const [custom, setCustom] = useState({ from: query.from, to: query.to });
+  // The boxes hold the last day included; the query's `to` is the day after (exclusive, spec 0041 AC-14)
+  const [custom, setCustom] = useState(() => toPicker(query));
   const range = query.period === 'custom' ? null : presetRange(query.period, new Date());
-  const error = query.period === 'custom' && (custom.from || custom.to) ? customError(custom.from, custom.to) : null;
+  const picked = fromPicker(custom);
+  const error = query.period === 'custom' && (custom.from || custom.last) ? customError(picked.from, picked.to) : null;
+  const pick = (next: { from: string; last: string }) => {
+    setCustom(next);
+    const dates = fromPicker(next);
+    if (!customError(dates.from, dates.to)) onChange(withChange(query, dates));
+  };
 
   const field = (name: string) => {
     const label = FILTER_LABELS[name] ?? name;
@@ -48,21 +55,13 @@ export function FilterFields(props: FilterControls) {
                   type="date"
                   aria-label="From"
                   value={custom.from}
-                  onChange={(e) => {
-                    const next = { ...custom, from: e.target.value };
-                    setCustom(next);
-                    if (!customError(next.from, next.to)) onChange(withChange(query, { from: next.from, to: next.to }));
-                  }}
+                  onChange={(e) => pick({ ...custom, from: e.target.value })}
                 />
                 <Input
                   type="date"
                   aria-label="To (last day included)"
-                  value={custom.to}
-                  onChange={(e) => {
-                    const next = { ...custom, to: e.target.value };
-                    setCustom(next);
-                    if (!customError(next.from, next.to)) onChange(withChange(query, { from: next.from, to: next.to }));
-                  }}
+                  value={custom.last}
+                  onChange={(e) => pick({ ...custom, last: e.target.value })}
                 />
               </div>
               {error && <p className="text-small text-error">{error}</p>}

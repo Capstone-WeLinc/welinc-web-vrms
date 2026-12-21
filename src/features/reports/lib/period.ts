@@ -77,6 +77,19 @@ const parse = (iso: string): Day | null => {
   return toIso(day) === iso ? day : null;
 };
 
+/** An ISO date moved by whole days; empty for anything that is not a date. */
+function shiftDay(iso: string, days: number): string {
+  const day = parse(iso);
+  return day ? toIso(norm(day.y, day.m, day.d + days)) : '';
+}
+
+/**
+ * `to` is exclusive in the address and on the server (AC-14); the date boxes show the last
+ * included day (as Analytics does).
+ */
+export const toPicker = ({ from, to }: { from: string; to: string }) => ({ from, last: shiftDay(to, -1) });
+export const fromPicker = ({ from, last }: { from: string; last: string }) => ({ from, to: shiftDay(last, 1) });
+
 /** "Nov 2026" when the preset is one whole month, else empty. */
 export function monthText(preset: PeriodPreset, now: Date): string {
   if (preset !== 'this_month' && preset !== 'last_month') return '';
