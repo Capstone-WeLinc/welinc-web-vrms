@@ -16,9 +16,9 @@ import { guardedClose } from '../../hooks/useEditSession';
 import {
   acceptExpediteSchema,
   stepUpPriority,
-  toLocalInput,
   type AcceptExpediteValues,
 } from '../../lib/expedite';
+import { toManilaInput } from '../../lib/timeCorrections';
 
 interface AcceptExpediteDialogProps {
   open: boolean;
@@ -43,7 +43,7 @@ export function AcceptExpediteDialog({ open, onOpenChange, request, ticket, onSa
     formState: { isDirty, isSubmitting },
   } = useForm<AcceptExpediteValues>({
     resolver: zodResolver(acceptExpediteSchema),
-    defaultValues: { priority: stepUpPriority(ticket.priority), dueAt: toLocalInput(ticket.dueAt) },
+    defaultValues: { priority: stepUpPriority(ticket.priority), dueAt: toManilaInput(ticket.dueAt) },
   });
 
   const changeOpen = guardedClose(isDirty, isSubmitting, onOpenChange);

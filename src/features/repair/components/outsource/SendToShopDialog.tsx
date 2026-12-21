@@ -12,7 +12,7 @@ import { ResponsiveDialog } from '../../../../components/shared/ResponsiveDialog
 import { getApiErrorMessage } from '../../../../lib/api/errors';
 import { getOutsourceContext, type OutsourceContext, type SendToShopBody } from '../../../../lib/api/outsourceApi';
 import { guardedClose } from '../../hooks/useEditSession';
-import { toLocalInput } from '../../lib/expedite';
+import { toManilaInput } from '../../lib/timeCorrections';
 import {
   freeMechanicsText,
   REASON_NOTE_MAX,
@@ -65,7 +65,7 @@ export function SendToShopDialog({ open, onOpenChange, ticketId, repairNumber, l
       reasonId: '',
       reasonNote: '',
       workRequested: '',
-      sentAt: toLocalInput(new Date(openedAt).toISOString()),
+      sentAt: toManilaInput(new Date(openedAt).toISOString()),
       expectedAt: '',
       authorizedAmount: '',
     },

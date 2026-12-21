@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { CloseShopJobBody, OutsourceContext, SendToShopBody } from '../../../lib/api/outsourceApi';
 import { formatPeso } from '../../../lib/utils/format';
 import type { ApprovalRule, OutsourceApprovalPolicy, RepairTicket } from '../../../types';
-import { localToIso } from './dueDateEdit';
+import { inputTime, localToIso } from './dueDateEdit';
 
 // Spec 0038, 0002 AC-15: the Send to outside shop dialog's rules. The server checks the same
 // ranges against its own clock and wins; these catch the obvious mistakes before a send.
@@ -35,8 +35,8 @@ export function sendToShopSchema(now: number) {
       authorizedAmount: z.string().trim(),
     })
     .superRefine((values, ctx) => {
-      const sent = new Date(values.sentAt).getTime();
-      const expected = new Date(values.expectedAt).getTime();
+      const sent = inputTime(values.sentAt);
+      const expected = inputTime(values.expectedAt);
       if (!values.sentAt || Number.isNaN(sent)) {
         ctx.addIssue({ code: 'custom', path: ['sentAt'], message: 'Enter a date and time.' });
       } else if (sent > now + SKEW_MS) {
@@ -146,7 +146,7 @@ export function closeShopJobSchema(now: number, sentAt: string) {
       } else if (Math.round(cost * 100) !== cost * 100) {
         ctx.addIssue({ code: 'custom', path: ['finalCost'], message: 'Use at most two decimals.' });
       }
-      const returned = new Date(values.returnedAt).getTime();
+      const returned = inputTime(values.returnedAt);
       if (!values.returnedAt || Number.isNaN(returned)) {
         ctx.addIssue({ code: 'custom', path: ['returnedAt'], message: 'Enter when the truck came back.' });
       } else if (returned < new Date(sentAt).getTime()) {

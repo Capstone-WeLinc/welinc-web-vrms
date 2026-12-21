@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN } from './ticketEdits';
+import { manilaInputToIso } from './timeCorrections';
 
 // Spec 0030, AC-8 and AC-9: the Change due date dialog's rules. The server checks the same
 // range against its own clock and wins; these only catch the obvious mistakes before a save.
@@ -21,7 +22,7 @@ export function dueDateSchema(now: number) {
     .object({ mode: z.enum(['manual', 'automatic']), dueAt: z.string(), reason })
     .superRefine((values, ctx) => {
       if (values.mode !== 'manual') return;
-      const time = new Date(values.dueAt).getTime();
+      const time = inputTime(values.dueAt);
       if (!values.dueAt || Number.isNaN(time)) {
         ctx.addIssue({ code: 'custom', path: ['dueAt'], message: 'Enter a date and time.' });
       } else if (time <= now) {
@@ -33,9 +34,14 @@ export function dueDateSchema(now: number) {
 }
 export type DueDateValues = z.infer<ReturnType<typeof dueDateSchema>>;
 
-/** A `datetime-local` value (the browser's time zone) as ISO with an offset, as the server needs. */
-export function localToIso(local: string): string {
-  return new Date(local).toISOString();
+/** A `datetime-local` value, read as Manila wall time on any computer, in ms; NaN when it isn't one. */
+export function inputTime(value: string): number {
+  return Date.parse(manilaInputToIso(value) ?? '');
+}
+
+/** The same value as ISO with an offset, as the server needs. */
+export function localToIso(value: string): string {
+  return new Date(inputTime(value)).toISOString();
 }
 
 /** "Brakes 6 h" style hours, without trailing zeros. */

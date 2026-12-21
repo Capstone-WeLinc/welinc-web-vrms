@@ -4,10 +4,10 @@ import {
   acceptExpediteSchema,
   neededByDay,
   stepUpPriority,
-  toLocalInput,
   tripStatusLabel,
   tripWhen,
 } from './expedite';
+import { toManilaInput } from './timeCorrections';
 
 // covers: spec 0029 AC-16 and AC-19 (the trips card and the Accept dialog's rules)
 
@@ -42,7 +42,7 @@ describe('acceptBody (AC-19)', () => {
   const ticket = { dueAt: '2026-12-01T01:00:00.000Z', updatedAt: '2026-11-28T01:00:00.000Z' };
 
   it('leaves the date out when the field still shows the ticket’s date, or is empty', () => {
-    expect(acceptBody({ priority: 'HIGH', dueAt: toLocalInput(ticket.dueAt) }, ticket)).toEqual({
+    expect(acceptBody({ priority: 'HIGH', dueAt: toManilaInput(ticket.dueAt) }, ticket)).toEqual({
       priority: 'HIGH',
       updatedAt: ticket.updatedAt,
     });
@@ -51,7 +51,8 @@ describe('acceptBody (AC-19)', () => {
 
   it('sends a changed date as ISO', () => {
     const body = acceptBody({ priority: 'CRITICAL', dueAt: '2026-11-30T17:00' }, ticket);
-    expect(body.dueAt).toBe(new Date('2026-11-30T17:00').toISOString());
+    // The field is Manila time whatever this computer's zone
+    expect(body.dueAt).toBe('2026-11-30T09:00:00.000Z');
   });
 
   it('refuses a date that isn’t one', () => {

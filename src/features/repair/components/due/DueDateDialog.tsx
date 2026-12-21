@@ -15,7 +15,7 @@ import type { RepairTicket } from '../../../../types';
 import { stripSystem } from '../../lib/issueRow';
 import { guardedClose } from '../../hooks/useEditSession';
 import { dueDateSchema, hoursFromText, hoursLabel, type DueDateValues } from '../../lib/dueDateEdit';
-import { toLocalInput } from '../../lib/expedite';
+import { toManilaInput } from '../../lib/timeCorrections';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN } from '../../lib/ticketEdits';
 
 interface DueDateDialogProps {
@@ -55,7 +55,7 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSave }: DueDateDia
   } = useForm<DueDateValues>({
     resolver,
     mode: 'onTouched',
-    defaultValues: { mode: 'manual', dueAt: toLocalInput(ticket.dueAt), reason: '' },
+    defaultValues: { mode: 'manual', dueAt: toManilaInput(ticket.dueAt), reason: '' },
   });
   const mode = useWatch({ control, name: 'mode' });
 
