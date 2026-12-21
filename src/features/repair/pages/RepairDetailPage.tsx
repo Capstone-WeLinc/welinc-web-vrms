@@ -92,6 +92,7 @@ import { IssuesSection } from '../components/IssuesSection';
 import { ReviewIssues } from '../components/ReviewIssues';
 import { PhotosCard } from '../components/PhotosCard';
 import { TicketNoteDialog } from '../components/TicketNoteDialog';
+import type { KeptNote } from '../lib/resolutionForm';
 import type { CloseExtras } from '../lib/resolutionForm';
 import { DetailsCard, MoreActions, NotesCard, PeopleCard, StatusCard, BlockedReason } from '../components/TicketSidePanel';
 import { TicketHeader } from '../components/TicketHeader';
@@ -162,6 +163,8 @@ export function RepairDetailPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<DialogKind>(null);
+  // The text typed for a move the server refused, so opening that move again doesn't start empty
+  const [refused, setRefused] = useState<(KeptNote & { ticketId: string; to: RepairStatus; n: number }) | null>(null);
   // Spec 0029 (child 0003), AC-19: the expedite request being answered, and how
   const [expedite, setExpedite] = useState<{ request: ExpediteRequest; kind: 'accept' | 'decline' } | null>(null);
   // Spec 0034: the transfer request dialog open now, if any
@@ -281,6 +284,7 @@ export function RepairDetailPage() {
   const barLabel = !readOnly && primary ? (primary.kind === 'move' ? primary.move.label : primary.label) : null;
   const barSecondary = barLabel && secondary ? secondary.label : null;
   const moveTo = primaryTarget(actions);
+  const keptFor = (to: RepairStatus) => (refused?.ticketId === ticket.id && refused.to === to ? refused : undefined);
 
   // A 409 closes the dialog, says so, and shows the latest ticket with its own next action.
   const handleStale = () => {
@@ -518,6 +522,7 @@ export function RepairDetailPage() {
         setSwitchedState({ ticketId: ticket.id, plate: updated.clockSwitched.plate });
       }
       setDialog(null);
+      setRefused(null);
       replace(updated);
       showToast(
         updated.retirement?.status === 'WAITING'
@@ -528,6 +533,13 @@ export function RepairDetailPage() {
     } catch (err) {
       // Other 400s show their message inside the dialog, with the typed note kept
       if (!handleRefused(err)) throw err;
+      setRefused((last) => ({
+        ticketId: ticket.id,
+        to,
+        note: extras.remarks ?? extras.cancellationReason ?? '',
+        resolutions: extras.resolutions,
+        n: (last?.n ?? 0) + 1,
+      }));
     }
   };
 
@@ -1302,7 +1314,8 @@ export function RepairDetailPage() {
           fieldLabel="Remarks"
           confirmLabel={move.label}
           // Keyed by version and suggested hours, so the per issue blocks start from the ticket as it is now
-          key={`${ticket.updatedAt}:${(ticket.timeLog?.suggestedHours ?? []).map((s) => `${s.issueId}=${s.hours}`).join(',')}`}
+          key={`${ticket.updatedAt}:${(ticket.timeLog?.suggestedHours ?? []).map((s) => `${s.issueId}=${s.hours}`).join(',')}:${keptFor(move.to)?.n ?? 0}`}
+          kept={keptFor(move.to)}
           resolutionIssues={move.needs === 'resolutions' ? (ticket.issues ?? []) : undefined}
           suggestedHours={move.needs === 'resolutions' ? ticket.timeLog?.suggestedHours : undefined}
           // Spec 0029 (child 0005), AC-28 and AC-31: the close asks for the closing odometer, and
@@ -1351,7 +1364,8 @@ export function RepairDetailPage() {
           requiredMessage="Say what needs fixing."
           minLength={5}
           confirmLabel={secondary.label}
-          key={`back-${ticket.updatedAt}`}
+          key={`back-${ticket.updatedAt}:${keptFor(secondary.to)?.n ?? 0}`}
+          kept={keptFor(secondary.to)}
           onSubmit={(note) => changeStatus(secondary.to, { remarks: note.trim() })}
         />
       )}
@@ -1366,6 +1380,8 @@ export function RepairDetailPage() {
           confirmLabel={cancel.label}
           cancelLabel="Keep ticket"
           destructive
+          key={`cancel-${keptFor(cancel.to)?.n ?? 0}`}
+          kept={keptFor(cancel.to)}
           onSubmit={(reason) => changeStatus(cancel.to, { cancellationReason: reason.trim() })}
         />
       )}

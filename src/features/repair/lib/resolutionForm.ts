@@ -125,6 +125,26 @@ export function toResolutions(rows: ResolutionRow[]): IssueResolution[] {
   });
 }
 
+/** What the person typed in a move's dialog, held when the move was refused. */
+export interface KeptNote {
+  note: string;
+  resolutions?: IssueResolution[];
+}
+
+/** The dialog's rows with the typed text put back over the ticket's; blanks leave the ticket's. */
+export function withKept(rows: ResolutionRow[], kept: IssueResolution[] | undefined): ResolutionRow[] {
+  return rows.map((row) => {
+    const typed = kept?.find((k) => k.issueId === row.issueId);
+    if (!typed) return row;
+    return {
+      ...row,
+      resolutionNote: typed.resolutionNote ?? row.resolutionNote,
+      hoursSpent: typed.hoursSpent != null ? String(typed.hoursSpent) : row.hoursSpent,
+      followedKnownFix: typed.followedKnownFix ?? row.followedKnownFix,
+    };
+  });
+}
+
 /**
  * Spec 0029 (child 0005), AC-31: the closing reading is a whole number, at least the opening one.
  * AC-28: beyond repair needs a reason of 5 to 500 characters, as the server checks.
