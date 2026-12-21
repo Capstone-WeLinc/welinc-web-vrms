@@ -1,5 +1,7 @@
-// Spec 0003 date presets. Every boundary is local midnight built with calendar math
-// (new Date(y, m, d)), never "plus 24 hours", so daylight saving never shifts one.
+// Spec 0003 date presets. Every boundary is midnight in Manila (Asia/Manila, UTC+8, no daylight
+// saving), whatever time zone the device is set to.
+
+import { dayKey } from '../../../lib/utils/format';
 
 export type DatePreset = 'all' | 'month' | '90d' | 'year' | 'custom';
 
@@ -31,16 +33,24 @@ export type ResolvedRange =
   /** Custom with from after to: show the error, send nothing. */
   | { status: 'invalid'; error: string };
 
-function parseDay(value: string) {
-  const [y, m, d] = value.split('-').map(Number);
-  return y && m && d ? new Date(y, m - 1, d) : null;
+const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/** Midnight in Manila at the start of `YYYY-MM-DD`, moved by `plusDays` calendar days. */
+function manilaMidnight(day: string, plusDays = 0): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  // Manila is UTC+8 all year, so its midnight is 16:00 UTC the day before.
+  return new Date(Date.UTC(y, m - 1, d + plusDays) - MANILA_OFFSET_MS);
+}
+
+function validDay(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(manilaMidnight(value).getTime());
 }
 
 /** Turns a range into the `from` (inclusive) and `to` (exclusive) ISO instants the API takes. */
 export function resolveRange(value: DateRangeValue, now: Date = new Date()): ResolvedRange {
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const d = now.getDate();
+  const today = dayKey(now);
+  const [y, m] = today.split('-').map(Number);
+  const first = (year: number, month: number) => manilaMidnight(`${year}-${String(month).padStart(2, '0')}-01`);
   const span = (from: Date, to: Date): ResolvedRange => ({
     status: 'ready',
     from: from.toISOString(),
@@ -51,17 +61,16 @@ export function resolveRange(value: DateRangeValue, now: Date = new Date()): Res
     case 'all':
       return { status: 'ready' };
     case 'month':
-      return span(new Date(y, m, 1), new Date(y, m + 1, 1));
+      return span(first(y, m), m === 12 ? first(y + 1, 1) : first(y, m + 1));
     case '90d':
-      return span(new Date(y, m, d - 89), new Date(y, m, d + 1));
+      return span(manilaMidnight(today, -89), manilaMidnight(today, 1));
     case 'year':
-      return span(new Date(y, 0, 1), new Date(y + 1, 0, 1));
+      return span(first(y, 1), first(y + 1, 1));
     case 'custom': {
-      const from = parseDay(value.from);
-      const to = parseDay(value.to);
-      if (!from || !to) return { status: 'incomplete' };
-      if (from > to) return { status: 'invalid', error: RANGE_ORDER_ERROR };
-      return span(from, new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1));
+      if (!validDay(value.from) || !validDay(value.to)) return { status: 'incomplete' };
+      const from = manilaMidnight(value.from);
+      if (value.from > value.to) return { status: 'invalid', error: RANGE_ORDER_ERROR };
+      return span(from, manilaMidnight(value.to, 1));
     }
   }
 }
