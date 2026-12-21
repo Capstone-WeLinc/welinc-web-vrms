@@ -33,7 +33,7 @@ describe('notification email on the Deliveries tab (spec 0031, AC-25)', () => {
     });
     expect(deliveryDestination('EMAIL')).toBe('');
     expect(deliveryDestination('PUSH')).toBe('');
-    expect(deliveryDestination('VMMS')).toBe('to VMMS');
+    expect(deliveryDestination('VMMS')).toBe('to VMMMS');
   });
 
   it('shows the SMTP code with the error', () => {
@@ -47,11 +47,11 @@ describe('last answer wording (spec 0045)', () => {
     lastAnswer({ target: 'VMMS', status: 'FAILED', attempts: 1, lastStatusCode, ...patch });
 
   it('says what happened in words', () => {
-    expect(answer(404)).toBe('VMMS can’t receive this yet');
-    expect(answer(403)).toBe('VMMS didn’t let VRMS in');
-    expect(answer(409)).toBe('VMMS refused this change');
+    expect(answer(404)).toBe('VMMMS can’t receive this yet');
+    expect(answer(403)).toBe('VMMMS didn’t let VRMS in');
+    expect(answer(409)).toBe('VMMMS refused this change');
     expect(answer(503, { target: 'BMS' })).toBe('BMS is not answering');
-    expect(answer(null)).toBe('VMMS is not answering');
+    expect(answer(null)).toBe('VMMMS is not answering');
     expect(answer(550, { target: 'EMAIL' })).toBe('The email didn’t go out');
     expect(answer(500, { target: 'PUSH' })).toBe('The notification didn’t go out');
   });
@@ -62,8 +62,12 @@ describe('last answer wording (spec 0045)', () => {
   });
 
   it('names the message and where it went', () => {
-    expect(deliveryTitle({ kind: 'REPAIR_EVENT', target: 'VMMS' })).toBe('Repair event to VMMS');
+    expect(deliveryTitle({ kind: 'REPAIR_EVENT', target: 'VMMS' })).toBe('Repair event to VMMMS');
     expect(deliveryTitle({ kind: 'NOTIFICATION_EMAIL', target: 'EMAIL' })).toBe('Notification email');
+    // Two messages for one truck read apart
+    const event = { kind: 'REPAIR_EVENT', target: 'VMMS' } as const;
+    expect(deliveryTitle({ ...event, eventType: 'OPENED', repairStatus: 'OPEN' })).toBe('Repair event to VMMMS: Opened');
+    expect(deliveryTitle({ ...event, eventType: 'STATUS_UPDATED', repairStatus: 'IN_PROGRESS' })).toBe('Repair event to VMMMS: In progress');
   });
 });
 

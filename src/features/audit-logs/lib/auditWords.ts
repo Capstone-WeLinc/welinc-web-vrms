@@ -1,3 +1,4 @@
+import { systemLabel } from '../../../lib/systemLabel';
 import { statusLabel } from '../../../components/shared/statusLabels';
 import { formatPeso } from '../../../lib/utils/format';
 import type { AuditSource, AuditSummary, AuditValue } from '../../../lib/api/auditApi';
@@ -24,9 +25,9 @@ export function dateLabel({ period, from, to }: Pick<AuditFilterState, 'period' 
   return AUDIT_PERIODS.find((p) => p.value === period)!.label;
 }
 
-/** "A person in VRMS", "VRMS, automatic", "VMMS", "BMS". */
+/** "A person in VRMS", "VRMS, automatic", "VMMMS", "BMS". */
 export const sourceLabel = (source: AuditSource) =>
-  source === 'PERSON' ? 'A person in VRMS' : source === 'SYSTEM' ? 'VRMS, automatic' : source;
+  source === 'PERSON' ? 'A person in VRMS' : source === 'SYSTEM' ? 'VRMS, automatic' : systemLabel(source);
 
 const garageList = (value: AuditValue | null) => (value?.value ? value.value.split(', ') : []);
 const joined = (names: string[]) =>

@@ -14,14 +14,14 @@ import {
   type SendToShopValues,
   shopOptions,
 } from './outsource';
-import { toLocalInput } from './expedite';
+import { toManilaInput } from './timeCorrections';
 
 // Spec 0038, 0002 AC-15 and AC-22: the send dialog's rules and the panel's texts.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const now = Date.parse('2026-12-03T02:00:00.000Z');
-const local = (offsetMs: number) => toLocalInput(new Date(now + offsetMs).toISOString());
+const local = (offsetMs: number) => toManilaInput(new Date(now + offsetMs).toISOString());
 
 const valid: SendToShopValues = {
   vmmsProviderId: 'shop-1',

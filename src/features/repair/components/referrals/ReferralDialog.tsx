@@ -163,15 +163,15 @@ export function ReferralActions({ referral, canCreate, onDecided }: { referral: 
         </>
       ) : blocker ? (
         <p className="self-center text-small text-muted-foreground">{blocker}</p>
+      ) : canCreate ? (
+        <Button asChild className="max-md:h-11">
+          <Link to={`/repairs/new?referral=${encodeURIComponent(referral.id)}`}>
+            <Plus aria-hidden="true" />
+            Open a ticket
+          </Link>
+        </Button>
       ) : (
-        canCreate && (
-          <Button asChild className="max-md:h-11">
-            <Link to={`/repairs/new?referral=${encodeURIComponent(referral.id)}`}>
-              <Plus aria-hidden="true" />
-              Open a ticket
-            </Link>
-          </Button>
-        )
+        <p className="self-center text-small text-muted-foreground">Only an admin can open the ticket for this referral.</p>
       )}
 
       {open && dialog === 'add' && (

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PlateText } from '../../../components/shared/PlateText';
+import { systemLabel } from '../../../lib/systemLabel';
 import { cn } from '../../../lib/utils';
 import type { DeliveryDetail } from '../../../lib/api/deliveriesApi';
 import type { DeliveryState } from '../hooks/useDelivery';
@@ -35,7 +36,7 @@ function State({ delivery }: { delivery: DeliveryDetail }) {
     return (
       <Notice bad title={answer || 'This message failed'}>
         {ticket
-          ? `Later ${target} messages for this ticket wait until this one is sent or dismissed.`
+          ? `Later ${systemLabel(target)} messages for this ticket wait until this one is sent or dismissed.`
           : 'It stays here until it is sent or dismissed.'}
       </Notice>
     );

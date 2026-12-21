@@ -31,6 +31,7 @@ import { MAX_ISSUES } from '../lib/repairFormSchema';
 import {
   clearNewTicketDraft,
   hasDraftContent,
+  isDraftForLink,
   loadNewTicketDraft,
   saveNewTicketDraft,
   type StoredNewTicketDraft,
@@ -327,6 +328,12 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
     if (truckParam || referralParam) return null;
     return loadNewTicketDraft(userId, openedAt.getTime());
   });
+  // A link for something else never writes over or clears the draft already saved
+  const [keepsOtherDraft] = useState(() => {
+    if (!truckParam && !referralParam) return false;
+    const draft = loadNewTicketDraft(userId, openedAt.getTime());
+    return Boolean(draft) && !isDraftForLink(draft!.values, referralParam, initial.values.vehicleId);
+  });
   const [draftOwner, setDraftOwner] = useState(userId);
   if (draftOwner !== userId) {
     setDraftOwner(userId);
@@ -547,13 +554,13 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
     setPendingDraft(null);
   }
 
-  // AC-18: the draft is written only after the user changes something, so opening a truck's or a
-  // referral's link never overwrites a saved one.
+  // AC-18: the draft is written only after the user changes something, and never over the draft a
+  // truck's or a referral's link found for something else.
   useEffect(() => {
-    if (!user?.id || created || pendingDraft || !isDirty) return;
+    if (!user?.id || created || pendingDraft || keepsOtherDraft || !isDirty) return;
     if (hasDraftContent(effectiveValues)) saveNewTicketDraft(userId, step, effectiveValues, Date.now());
     else clearNewTicketDraft(userId);
-  }, [created, effectiveValues, isDirty, pendingDraft, step, user?.id, userId]);
+  }, [created, effectiveValues, isDirty, keepsOtherDraft, pendingDraft, step, user?.id, userId]);
 
   const goToStep = useCallback((next: NewTicketStep) => {
     setStep(next);
@@ -765,7 +772,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
       try {
         const ticket = await createRepair(payload);
         setCreated(true);
-        clearNewTicketDraft(userId);
+        if (!keepsOtherDraft) clearNewTicketDraft(userId);
         showToast(`${ticket.repairNumber} created.`, 'success');
         // Spec 0029, AC-5: saved on the last copy of the truck; the sync catches up later
         if (ticket.fleetStale) {
@@ -809,6 +816,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
       effectiveValues,
       goToStep,
       initial.referralId,
+      keepsOtherDraft,
       navigate,
       offeredByIssue,
       aiOfferedByIssue,
@@ -955,6 +963,13 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
           </span>
         )}
       </div>
+
+      {keepsOtherDraft && (
+        <div role="status" className="mb-3 flex shrink-0 items-center gap-2 rounded-xl bg-info-bg px-4 py-2 text-small text-foreground">
+          <History aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          <span>Your half done ticket is still saved, so this one isn’t saved as a draft.</span>
+        </div>
+      )}
 
       {pendingDraft && draftSummary && (
         <div

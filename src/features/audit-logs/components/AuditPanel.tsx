@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlateText } from '../../../components/shared/PlateText';
 import { roleLabel } from '../../../lib/roles';
+import { systemLabel } from '../../../lib/systemLabel';
 import type { AuditRowDetail } from '../../../lib/api/auditApi';
 import { manilaDateTime, manilaDateTimeSeconds, manilaTime } from '../lib/auditQuery';
 import type { AuditRowState } from '../hooks/useAuditRow';
@@ -150,7 +151,7 @@ function DetailBody({ detail, onOpenNearby }: DetailBodyProps) {
           <ActorTile actor={actor} className="size-10 text-body" />
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-semibold text-foreground">{actor.name}</span>
+              <span className="font-semibold text-foreground">{systemLabel(actor.name)}</span>
               {actor.role && <span className="text-muted-foreground">{roleLabel(actor.role)}</span>}
             </p>
             <p className="truncate text-muted-foreground">{person ? actor.email : 'Automatic, no person'}</p>

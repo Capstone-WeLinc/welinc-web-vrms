@@ -116,7 +116,7 @@ import { ChecklistEditDialog, type ChecklistSave } from '../components/edit/Chec
 import { canEditChecklist, STALE_CHECKLIST_MESSAGE } from '../lib/checklist';
 import { confirm } from '../../../components/shared/confirm/confirm';
 import { TicketFilesProvider } from '../components/TicketFilesProvider';
-import { useEditSession } from '../hooks/useEditSession';
+import { guardedClose, useEditSession } from '../hooks/useEditSession';
 import { useRepairTicket } from '../hooks/useRepairTicket';
 import { editNeedsReason, issueRemovalSummary, opensAddIssue, ticketEditable } from '../lib/ticketEdits';
 import { photosInFlight, PHOTOS_SECTION_ID } from '../lib/photoUpload';
@@ -177,6 +177,8 @@ export function RepairDetailPage() {
   const [shopClose, setShopClose] = useState(false);
   // Boards R5 and R6: Costs is a summary line, Breakdown opens the full card; Truck's More details opens the record
   const [costsOpen, setCostsOpen] = useState(false);
+  // Typed costs not saved yet: Escape or a click outside asks first
+  const [costsDirty, setCostsDirty] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // Spec 0038, 0004 AC-42: the approve confirm or the return reason
   const [shopDecision, setShopDecision] = useState<'return' | 'bringBack' | null>(null);
@@ -1272,12 +1274,18 @@ export function RepairDetailPage() {
               </Dialog>
               {/* Costs' Breakdown: the full costs card, Edit costs included */}
               {seesCosts && (
-                <Dialog open={costsOpen} onOpenChange={setCostsOpen}>
+                <Dialog open={costsOpen} onOpenChange={guardedClose(costsDirty, false, setCostsOpen)}>
                   <DialogContent className="max-h-11/12 overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
                       <DialogTitle className="sr-only">Costs</DialogTitle>
                     </DialogHeader>
-                    <CostsSection ticket={ticket} readOnly={readOnly} onSaved={replace} onReload={reload} />
+                    <CostsSection
+                      ticket={ticket}
+                      readOnly={readOnly}
+                      onSaved={replace}
+                      onReload={reload}
+                      onDirtyChange={setCostsDirty}
+                    />
                   </DialogContent>
                 </Dialog>
               )}

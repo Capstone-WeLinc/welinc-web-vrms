@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { PriorityLevel } from '../../../types';
 import type { UpcomingTrip } from '../../../lib/api/expediteApi';
 import { formatCalendarDay } from '../../../lib/utils/format';
+import { inputTime, localToIso } from './dueDateEdit';
+import { toManilaInput } from './timeCorrections';
 
 // Spec 0029 (child 0003): the pure rules behind the Upcoming trips card and the expedite banner.
 
@@ -33,20 +35,12 @@ export function neededByDay(neededBy: string | null): string | null {
   return neededBy ? formatCalendarDay(neededBy) : null;
 }
 
-/** A stored ISO time as the value of a `datetime-local` input, in the browser's time zone. */
-export function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export const acceptExpediteSchema = z.object({
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
   /** Empty keeps the ticket's date. */
   dueAt: z
     .string()
-    .refine((v) => v === '' || !Number.isNaN(new Date(v).getTime()), 'Enter a valid date and time.'),
+    .refine((v) => v === '' || !Number.isNaN(inputTime(v)), 'Enter a valid date and time.'),
 });
 export type AcceptExpediteValues = z.infer<typeof acceptExpediteSchema>;
 
@@ -62,8 +56,8 @@ export function acceptBody(
     priority: values.priority,
     updatedAt: ticket.updatedAt,
   };
-  if (values.dueAt && values.dueAt !== toLocalInput(ticket.dueAt)) {
-    body.dueAt = new Date(values.dueAt).toISOString();
+  if (values.dueAt && values.dueAt !== toManilaInput(ticket.dueAt)) {
+    body.dueAt = localToIso(values.dueAt);
   }
   return body;
 }

@@ -16,7 +16,7 @@ import { formatPeso } from '../../../../lib/utils/format';
 import type { OutsourceJob } from '../../../../types';
 import { useTicketFiles } from '../../hooks/ticketFiles';
 import { guardedClose } from '../../hooks/useEditSession';
-import { toLocalInput } from '../../lib/expedite';
+import { toManilaInput } from '../../lib/timeCorrections';
 import {
   approvalPreviewText,
   approvalRuleFor,
@@ -66,7 +66,7 @@ export function CloseShopJobDialog({ open, onOpenChange, ticketId, job, lastUpda
     // 0004 AC-45: after a return, the last submission is the starting point
     defaultValues: {
       finalCost: job.finalCost != null ? job.finalCost.toFixed(2) : '',
-      returnedAt: toLocalInput(job.returnedAt ?? new Date(openedAt).toISOString()),
+      returnedAt: toManilaInput(job.returnedAt ?? new Date(openedAt).toISOString()),
       inspectionNote: job.inspectionNote ?? '',
     },
   });

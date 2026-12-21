@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearUserDrafts } from '../../../lib/drafts/drafts';
 import { opensAddIssue } from '../lib/ticketEdits';
 import { CustomCalendarPopover } from './CustomCalendarPopover';
-import { draftKeyForUser, saveNewTicketDraft } from './draftStore';
+import { draftKeyForUser, isDraftForLink, saveNewTicketDraft } from './draftStore';
 import { attachLastOnTruck, buildNewTicketFixtures } from './testFixtures';
 import {
   createEmptyIssue,
@@ -168,8 +168,32 @@ describe('NewTicketPage render', () => {
     expect(html).toContain('Brake hose from my draft');
     expect(html).toContain('From VMMMS referral');
     expect(html).not.toContain('You left a ticket half done');
+    expect(html).not.toContain('isn\u2019t saved as a draft');
     // Opening the link itself still starts from the referral, not from the draft
     expect(renderPage('/repairs/new?referral=ref-sample-1')).not.toContain('Brake hose from my draft');
+  });
+});
+
+describe('a saved draft and a truck or referral link (AC-18, one draft per person)', () => {
+  it('keeps a draft about something else, and says this one is not saved', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('window', { localStorage: storage });
+    saveNewTicketDraft('local-user', 2, { ...createInitialFormState('g-marikina'), vehicleId: 'veh-ncv-3390' }, Date.now(), storage);
+    expect(renderPage('/repairs/new?referral=ref-sample-1')).toContain('isn\u2019t saved as a draft');
+    // The link of the truck the draft is about carries on as before
+    expect(renderPage('/repairs/new?truck=veh-ncv-3390')).not.toContain('isn\u2019t saved as a draft');
+  });
+
+  it('matches a draft to its own link only', () => {
+    const plain = { ...createInitialFormState(), vehicleId: 'v1' };
+    const referred = { ...plain, referralId: 'r1' };
+    expect(isDraftForLink(plain, null, 'v1')).toBe(true);
+    expect(isDraftForLink(plain, null, 'v2')).toBe(false);
+    expect(isDraftForLink(plain, null, '')).toBe(false);
+    expect(isDraftForLink(referred, null, 'v1')).toBe(false);
+    expect(isDraftForLink(referred, 'r1', 'v1')).toBe(true);
+    expect(isDraftForLink(referred, 'r2', 'v1')).toBe(false);
+    expect(isDraftForLink(plain, 'r1', 'v1')).toBe(false);
   });
 });
 
