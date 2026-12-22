@@ -63,6 +63,8 @@ vi.mock('./useNewTicketData', () => ({
           }
         : null,
       assignees: attachLastOnTruck(bundle.assigneesByGarageId[garageId] ?? [], summaryOf(selectedVehicleId)),
+      extraAssignees: [],
+      searchHitIds: new Set<string>(),
       assigneesReady: Boolean(garageId),
       assigneesRead: { ...idle, loading: false },
       mechanicNames: new Map(),
@@ -325,6 +327,10 @@ describe('step 3 gates, custom date and latest fixes', () => {
         categories: bundle.categories,
         corporations: bundle.corporations,
         rankedAssignees: ranked,
+        extraAssignees: [],
+        searchHitIds: new Set<string>(),
+        mechanicSearch: '',
+        onMechanicSearch: () => {},
         comebackIds: new Set<string>(),
         droppedMechanicNote: null,
         validation: validateNewTicket(values, {
@@ -356,6 +362,21 @@ describe('step 3 gates, custom date and latest fixes', () => {
       values: { ...createInitialFormState('g-marikina'), mechanicIds: ['mech-ir'], mechanicsTouched: true },
     });
     expect(noSystem).not.toContain('Latest');
+  });
+
+  it('lists the garage only, finds other garages by the typed text and labels them', () => {
+    const far = { ...ranked[0], id: 'mech-far', name: 'Juan Far', email: null, homeGarage: { id: 'g-pulilan', name: 'Pulilan' } };
+    const plain = renderStep3({ extraAssignees: [far] });
+    expect(plain).toContain('aria-label="Search mechanics"');
+    expect(plain).not.toContain('Juan Far');
+
+    const searched = renderStep3({ extraAssignees: [far], searchHitIds: new Set([far.id]), mechanicSearch: 'juan' });
+    expect(searched).toContain('Juan Far');
+    expect(searched).toContain('from Pulilan');
+    // The garage's own mechanics are narrowed by the same text
+    // (Isabel is still named in the selected panel, but has no row in the list)
+    expect(searched.match(/role="checkbox"/g)).toHaveLength(2);
+    expect(plain.match(/role="checkbox"/g)!.length).toBeGreaterThan(2);
   });
 
   it('hides Custom and the Who section without the permissions', () => {

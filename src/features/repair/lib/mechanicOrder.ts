@@ -59,6 +59,16 @@ export function mechanicLabel(
 export const OTHER_GARAGES = 'Other garages';
 
 /**
+ * The picker's list before anything is typed: only the ticket's own garage. Another garage's
+ * mechanics, and people with no home garage, show once the user searches. With no ticket garage
+ * known there is nothing to narrow by, so everyone stays.
+ */
+export function ownGarageOnly<T extends { garage?: GarageRef }>(list: readonly T[], ticketGarage: GarageRef): T[] {
+  if (!garageNameOf(ticketGarage)) return [...list];
+  return list.filter((m) => sameGarage(m.garage, ticketGarage));
+}
+
+/**
  * Spec 0046, AC-15: mechanics whose home garage equals the ticket's (or form's chosen) garage
  * first, then the others, each group alphabetical. Mechanics from another garage carry the
  * ", from {garage}" label; nobody is left out.

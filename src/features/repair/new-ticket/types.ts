@@ -130,6 +130,8 @@ export interface NewTicketAssignee {
   name: string;
   /** The mechanic's email (lowercased); absent from an older backend, null with no login. */
   email?: string | null;
+  /** The mechanic's own garage; a search also finds people from other garages. */
+  homeGarage?: { id: string; name: string } | null;
   rightNow: AssigneeRightNow;
   openJobs: AssigneeOpenJob[];
   fixes90: AssigneeFixCount[];

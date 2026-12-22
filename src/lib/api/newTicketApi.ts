@@ -27,12 +27,14 @@ export async function getNewTicketAssignees(
   garageId: string,
   vehicleId: string,
   categoryIds: string[],
+  search?: string,
 ): Promise<NewTicketAssignee[]> {
   const response = await api.get<NewTicketAssignee[]>('/vrms/repairs/new/assignees', {
     params: {
       garageId,
       ...(vehicleId ? { vehicleId } : {}),
       ...(categoryIds.length > 0 ? { categoryIds: categoryIds.join(',') } : {}),
+      ...(search ? { search } : {}),
     },
     quiet: true,
   });
