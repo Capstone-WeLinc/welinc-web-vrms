@@ -41,6 +41,8 @@ export interface UseNewTicketDataParams {
   openIssueCategoryId: string;
   driverQuery: string;
   canAssign: boolean;
+  /** Text typed in the mechanic search; with it, mechanics from other garages can be found. */
+  mechanicSearch: string;
   /** Garages of the truck rows on screen that this person may read trips for. */
   tripGarageIds: string[];
   /** Every truck with its home garage, to mark a failed garage's trips unavailable. */
@@ -65,6 +67,10 @@ export interface NewTicketData {
   /** True once the list on screen answers the current garage, truck and systems. */
   assigneesReady: boolean;
   assigneesRead: ReadState & { loading: boolean };
+  /** Mechanics from other garages found by a search, kept while the garage stays the same. */
+  extraAssignees: NewTicketAssignee[];
+  /** The extras the current search found. */
+  searchHitIds: ReadonlySet<string>;
   /** Every mechanic's name seen, listed or not, for the dropped tick note. */
   mechanicNames: ReadonlyMap<string, string>;
   categories: IssueCategory[];
@@ -90,6 +96,10 @@ const fetchEntries = (key: string): Promise<EntryOption[]> => (key === 'off' ? P
 const fetchAssignees = (key: string) => {
   const [garageId, vehicleId, categories] = key.split('|');
   return getNewTicketAssignees(garageId, vehicleId, categories ? categories.split(',') : []);
+};
+const fetchAssigneeSearch = (key: string) => {
+  const [garageId, vehicleId, categories, search] = JSON.parse(key) as [string, string, string, string];
+  return getNewTicketAssignees(garageId, vehicleId, categories ? categories.split(',') : [], search);
 };
 const sameGarage = (previous: string, next: string) => previous.split('|')[0] === next.split('|')[0];
 const fetchGuides = async (key: string): Promise<GuideMatchItem[]> => {
@@ -161,6 +171,7 @@ export function useNewTicketData({
   openIssueCategoryId,
   driverQuery,
   canAssign,
+  mechanicSearch,
   tripGarageIds,
   truckGarages,
 }: UseNewTicketDataParams): NewTicketData {
@@ -187,9 +198,38 @@ export function useNewTicketData({
   const assigneesLoad = useLoad(assigneeKey, fetchAssignees, 'The mechanics didn’t load.', { keepPrevious: sameGarage });
   const assignees = useMemo(() => assigneesLoad.data ?? [], [assigneesLoad.data]);
 
+  // A search also finds mechanics from other garages. Those found stay known, so a ticked one
+  // keeps its row after the search text changes; a new garage starts over.
+  const searchText = useDebounced(mechanicSearch.trim().slice(0, 100), 300);
+  const searchKey =
+    canAssign && garageId && searchText
+      ? JSON.stringify([garageId, selectedVehicleId ?? '', [...categoryIds].sort().join(','), searchText])
+      : null;
+  const searchLoad = useLoad(searchKey, fetchAssigneeSearch, 'The mechanics didn’t load.');
+  const ownIds = useMemo(() => new Set(assignees.map((m) => m.id)), [assignees]);
+  const searchHits = useMemo(
+    () => (searchKey ? (searchLoad.data ?? []).filter((m) => !ownIds.has(m.id)) : []),
+    [ownIds, searchKey, searchLoad.data],
+  );
+  const [known, setKnown] = useState<{ garageId: string; byId: ReadonlyMap<string, NewTicketAssignee> }>({
+    garageId,
+    byId: new Map(),
+  });
+  if (known.garageId !== garageId) {
+    setKnown({ garageId, byId: new Map() });
+  } else if (searchHits.some((m) => known.byId.get(m.id) !== m)) {
+    setKnown({ garageId, byId: new Map([...known.byId, ...searchHits.map((m) => [m.id, m] as const)]) });
+  }
+  const extraAssignees = useMemo(
+    () => [...known.byId.values()].filter((m) => !ownIds.has(m.id)),
+    [known.byId, ownIds],
+  );
+  const searchHitIds = useMemo(() => new Set(searchHits.map((m) => m.id)), [searchHits]);
+
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
-  if (assignees.some((m) => !names.has(m.id))) {
-    setNames(new Map([...names, ...assignees.map((m) => [m.id, m.name] as const)]));
+  const everyone = [...assignees, ...extraAssignees];
+  if (everyone.some((m) => !names.has(m.id))) {
+    setNames(new Map([...names, ...everyone.map((m) => [m.id, m.name] as const)]));
   }
 
   const categories = useLoad('all', fetchCategories, 'The systems didn’t load.');
@@ -226,6 +266,8 @@ export function useNewTicketData({
       failed: assigneesLoad.state === 'error',
       retry: assigneesLoad.retry,
     },
+    extraAssignees,
+    searchHitIds,
     mechanicNames: names,
     categories: categories.data ?? [],
     categoriesRead: { failed: categories.state === 'error', retry: categories.retry },

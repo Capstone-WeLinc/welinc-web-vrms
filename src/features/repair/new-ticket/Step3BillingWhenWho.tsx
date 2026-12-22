@@ -27,6 +27,7 @@ import {
   customDueToDate,
   formatHorizonSpan,
   mechanicFreeFrom,
+  rankAssignees,
   shortSystemLabel,
   suggestedPriority,
   teamEarliestStart,
@@ -58,6 +59,11 @@ export interface Step3BillingWhenWhoProps {
   corporationsRead: ReadState;
   assigneesRead: ReadState & { loading: boolean };
   rankedAssignees: NewTicketAssignee[];
+  /** Mechanics from other garages found by a search; shown while ticked or found by the text. */
+  extraAssignees: NewTicketAssignee[];
+  searchHitIds: ReadonlySet<string>;
+  mechanicSearch: string;
+  onMechanicSearch: (text: string) => void;
   comebackIds: ReadonlySet<string>;
   droppedMechanicNote: string | null;
   validation: NewTicketValidation;
@@ -87,6 +93,10 @@ export function Step3BillingWhenWho({
   corporationsRead,
   assigneesRead,
   rankedAssignees,
+  extraAssignees,
+  searchHitIds,
+  mechanicSearch,
+  onMechanicSearch,
   comebackIds,
   droppedMechanicNote,
   validation,
@@ -138,10 +148,22 @@ export function Step3BillingWhenWho({
   const selectedAssignees = useMemo(
     () =>
       values.mechanicIds
-        .map((id) => rankedAssignees.find((m) => m.id === id))
+        .map((id) => rankedAssignees.find((m) => m.id === id) ?? extraAssignees.find((m) => m.id === id))
         .filter((m): m is NewTicketAssignee => Boolean(m)),
-    [rankedAssignees, values.mechanicIds],
+    [extraAssignees, rankedAssignees, values.mechanicIds],
   );
+
+  // The garage's own mechanics, narrowed by the typed text. Mechanics from other garages show
+  // only when ticked or found by the text, each labelled with its own garage.
+  const ownIds = useMemo(() => new Set(rankedAssignees.map((m) => m.id)), [rankedAssignees]);
+  const listedAssignees = useMemo(() => {
+    const text = mechanicSearch.trim().toLowerCase();
+    const own = text
+      ? rankedAssignees.filter((m) => m.name.toLowerCase().includes(text) || (m.email ?? '').includes(text))
+      : rankedAssignees;
+    const extra = extraAssignees.filter((m) => values.mechanicIds.includes(m.id) || (text !== '' && searchHitIds.has(m.id)));
+    return [...own, ...rankAssignees(extra, ticketCategoryIds)];
+  }, [extraAssignees, mechanicSearch, rankedAssignees, searchHitIds, ticketCategoryIds, values.mechanicIds]);
 
   const earliestStart = useMemo(
     () => teamEarliestStart(selectedAssignees, now),
@@ -407,6 +429,16 @@ export function Step3BillingWhenWho({
             )}
 
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-card-edge bg-card">
+              <div className="shrink-0 border-b border-divider px-3.5 py-2">
+                <Input
+                  type="search"
+                  aria-label="Search mechanics"
+                  placeholder="Search by name or email to find mechanics from other garages"
+                  value={mechanicSearch}
+                  maxLength={100}
+                  onChange={(event) => onMechanicSearch(event.target.value)}
+                />
+              </div>
               <div className="hidden shrink-0 items-center gap-3 border-b border-divider bg-table-head px-3.5 py-2 text-label md:grid new-ticket-mech-cols">
                 <span />
                 <span>Mechanic</span>
@@ -423,14 +455,16 @@ export function Step3BillingWhenWho({
                 )}
                 {assigneesRead.loading ? (
                   <p className="px-4 py-8 text-center text-small text-muted-foreground">Loading mechanics…</p>
-                ) : rankedAssignees.length === 0 && assigneesRead.failed ? null : rankedAssignees.length === 0 ? (
+                ) : listedAssignees.length === 0 && assigneesRead.failed ? null : listedAssignees.length === 0 ? (
                   <p className="px-4 py-8 text-center text-small text-muted-foreground">
-                    {garageName
-                      ? `No assignable mechanics listed for ${garageName}.`
-                      : 'Choose a garage on step 1 to see its mechanics.'}
+                    {mechanicSearch.trim()
+                      ? 'No mechanic matches.'
+                      : garageName
+                        ? `No assignable mechanics listed for ${garageName}.`
+                        : 'Choose a garage on step 1 to see its mechanics.'}
                   </p>
                 ) : (
-                  rankedAssignees.map((mechanic) => {
+                  listedAssignees.map((mechanic) => {
                     const checked = values.mechanicIds.includes(mechanic.id);
                     const isComeback = comebackIds.has(mechanic.id);
                     const showBestFit =
@@ -475,6 +509,11 @@ export function Step3BillingWhenWho({
 
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="min-w-0 truncate text-small font-medium text-foreground">{mechanic.name}</span>
+                            {!ownIds.has(mechanic.id) && mechanic.homeGarage && (
+                              <span className="inline-flex items-center rounded-pill bg-pill-neutral-bg px-1.5 py-0.5 text-caption font-medium text-muted-strong">
+                                from {mechanic.homeGarage.name}
+                              </span>
+                            )}
                             {mechanic.email && (
                               <span className="order-last basis-full truncate text-caption text-muted-foreground">{mechanic.email}</span>
                             )}

@@ -315,6 +315,8 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   const [needBanner, setNeedBanner] = useState<string | null>(null);
   const [restoreNote, setRestoreNote] = useState<string | null>(restored?.note ?? null);
   const [droppedMechanicNote, setDroppedMechanicNote] = useState<string | null>(null);
+  // Text in the mechanic search: with it, mechanics from other garages can be found
+  const [mechanicSearch, setMechanicSearch] = useState('');
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
   /** The server's words when it asked for the confirmation, else null. */
   const [jumpMessage, setJumpMessage] = useState<string | null>(null);
@@ -389,6 +391,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
     openIssueCategoryId: currentOpenIssue?.categoryId ?? '',
     driverQuery,
     canAssign: base.options.canAssign,
+    mechanicSearch,
     tripGarageIds,
     truckGarages,
   });
@@ -541,7 +544,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
 
   // AC-15: a tick on someone no longer listed (garage changed, draft restored) goes, with a note
   if (data.assigneesReady && values.mechanicsTouched && !created) {
-    const listed = new Set(data.assignees.map((m) => m.id));
+    const listed = new Set([...data.assignees, ...data.extraAssignees].map((m) => m.id));
     const gone = values.mechanicIds.filter((id) => !listed.has(id));
     if (gone.length > 0) {
       setDroppedMechanicNote(droppedMechanicsNote(gone, data.mechanicNames, selectedGarage?.name));
@@ -912,7 +915,7 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
   ];
 
   const pickedNames = effectiveMechanicIds
-    .map((id) => rankedAssignees.find((m) => m.id === id)?.name)
+    .map((id) => (rankedAssignees.find((m) => m.id === id) ?? data.extraAssignees.find((m) => m.id === id))?.name)
     .filter((n): n is string => Boolean(n));
   const whoOutcome =
     pickedNames.length > 1
@@ -1203,6 +1206,10 @@ export function NewTicketForm({ base, onReloadOptions, onReloadTrucks }: NewTick
             corporationsRead={data.corporationsRead}
             assigneesRead={data.assigneesRead}
             rankedAssignees={rankedAssignees}
+            extraAssignees={data.extraAssignees}
+            searchHitIds={data.searchHitIds}
+            mechanicSearch={mechanicSearch}
+            onMechanicSearch={setMechanicSearch}
             comebackIds={comebackIds}
             droppedMechanicNote={droppedMechanicNote}
             validation={validation}

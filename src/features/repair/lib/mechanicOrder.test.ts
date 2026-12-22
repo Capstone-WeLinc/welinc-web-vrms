@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MechanicOption } from '../../../lib/api/vrmsConfigApi';
-import { byGarage, mechanicDescription, mechanicEmail, mechanicLabel, nameKey, OTHER_GARAGES, sortMechanics } from './mechanicOrder';
+import { byGarage, mechanicDescription, mechanicEmail, mechanicLabel, nameKey, OTHER_GARAGES, ownGarageOnly, sortMechanics } from './mechanicOrder';
 
 const m = (name: string, openCount: number, busy = false): MechanicOption => ({
   id: name,
@@ -114,5 +114,18 @@ describe('byGarage (spec 0046, AC-15)', () => {
       ['Ana', undefined],
       ['Ben, from Pulilan', undefined],
     ]);
+  });
+});
+
+describe('ownGarageOnly (spec 0046, AC-15)', () => {
+  const person = (name: string, garage: string | null) => ({ name, garage: garage ? { id: `id-${garage}`, name: garage } : null });
+  const list = [person('Ana', 'Marikina'), person('Cy', null), person('Dan', 'Quezon City')];
+
+  it('keeps only the ticket garage until someone searches', () => {
+    expect(ownGarageOnly(list, { id: 'id-Marikina', name: 'Marikina' }).map((m) => m.name)).toEqual(['Ana']);
+  });
+
+  it('keeps everyone when the ticket garage is not known', () => {
+    expect(ownGarageOnly(list, undefined)).toHaveLength(3);
   });
 });

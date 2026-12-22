@@ -11,7 +11,7 @@ import { getApiErrorMessage } from '../../../lib/api/errors';
 import { getAvailableMechanics, type MechanicOption } from '../../../lib/api/vrmsConfigApi';
 import type { MechanicAssignment, RepairStatus } from '../../../types';
 import { guardedClose } from '../hooks/useEditSession';
-import { byGarage, garageNameOf, mechanicEmail, mechanicLabel, type GarageRef } from '../lib/mechanicOrder';
+import { byGarage, garageNameOf, mechanicEmail, mechanicLabel, ownGarageOnly, type GarageRef } from '../lib/mechanicOrder';
 import { EDIT_REASON_MAX, EDIT_REASON_MIN, mechanicsEffect } from '../lib/ticketEdits';
 
 interface AssignMechanicDialogProps {
@@ -55,6 +55,8 @@ export function AssignMechanicDialog({
   const [attempt, setAttempt] = useState(0);
   const [chosen, setChosen] = useState<Chosen[]>(() => current.map((m) => ({ id: m.id, name: m.name, homeGarage: m.homeGarage })));
   const [reason, setReason] = useState('');
+  // Other garages' mechanics show only once something is typed in the picker
+  const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,10 +78,11 @@ export function AssignMechanicDialog({
     };
   }, [open, attempt]);
 
+  const searching = query.trim() !== '';
   const options = useMemo<ComboboxOption[]>(
     () =>
       byGarage(
-        (mechanics ?? []).filter((m) => !chosen.some((c) => c.id === m.id)),
+        (searching ? (mechanics ?? []) : ownGarageOnly(mechanics ?? [], garage)).filter((m) => !chosen.some((c) => c.id === m.id)),
         garage,
       ).map(({ mechanic: m, label, group, description }) => ({
         value: m.id,
@@ -89,7 +92,7 @@ export function AssignMechanicDialog({
         ...mechanicEmail(m),
         badge: m.busy ? <Badge variant="secondary">Occupied</Badge> : undefined,
       })),
-    [mechanics, chosen, garage],
+    [mechanics, chosen, garage, searching],
   );
   const garageName = garageNameOf(garage);
 
@@ -131,10 +134,10 @@ export function AssignMechanicDialog({
       description={
         editing
           ? garageName
-            ? `Add, remove or swap mechanics. Mechanics at ${garageName} are listed first.`
+            ? `Add, remove or swap mechanics. Search to find mechanics from other garages.`
             : 'Add, remove or swap mechanics.'
           : garageName
-            ? `The ticket becomes Assigned. Mechanics at ${garageName} are listed first.`
+            ? `The ticket becomes Assigned. Search to find mechanics from other garages.`
             : 'The ticket becomes Assigned.'
       }
       footer={
@@ -164,6 +167,7 @@ export function AssignMechanicDialog({
               if (picked) setChosen((list) => [...list, { id: picked.id, name: picked.name, homeGarage: picked.garage ?? null }]);
             }}
             placeholder={mechanics === null && !loadFailed ? 'Loading mechanics' : 'Add a mechanic'}
+            onSearchChange={setQuery}
             searchPlaceholder="Search by name or email"
             emptyText="No mechanic matches."
           />
